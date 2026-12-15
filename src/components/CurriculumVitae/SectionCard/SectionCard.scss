@@ -1,0 +1,54 @@
+.section-card {
+  position: relative;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+
+  &--dragging {
+    z-index: 10;
+    border-color: var(--accent);
+  }
+
+  &__header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 16px;
+  }
+
+  &__title {
+    flex: 1;
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 600;
+  }
+
+  &__handle {
+    border: 0;
+    background: transparent;
+    cursor: grab;
+    font-size: 1.2rem;
+    line-height: 1;
+    padding: 4px 8px;
+    color: var(--muted);
+    border-radius: 8px;
+    touch-action: none;
+
+    &:hover,
+    &:focus-visible {
+      background: var(--raised);
+      color: var(--ink);
+    }
+
+    &:active {
+      cursor: grabbing;
+    }
+  }
+
+  &__body {
+    padding: 16px;
+    border-top: 1px solid var(--line);
+  }
+}

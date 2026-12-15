@@ -1,0 +1,30 @@
+.cv-preview {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 480px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+
+  &__status {
+    padding: 8px 16px;
+    font-size: 0.8rem;
+    color: var(--muted);
+    border-bottom: 1px solid var(--line);
+  }
+
+  &__frame {
+    flex: 1;
+    width: 100%;
+    border: 0;
+  }
+
+  &__empty {
+    flex: 1;
+    display: grid;
+    place-items: center;
+    color: var(--muted);
+  }
+}
