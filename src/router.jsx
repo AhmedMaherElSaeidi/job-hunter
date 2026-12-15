@@ -1,19 +1,17 @@
-import { createBrowserRouter } from "react-router-dom";
-
+import { createBrowserRouter, Navigate } from "react-router-dom";
 import Layout from "./Layout/Layout";
-import JobHunting from "./pages/JobHunting/JobHunting";
 import CurriculumVitae from "./pages/CurriculumVitae/CurriculumVitae";
-import Notfound from "./components/NotFound/Notfound";
+import JobHunting from "./pages/JobHunting/JobHunting";
 
 const router = createBrowserRouter([
   {
     path: "/",
     element: <Layout />,
     children: [
-      { path: "/", element: <JobHunting /> },
-      { path: "search", element: <JobHunting /> },
+      { index: true, element: <Navigate to="/jobs" replace /> },
+      { path: "jobs", element: <JobHunting /> },
       { path: "cv", element: <CurriculumVitae /> },
-      { path: "*", element: <Notfound /> },
+      { path: "*", element: <Navigate to="/jobs" replace /> },
     ],
   },
 ]);

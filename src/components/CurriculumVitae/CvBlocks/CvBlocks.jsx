@@ -1,0 +1,184 @@
+import { useMemo, useState } from "react";
+import { DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors } from "@dnd-kit/core";
+import { SortableContext, arrayMove, sortableKeyboardCoordinates, verticalListSortingStrategy } from "@dnd-kit/sortable";
+import { useCvStore } from "../../../hooks/useCvStore";
+import { CORE_SECTION, EXTRA_PRESETS } from "../../../constants/cvConstants";
+import { additionalKey, buildCvSections, extractCvSkills, hasPersonalData, hasSkillsData } from "../../../utils/cvSections";
+import { useHighlight } from "../../../hooks/useHighlight";
+import PersonalInfoCard from "../PersonalInfoCard/PersonalInfoCard";
+import SummaryCard from "../SummaryCard/SummaryCard";
+import SkillsCard from "../SkillsCard/SkillsCard";
+import ExperienceCard from "../ExperienceCard/ExperienceCard";
+import EducationCard from "../EducationCard/EducationCard";
+import AdditionalCard from "../AdditionalCard/AdditionalCard";
+import SortableItem from "../SortableItem/SortableItem";
+import "./CvBlocks.scss";
+
+const CORE_TITLES = {
+  [CORE_SECTION.SUMMARY]: "Professional Summary",
+  [CORE_SECTION.EXPERIENCE]: "Experience",
+  [CORE_SECTION.INTERNSHIPS]: "Internships",
+  [CORE_SECTION.EDUCATION]: "Education",
+  [CORE_SECTION.SKILLS]: "Skills",
+};
+
+export default function CvBlocks({ cv, skills }) {
+  const updateSection = useCvStore((s) => s.updateSection);
+  const removeSection = useCvStore((s) => s.removeSection);
+  const setOrder = useCvStore((s) => s.setOrder);
+  const sections = useMemo(() => buildCvSections(cv), [cv]);
+  const { personal, summary, skills: cvSkills, experience, internships, education, additional, order } = sections;
+  // Highlight the skills listed in this CV, plus any from a ranking profile.
+  const highlightTerms = useMemo(() => ({ ...extractCvSkills(sections), ...skills }), [sections, skills]);
+  const hl = useHighlight(highlightTerms);
+  const scratch = Boolean(cv.scratch);
+  const edits = cv.edits || {};
+  const removed = new Set(edits.removed || []);
+  const [customTitle, setCustomTitle] = useState("");
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
+  );
+
+  const saveAdditionalSection = (idx, updated) => {
+    const next = updated
+      ? additional.map((s, i) => (i === idx ? updated : s))
+      : additional.filter((_, i) => i !== idx);
+    updateSection("additional", next);
+  };
+
+  const removeAdditionalSection = (idx) => {
+    updateSection("additional", additional.filter((_, i) => i !== idx));
+  };
+
+  const addCustomSection = (title, kind = "entries") => {
+    const clean = title.trim();
+    if (!clean) return;
+    const id = `custom-${Date.now()}`;
+    const base =
+      kind === "chips"
+        ? { id, title: clean, kind: "chips", groups: [] }
+        : kind === "certificates"
+          ? { id, title: clean, kind: "certificates", items: [] }
+          : kind === "languages"
+            ? { id, title: clean, kind: "languages", items: [] }
+            : { id, title: clean, kind: "entries", entries: [] };
+    updateSection("additional", [...additional, base]);
+    setCustomTitle("");
+  };
+
+  const showPersonal = !removed.has("personal") && (scratch || "personal" in edits || hasPersonalData(personal));
+  const show = {
+    [CORE_SECTION.SUMMARY]: !removed.has("summary") && (scratch || "summary" in edits || summary.paragraphs.length > 0),
+    [CORE_SECTION.EXPERIENCE]: !removed.has("experience") && (scratch || "experience" in edits || experience.length > 0),
+    [CORE_SECTION.INTERNSHIPS]: !removed.has("internships") && ("internships" in edits || internships.length > 0),
+    [CORE_SECTION.EDUCATION]: !removed.has("education") && (scratch || "education" in edits || education.length > 0),
+    [CORE_SECTION.SKILLS]: !removed.has("skills") && (scratch || "skills" in edits || hasSkillsData(cvSkills)),
+  };
+
+  const missingCore = [
+    !showPersonal && ["Personal Information", () => updateSection("personal", personal)],
+    !show.summary && ["Professional Summary", () => updateSection("summary", { paragraphs: [] })],
+    !show.experience && ["Experience", () => updateSection("experience", [])],
+    !show.internships && ["Internships", () => updateSection("internships", [])],
+    !show.education && ["Education", () => updateSection("education", [])],
+    !show.skills && ["Skills", () => updateSection("skills", { groups: [] })],
+  ].filter(Boolean);
+
+  const existingTitles = new Set(additional.map((s) => s.title.toLowerCase()));
+  const availablePresets = EXTRA_PRESETS.filter(([t]) => !existingTitles.has(t.toLowerCase()));
+
+  // Sections on screen, in the order the user arranged them. The PDF uses the same order.
+  const additionalByKey = new Map(additional.map((s, i) => [additionalKey(s, i), { section: s, index: i }]));
+  const visibleKeys = order.filter((k) => (k in show ? show[k] : additionalByKey.has(k)));
+
+  const handleDragEnd = ({ active, over }) => {
+    if (!over || active.id === over.id) return;
+    const moved = arrayMove(visibleKeys, visibleKeys.indexOf(active.id), visibleKeys.indexOf(over.id));
+    let next = 0;
+    setOrder(order.map((k) => (visibleKeys.includes(k) ? moved[next++] : k)));
+  };
+
+  const labelFor = (key) => CORE_TITLES[key] ?? additionalByKey.get(key)?.section.title ?? "section";
+
+  const renderCard = (key, handle) => {
+    switch (key) {
+      case CORE_SECTION.SUMMARY:
+        return <SummaryCard handle={handle} summary={summary} hl={hl} onSave={(val) => updateSection("summary", val)} onRemove={() => removeSection("summary")} />;
+      case CORE_SECTION.EXPERIENCE:
+        return <ExperienceCard handle={handle} entries={experience} hl={hl} onSave={(val) => updateSection("experience", val)} onRemove={() => removeSection("experience")} />;
+      case CORE_SECTION.INTERNSHIPS:
+        return (
+          <ExperienceCard
+            handle={handle}
+            title="Internships"
+            addLabel="+ Add internship"
+            emptyText="No internships added yet. Click Edit to add one."
+            entries={internships}
+            hl={hl}
+            onSave={(val) => updateSection("internships", val)}
+            onRemove={() => removeSection("internships")}
+          />
+        );
+      case CORE_SECTION.EDUCATION:
+        return <EducationCard handle={handle} entries={education} hl={hl} onSave={(val) => updateSection("education", val)} onRemove={() => removeSection("education")} />;
+      case CORE_SECTION.SKILLS:
+        return <SkillsCard handle={handle} skillsSection={cvSkills} profileSkills={skills} onSave={(val) => updateSection("skills", val)} onRemove={() => removeSection("skills")} />;
+      default: {
+        const { section, index } = additionalByKey.get(key);
+        return (
+          <AdditionalCard
+            handle={handle}
+            section={section}
+            profileSkills={skills}
+            hl={hl}
+            onSave={(val) => saveAdditionalSection(index, val)}
+            onRemove={() => removeAdditionalSection(index)}
+          />
+        );
+      }
+    }
+  };
+
+  return (
+    <div className="cv-blocks">
+      {showPersonal && (
+        <PersonalInfoCard personal={personal} onSave={(val) => updateSection("personal", val)} onRemove={() => removeSection("personal")} />
+      )}
+      {visibleKeys.length > 1 && (
+        <p className="note">Drag a section by its handle to reorder it. The downloaded PDF follows this order, and personal information always stays on top.</p>
+      )}
+      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+        <SortableContext items={visibleKeys} strategy={verticalListSortingStrategy}>
+          {visibleKeys.map((key) => (
+            <SortableItem key={key} id={key} label={labelFor(key)}>
+              {(handle) => renderCard(key, handle)}
+            </SortableItem>
+          ))}
+        </SortableContext>
+      </DndContext>
+      <div className="panel cv-add-sec-bar">
+        <div className="cv-add-sec-presets">
+          <span className="note">Add another section:</span>
+          {missingCore.map(([t, addFn]) => (
+            <button key={t} type="button" className="cv-act-btn" onClick={addFn}>+ {t}</button>
+          ))}
+          {availablePresets.map(([t, k]) => (
+            <button key={t} type="button" className="cv-act-btn" onClick={() => addCustomSection(t, k)}>+ {t}</button>
+          ))}
+        </div>
+        <div className="row add">
+          <input
+            type="text"
+            value={customTitle}
+            onChange={(e) => setCustomTitle(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && addCustomSection(customTitle)}
+            placeholder="Custom section title (e.g. Research)"
+          />
+          <button type="button" className="btn" onClick={() => addCustomSection(customTitle)}>Add section</button>
+        </div>
+      </div>
+    </div>
+  );
+}

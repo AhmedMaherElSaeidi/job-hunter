@@ -1,73 +1,55 @@
-export const CV_STORAGE_KEY = 'huntly.cv.v1';
+// Section keys, link keys and education date modes shared by the CV store, parser, editor and PDF export.
 
-/** Sections the user can drag to reorder. Profile is always pinned at the top. */
-export const SECTION = Object.freeze({
-  SUMMARY: 'summary',
-  EXPERIENCE: 'experience',
-  INTERNSHIPS: 'internships',
-  EDUCATION: 'education',
-  SKILLS: 'skills',
-  ADDITIONAL: 'additional',
+/** Core sections the user can drag to reorder. Personal info is always pinned at the top. */
+export const CORE_SECTION = Object.freeze({
+  SUMMARY: "summary",
+  EXPERIENCE: "experience",
+  INTERNSHIPS: "internships",
+  EDUCATION: "education",
+  SKILLS: "skills",
 });
 
-export const SECTION_TITLES = Object.freeze({
-  [SECTION.SUMMARY]: 'Professional Summary',
-  [SECTION.EXPERIENCE]: 'Work Experience',
-  [SECTION.INTERNSHIPS]: 'Internships',
-  [SECTION.EDUCATION]: 'Education',
-  [SECTION.SKILLS]: 'Skills',
-  [SECTION.ADDITIONAL]: 'Additional Information',
-});
-
-export const DEFAULT_SECTION_ORDER = Object.freeze([
-  SECTION.SUMMARY,
-  SECTION.EXPERIENCE,
-  SECTION.INTERNSHIPS,
-  SECTION.EDUCATION,
-  SECTION.SKILLS,
-  SECTION.ADDITIONAL,
+/** Default order of the core sections. Extra sections (projects, certificates...) follow after them. */
+export const DEFAULT_CORE_ORDER = Object.freeze([
+  CORE_SECTION.SUMMARY,
+  CORE_SECTION.EXPERIENCE,
+  CORE_SECTION.INTERNSHIPS,
+  CORE_SECTION.EDUCATION,
+  CORE_SECTION.SKILLS,
 ]);
 
-/** The three profile links. Each can be shown as the raw URL or as clickable text. */
-export const LINK_KEYS = Object.freeze(['linkedin', 'portfolio', 'github']);
+/** Order keys of extra sections are "add:<section id>". */
+export const ADDITIONAL_PREFIX = "add:";
 
-export const LINK_DEFAULT_LABELS = Object.freeze({
-  linkedin: 'LinkedIn',
-  portfolio: 'Portfolio',
-  github: 'GitHub',
+/** Profile links that can be printed either as the URL itself or as clickable text. */
+export const LINK_KEYS = Object.freeze(["linkedin", "github", "portfolio"]);
+
+export const LINK_LABELS = Object.freeze({
+  linkedin: "LinkedIn",
+  github: "GitHub",
+  portfolio: "Portfolio",
 });
 
-export const LINK_PLACEHOLDERS = Object.freeze({
-  linkedin: 'linkedin.com/in/your-name',
-  portfolio: 'your-site.com',
-  github: 'github.com/your-name',
+export const EDU_DATE_MODE = Object.freeze({
+  YEAR: "year",
+  MONTH_YEAR: "monthYear",
+  RANGE: "range",
 });
 
-export const EDUCATION_DATE_MODE = Object.freeze({
-  YEAR: 'year',
-  MONTH_YEAR: 'monthYear',
-  RANGE: 'range',
-});
-
-export const EDUCATION_DATE_MODE_OPTIONS = Object.freeze([
-  { value: EDUCATION_DATE_MODE.YEAR, label: 'Graduation year only' },
-  { value: EDUCATION_DATE_MODE.MONTH_YEAR, label: 'Graduation month & year' },
-  { value: EDUCATION_DATE_MODE.RANGE, label: 'From – To' },
+export const EDU_DATE_MODE_OPTIONS = Object.freeze([
+  { value: EDU_DATE_MODE.YEAR, label: "Graduation year only" },
+  { value: EDU_DATE_MODE.MONTH_YEAR, label: "Graduation month & year" },
+  { value: EDU_DATE_MODE.RANGE, label: "From – To" },
 ]);
 
-export const MONTHS = Object.freeze([
-  'Jan',
-  'Feb',
-  'Mar',
-  'Apr',
-  'May',
-  'Jun',
-  'Jul',
-  'Aug',
-  'Sep',
-  'Oct',
-  'Nov',
-  'Dec',
+/** Quick-add buttons for extra sections: [title, kind]. */
+export const EXTRA_PRESETS = Object.freeze([
+  ["Projects", "entries"],
+  ["Certifications", "certificates"],
+  ["Languages", "languages"],
+  ["Courses", "entries"],
+  ["Publications", "entries"],
+  ["Awards", "entries"],
+  ["Volunteering", "entries"],
+  ["Interests", "chips"],
 ]);
-
-export const PRESENT_LABEL = 'Present';

@@ -1,1 +1,11 @@
-@use "../styles/variables" as *;
+$mobile: 900px;
+
+.app > .page {
+  padding-top: 20px;
+}
+
+@media (max-width: $mobile) {
+  .app > .page {
+    padding: 0 16px 40px;
+  }
+}

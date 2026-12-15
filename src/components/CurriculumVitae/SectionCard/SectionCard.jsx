@@ -1,38 +1,41 @@
-import { useState } from 'react';
-import './SectionCard.scss';
+import Icon from "../../Icon/Icon";
+import "./SectionCard.scss";
 
-/** Collapsible card. `handle` is an optional drag handle rendered in the header. */
-export default function SectionCard({
-  title,
-  children,
-  handle = null,
-  innerRef,
-  style,
-  isDragging = false,
-  defaultOpen = true,
-}) {
-  const [open, setOpen] = useState(defaultOpen);
-
+/** Unified CV section card with icon, title, and right-aligned edit/remove/save controls. `handle` is the drag handle of sortable sections. */
+export default function SectionCard({ icon, title, editing = false, onEdit, onRemove, onSave, onCancel, handle = null, children }) {
   return (
-    <section
-      ref={innerRef}
-      style={style}
-      className={`section-card${isDragging ? ' section-card--dragging' : ''}`}
-    >
-      <header className="section-card__header">
-        {handle}
-        <h2 className="section-card__title">{title}</h2>
-        <button
-          type="button"
-          className="cv-btn cv-btn--icon"
-          aria-expanded={open}
-          aria-label={`${open ? 'Collapse' : 'Expand'} ${title}`}
-          onClick={() => setOpen((value) => !value)}
-        >
-          {open ? '▾' : '▸'}
-        </button>
+    <section className={`panel cv-card${editing ? " is-editing" : ""}`}>
+      <header className="cv-card-head">
+        <div className="cv-card-title">
+          {handle}
+          <span className="tile cv-tile"><Icon name={icon} /></span>
+          <h3>{title}</h3>
+        </div>
+        <div className="cv-card-actions">
+          {editing ? (
+            <>
+              <button type="button" className="cv-act-btn" onClick={onCancel}>Cancel</button>
+              <button type="button" className="cv-act-btn primary" onClick={onSave}>
+                <Icon name="check" /><span>Save</span>
+              </button>
+            </>
+          ) : (
+            <>
+              {onEdit && (
+                <button type="button" className="cv-edit-btn" onClick={onEdit} aria-label={`Edit ${title}`}>
+                  <Icon name="pencil" /><span>Edit</span>
+                </button>
+              )}
+              {onRemove && (
+                <button type="button" className="cv-remove-btn" onClick={onRemove} aria-label={`Remove ${title}`} title={`Remove ${title}`}>
+                  <Icon name="trash" /><span>Remove</span>
+                </button>
+              )}
+            </>
+          )}
+        </div>
       </header>
-      {open && <div className="section-card__body">{children}</div>}
+      <div className="cv-card-body">{children}</div>
     </section>
   );
 }
