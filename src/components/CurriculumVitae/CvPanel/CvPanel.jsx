@@ -20,9 +20,11 @@ export default function CvPanel({ skills = NO_SKILLS, onUploaded }) {
   const createBlankCv = useCvStore((s) => s.createBlankCv);
   const removeCv = useCvStore((s) => s.removeCv);
   const downloadPdf = useCvStore((s) => s.downloadPdf);
+  const downloadDocx = useCvStore((s) => s.downloadDocx);
 
   const [drag, setDrag] = useState(false);
-  const [downloading, setDownloading] = useState(false);
+  const [downloading, setDownloading] = useState(""); // "pdf" | "docx" | ""
+  const [downloadError, setDownloadError] = useState("");
 
   // Skills are read from the CV itself (its Skills section and technology-style lists).
   const skillCount = useMemo(() => (cv ? extractCvSkillList(buildCvSections(cv)).length : 0), [cv]);
@@ -33,12 +35,16 @@ export default function CvPanel({ skills = NO_SKILLS, onUploaded }) {
     if (nextCv && onUploaded) onUploaded(nextCv, newSkills);
   };
 
-  const handleDownload = async () => {
-    setDownloading(true);
+  const handleDownload = async (kind) => {
+    setDownloading(kind);
+    setDownloadError("");
     try {
-      await downloadPdf();
+      await (kind === "docx" ? downloadDocx() : downloadPdf());
+    } catch (e) {
+      console.error(e);
+      setDownloadError(`Could not create the ${kind === "docx" ? "Word" : "PDF"} file: ${e?.message || "unknown error"}`);
     } finally {
-      setDownloading(false);
+      setDownloading("");
     }
   };
 
@@ -61,10 +67,10 @@ export default function CvPanel({ skills = NO_SKILLS, onUploaded }) {
             <p><b>{title}</b></p>
             <p>
               {cv.scratch && !cv.text.trim()
-                ? "Fill out your sections on the right, then download as PDF."
+                ? "Fill out your sections on the right, then download as PDF or Word."
                 : skillCount > 0
                   ? `Found ${skillCount} skills in your CV.${onUploaded && cv.added > 0 ? ` ${cv.added} new skills were added to your ranking.` : ""}`
-                  : "CV loaded. Review and edit the sections on the right, then download as PDF."}
+                  : "CV loaded. Review and edit the sections on the right, then download as PDF or Word."}
             </p>
           </>
         ) : (
@@ -75,10 +81,16 @@ export default function CvPanel({ skills = NO_SKILLS, onUploaded }) {
         )}
         <div className="row center">
           {cv && (
-            <button type="button" className="btn primary" onClick={handleDownload} disabled={downloading}>
-              <Icon name="download" />
-              <span>{downloading ? "Preparing..." : "Download PDF"}</span>
-            </button>
+            <>
+              <button type="button" className="btn primary" onClick={() => handleDownload("pdf")} disabled={!!downloading}>
+                <Icon name="download" />
+                <span>{downloading === "pdf" ? "Preparing..." : "Download PDF"}</span>
+              </button>
+              <button type="button" className="btn primary" onClick={() => handleDownload("docx")} disabled={!!downloading}>
+                <Icon name="download" />
+                <span>{downloading === "docx" ? "Preparing..." : "Download Word"}</span>
+              </button>
+            </>
           )}
           <FilePick
             label={cv ? "Replace" : "Choose file"}
@@ -92,6 +104,7 @@ export default function CvPanel({ skills = NO_SKILLS, onUploaded }) {
         </div>
       </div>
       {error && <p className="note warn-text">{error}</p>}
+      {downloadError && <p className="note warn-text">{downloadError}</p>}
     </Card>
   );
 }

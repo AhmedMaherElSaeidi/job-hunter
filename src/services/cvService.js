@@ -4,6 +4,7 @@ import { pdfToLines } from "../utils/pdfLines";
 import { htmlToLines } from "../utils/docxLines";
 import { buildCvSections, createBlankSections, emptyPersonal, extractCvSkills, sectionsToText } from "../utils/cvSections";
 import { buildCvPdf, cvPdfFilename } from "../utils/cvPdf";
+import { buildCvDocxBlob, cvDocxFilename } from "../utils/cvDocx";
 
 const MAX_ORIGINAL_BYTES = 4_000_000;
 
@@ -99,7 +100,7 @@ export function applySectionRemoval(cv, key) {
   return { ...cv, text: nextText, edits: nextEdits };
 }
 
-/** Saves the drag-and-drop order of the sections. The PDF follows it. */
+/** Saves the drag-and-drop order of the sections. The PDF and Word files follow it. */
 export const applySectionOrder = (cv, order) => ({ ...cv, order });
 
 export function clearCvEdits(cv) {
@@ -116,5 +117,17 @@ export async function renderCvPdf(cv) {
 export async function exportCvPdf(cv) {
   if (!cv) return;
   const { blob, filename } = await renderCvPdf(cv);
+  downloadBlob(blob, filename);
+}
+
+/** Builds the Word (.docx) version of the CV without downloading it. */
+export function renderCvDocx(cv) {
+  const sections = buildCvSections(cv);
+  return { blob: buildCvDocxBlob(sections), filename: cvDocxFilename(sections, cv.name) };
+}
+
+export async function exportCvDocx(cv) {
+  if (!cv) return;
+  const { blob, filename } = renderCvDocx(cv);
   downloadBlob(blob, filename);
 }

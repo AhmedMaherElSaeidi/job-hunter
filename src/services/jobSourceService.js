@@ -1,4 +1,5 @@
-import { PROVIDER_LIST, getProvider } from "./providers";
+import { getProvider } from "./providers";
+import { activeTokens } from "./providers/tokens";
 
 export const testProvider = (id, token) => getProvider(id).testConnection(token);
 
@@ -11,21 +12,26 @@ export function buildGroups(params = {}) {
   return { [params.name || "manual"]: { urls, limit } };
 }
 
-/** Selected provider first, then (if fallback is on) every other provider that has a token. */
-export function providerOrder({ selectedId, accounts, autoFallback }) {
-  const has = (id) => !!(accounts[id]?.token || "").trim();
-  const first = has(selectedId) ? [selectedId] : [];
-  const rest = autoFallback
-    ? PROVIDER_LIST.map((p) => p.id).filter((id) => id !== selectedId && has(id))
-    : [];
-  return [...first, ...rest];
+/**
+ * Credentials to try, in order: the selected provider's tokens. Only the first token is used
+ * unless the provider's "switch to the next token automatically" option is on.
+ */
+export function credentialOrder({ selectedId, accounts }) {
+  const account = accounts[selectedId];
+  const tokens = activeTokens(account);
+  const label = getProvider(selectedId).label;
+  return (account?.autoSwitch ? tokens : tokens.slice(0, 1)).map((token, i) => ({
+    providerId: selectedId,
+    token,
+    label: `${label} token ${i + 1}`,
+  }));
 }
 
 /**
- * Runs the search on each provider in order. Runs that fail because the provider is out of
- * quota are retried on the next provider; everything else is kept.
+ * Runs the search with each credential in order. Runs that fail because the token is out of
+ * quota are retried with the next token; everything else is kept.
  */
-export async function searchJobs({ order, accounts, params, onLog = () => {}, onStep }) {
+export async function searchJobs({ order, params, onLog = () => {}, onStep }) {
   if (!order.length) throw new Error("Add a token for the selected provider first.");
   const windowKey = params.windowKey || "week";
   let pending = buildGroups(params);
@@ -35,20 +41,19 @@ export async function searchJobs({ order, accounts, params, onLog = () => {}, on
   let hasCost = false;
 
   for (let i = 0; i < order.length; i++) {
-    const provider = getProvider(order[i]);
+    const { providerId, token, label } = order[i];
+    const provider = getProvider(providerId);
     const quotaHit = {};
-    onLog(
-      `${provider.label}: running ${Object.keys(pending).length} run(s) (${windowKey} window)...`,
-    );
+    onLog(`${label}: running ${Object.keys(pending).length} run(s) (${windowKey} window)...`);
 
     await provider.runGroups(
       pending,
       windowKey,
-      accounts[provider.id].token.trim(),
+      token,
       (r) => {
         if (r.quota) {
           quotaHit[r.name] = pending[r.name];
-          onLog(`${provider.label}: no quota left for ${r.name}`);
+          onLog(`${label}: no quota left for ${r.name}`);
           return;
         }
         raw[r.name] = r.items;
@@ -61,10 +66,10 @@ export async function searchJobs({ order, accounts, params, onLog = () => {}, on
       onStep,
     );
 
-    used.push(provider.id);
+    used.push(label);
     pending = quotaHit;
     if (!Object.keys(pending).length) break;
-    if (i < order.length - 1) onLog(`${provider.label} is out of quota. Switching provider...`);
+    if (i < order.length - 1) onLog(`${label} is out of quota. Switching to the next token...`);
   }
 
   return { raw, used, failed: Object.keys(pending), costUsd: hasCost ? costUsd : null };

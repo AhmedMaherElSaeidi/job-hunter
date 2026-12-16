@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { createIdbStorage } from "../utils/idbStorage";
-import { applySectionOrder, applySectionRemoval, applySectionUpdate, clearCvEdits, createBlankCv, exportCvPdf, processCvUpload } from "../services/cvService";
+import { applySectionOrder, applySectionRemoval, applySectionUpdate, clearCvEdits, createBlankCv, exportCvDocx, exportCvPdf, processCvUpload } from "../services/cvService";
 
 export const useCvStore = create(
   persist(
@@ -48,6 +48,7 @@ export const useCvStore = create(
       },
 
       downloadPdf: () => exportCvPdf(get().cv),
+      downloadDocx: () => exportCvDocx(get().cv),
     }),
     {
       name: "huntly-cv",

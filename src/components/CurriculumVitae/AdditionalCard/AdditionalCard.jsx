@@ -1,17 +1,19 @@
 import { useState } from "react";
 import Icon from "../../Icon/Icon";
 import SectionCard from "../SectionCard/SectionCard";
-import DateRangeFields from "../DateRangeFields/DateRangeFields";
+import DateModeFields from "../DateModeFields/DateModeFields";
+import DateField from "../DateField/DateField";
+import PillGroup from "../PillGroup/PillGroup";
+import { DATE_FORMAT_OPTIONS, DEFAULT_DATE_FORMAT, EDU_DATE_MODE, LANGUAGE_LEVELS, LANGUAGE_OPTIONS, OTHER_VALUE } from "../../../constants/cvConstants";
+import { formatDateValue, inferDateFormat, toIsoDate } from "../../../utils/dateFormat";
 import {
   extractEntryLinks,
-  formatDateRange,
-  formatStoredMonth,
+  formatEducationDate,
   formatUrlDisplay,
   normalizeUrl,
   parseCertificates,
-  parseDateRange,
+  parseEducationDate,
   parseLanguages,
-  toDateInput,
 } from "../../../utils/cvSections";
 import "./AdditionalCard.scss";
 
@@ -27,14 +29,26 @@ const isCertSection = (s) => s.kind === "certificates" || /certif/i.test(s.title
 const isLangSection = (s) => s.kind === "languages" || /language/i.test(s.title || "");
 const isProjectSection = (s) => /project/i.test(s.title || "");
 
-const EMPTY_ENTRY = { title: "", from: "", to: "", present: false, links: [""], linesText: "" };
-const EMPTY_CERT = { name: "", provider: "", issueDate: "" };
-const EMPTY_LANG = { language: "", level: "" };
-const LANG_LEVELS = ["Native", "Bilingual", "Fluent", "Proficient (C2)", "Advanced (C1)", "Upper Intermediate (B2)", "Intermediate (B1)", "Basic"];
+const EMPTY_ENTRY = { title: "", dateMode: EDU_DATE_MODE.RANGE, from: "", to: "", present: false, gradYear: "", gradMonth: "", links: [""], linesText: "" };
+const EMPTY_CERT = { name: "", provider: "", issueDate: "", dateFormat: DEFAULT_DATE_FORMAT };
+const EMPTY_LANG = { language: "", level: "", langOther: "", levelOther: "" };
+
+/** Splits a stored value into the select choice and, when it is not in the list, the typed "Other" text. */
+function toChoice(value, options) {
+  const v = String(value || "").trim();
+  if (!v) return { choice: "", other: "" };
+  const hit = options.find((o) => o.toLowerCase() === v.toLowerCase());
+  return hit ? { choice: hit, other: "" } : { choice: OTHER_VALUE, other: v };
+}
+const fromChoice = (choice, other) => (choice === OTHER_VALUE ? other : choice).trim();
 
 function toDraft(s) {
   if (isLangSection(s)) {
-    const list = parseLanguages(s).map((l) => ({ language: l.language || "", level: l.level || "" }));
+    const list = parseLanguages(s).map((l) => {
+      const lang = toChoice(l.language, LANGUAGE_OPTIONS);
+      const level = toChoice(l.level, LANGUAGE_LEVELS);
+      return { language: lang.choice, langOther: lang.other, level: level.choice, levelOther: level.other };
+    });
     return { ...s, kind: "languages", langsDraft: list.length ? list : [{ ...EMPTY_LANG }] };
   }
   if (s.kind === "chips") {
@@ -43,19 +57,21 @@ function toDraft(s) {
   }
   if (s.kind === "text") return { ...s, textDraft: (s.paragraphs || []).join("\n\n") };
   if (isCertSection(s)) {
-    const list = parseCertificates(s).map((c) => ({ name: c.name || "", provider: c.provider || "", issueDate: toDateInput(c.issueDate) }));
+    const list = parseCertificates(s).map((c) => ({ name: c.name || "", provider: c.provider || "", issueDate: toIsoDate(c.issueDate), dateFormat: inferDateFormat(c.issueDate) }));
     return { ...s, kind: "certificates", certsDraft: list.length ? list : [{ ...EMPTY_CERT }] };
   }
   const entries = (s.entries || []).map((e) => {
     const { title, links, lines } = extractEntryLinks(e);
-    return { title, ...parseDateRange(e.date), links: links.length ? links : [""], linesText: lines.map((l) => l.text).join("\n") };
+    return { title, ...parseEducationDate(e.date), links: links.length ? links : [""], linesText: lines.map((l) => l.text).join("\n") };
   });
   return { ...s, entriesDraft: entries.length ? entries : [{ ...EMPTY_ENTRY, links: [""] }] };
 }
 
 function fromDraft(d) {
   if (d.kind === "languages") {
-    const items = d.langsDraft.map((l) => ({ language: l.language.trim(), level: l.level.trim() })).filter((l) => l.language);
+    const items = d.langsDraft
+      .map((l) => ({ language: fromChoice(l.language, l.langOther), level: fromChoice(l.level, l.levelOther) }))
+      .filter((l) => l.language);
     return items.length ? { id: d.id, title: d.title, kind: "languages", items } : null;
   }
   if (d.kind === "chips") {
@@ -70,14 +86,14 @@ function fromDraft(d) {
   }
   if (d.kind === "certificates") {
     const items = d.certsDraft
-      .map((c) => ({ name: c.name.trim(), provider: c.provider.trim(), issueDate: formatStoredMonth(c.issueDate) }))
+      .map((c) => ({ name: c.name.trim(), provider: c.provider.trim(), issueDate: formatDateValue(c.issueDate, c.dateFormat) }))
       .filter((c) => c.name || c.provider || c.issueDate);
     return items.length ? { id: d.id, title: d.title, kind: "certificates", items } : null;
   }
   const entries = d.entriesDraft
     .map((e) => ({
       title: e.title.trim(),
-      date: formatDateRange(e),
+      date: formatEducationDate(e),
       links: (e.links || []).map((x) => x.trim()).filter(Boolean),
       lines: e.linesText.split("\n").map((t) => t.trim()).filter(Boolean).map((text) => ({ type: "li", text })),
     }))
@@ -111,27 +127,33 @@ export default function AdditionalCard({ section, profileSkills, hl, onSave, onR
         <div className="cv-edit-stack">
           {draft.kind === "languages" && (
             <>
-              {draft.langsDraft.map((lang, li) => {
-                const matchedLevel = LANG_LEVELS.find((lvl) => lvl.toLowerCase() === (lang.level || "").toLowerCase());
-                const selectVal = matchedLevel ?? (lang.level || "");
-                const options = selectVal && !LANG_LEVELS.includes(selectVal) ? [selectVal, ...LANG_LEVELS] : LANG_LEVELS;
-                return (
-                  <div key={li} className="cv-edit-lang-row">
-                    <label className="cv-edit-field">
-                      <span>Language</span>
-                      <input type="text" value={lang.language} onChange={(e) => updateLang(li, { language: e.target.value })} placeholder="e.g. English" />
-                    </label>
-                    <label className="cv-edit-field">
-                      <span>Nativeness / Proficiency</span>
-                      <select value={selectVal} onChange={(e) => updateLang(li, { level: e.target.value })}>
-                        <option value="">Select level</option>
-                        {options.map((lvl) => <option key={lvl} value={lvl}>{lvl}</option>)}
-                      </select>
-                    </label>
-                    <button type="button" className="cv-act-btn" onClick={() => removeLang(li)}>Remove</button>
+              {draft.langsDraft.map((lang, li) => (
+                <div key={li} className="cv-edit-lang-row">
+                  <div className="cv-edit-field">
+                    <span>Language</span>
+                    <select value={lang.language} onChange={(e) => updateLang(li, { language: e.target.value })}>
+                      <option value="">Select language</option>
+                      {LANGUAGE_OPTIONS.map((o) => <option key={o} value={o}>{o}</option>)}
+                      <option value={OTHER_VALUE}>Other...</option>
+                    </select>
+                    {lang.language === OTHER_VALUE && (
+                      <input type="text" value={lang.langOther} onChange={(e) => updateLang(li, { langOther: e.target.value })} placeholder="Type the language" />
+                    )}
                   </div>
-                );
-              })}
+                  <div className="cv-edit-field">
+                    <span>Nativeness / Proficiency</span>
+                    <select value={lang.level} onChange={(e) => updateLang(li, { level: e.target.value })}>
+                      <option value="">Select level</option>
+                      {LANGUAGE_LEVELS.map((o) => <option key={o} value={o}>{o}</option>)}
+                      <option value={OTHER_VALUE}>Other...</option>
+                    </select>
+                    {lang.level === OTHER_VALUE && (
+                      <input type="text" value={lang.levelOther} onChange={(e) => updateLang(li, { levelOther: e.target.value })} placeholder="Type your level" />
+                    )}
+                  </div>
+                  <button type="button" className="cv-act-btn" onClick={() => removeLang(li)}>Remove</button>
+                </div>
+              ))}
               <div>
                 <button type="button" className="cv-act-btn" onClick={() => setDraft({ ...draft, langsDraft: [...draft.langsDraft, { ...EMPTY_LANG }] })}>
                   + Add language
@@ -169,10 +191,11 @@ export default function AdditionalCard({ section, profileSkills, hl, onSave, onR
                       <span>Provider</span>
                       <input type="text" value={cert.provider} onChange={(e) => updateCert(ci, { provider: e.target.value })} placeholder="Issuer / Organization" />
                     </label>
-                    <label className="cv-edit-field">
-                      <span>Issue Date</span>
-                      <input type="date" value={cert.issueDate} onChange={(e) => updateCert(ci, { issueDate: e.target.value })} />
-                    </label>
+                  </div>
+                  <PillGroup label="Date format" options={DATE_FORMAT_OPTIONS} value={cert.dateFormat} onChange={(v) => updateCert(ci, { dateFormat: v })} />
+                  <div className="cv-edit-field cv-cert-date">
+                    <span>Issue date</span>
+                    <DateField label="Issue date" value={cert.issueDate} format={cert.dateFormat} onChange={(v) => updateCert(ci, { issueDate: v })} />
                   </div>
                   <div className="cv-edit-foot">
                     <button type="button" className="cv-act-btn" onClick={() => removeCert(ci)}>Remove certificate</button>
@@ -195,7 +218,7 @@ export default function AdditionalCard({ section, profileSkills, hl, onSave, onR
                     <span>{projectMode ? "Project Name" : "Title (optional)"}</span>
                     <input type="text" value={ent.title} onChange={(e) => updateEntry(ei, { title: e.target.value })} placeholder={projectMode ? "Project name" : "Title"} />
                   </label>
-                  <DateRangeFields from={ent.from} to={ent.to} present={ent.present} onChange={(range) => updateEntry(ei, range)} />
+                  <DateModeFields value={ent} onChange={(patch) => updateEntry(ei, patch)} />
                   <div className="cv-edit-links">
                     <span className="cv-field-label">URLs</span>
                     {ent.links.map((link, li) => (

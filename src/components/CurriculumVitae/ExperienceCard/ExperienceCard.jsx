@@ -1,11 +1,12 @@
 import { useState } from "react";
 import Icon from "../../Icon/Icon";
 import SectionCard from "../SectionCard/SectionCard";
-import DateRangeFields from "../DateRangeFields/DateRangeFields";
-import { calcDuration, formatDateRange, parseDateRange } from "../../../utils/cvSections";
+import DateModeFields from "../DateModeFields/DateModeFields";
+import { EDU_DATE_MODE } from "../../../constants/cvConstants";
+import { calcDuration, formatEducationDate, parseEducationDate } from "../../../utils/cvSections";
 import "./ExperienceCard.scss";
 
-const EMPTY_EXP = { jobTitle: "", company: "", location: "", from: "", to: "", present: false, bulletsText: "" };
+const EMPTY_EXP = { jobTitle: "", company: "", location: "", dateMode: EDU_DATE_MODE.RANGE, from: "", to: "", present: false, gradYear: "", gradMonth: "", bulletsText: "" };
 
 /** One template for Work Experience and Internships: only the title and wording change. */
 export default function ExperienceCard({
@@ -24,7 +25,7 @@ export default function ExperienceCard({
   const startEdit = () => {
     const list = entries.map((e) => ({
       ...e,
-      ...parseDateRange(e.date),
+      ...parseEducationDate(e.date),
       bulletsText: [...(e.notes || []), ...(e.bullets || [])].join("\n"),
     }));
     setDraft(list.length ? list : [{ ...EMPTY_EXP }]);
@@ -34,7 +35,7 @@ export default function ExperienceCard({
   const save = () => {
     const cleaned = draft
       .map((e) => {
-        const date = formatDateRange(e);
+        const date = formatEducationDate(e);
         return {
           jobTitle: e.jobTitle.trim(),
           company: e.company.trim(),
@@ -72,7 +73,7 @@ export default function ExperienceCard({
                   <input type="text" value={e.location} onChange={(ev) => update(idx, { location: ev.target.value })} placeholder="City, Country or Remote" />
                 </label>
               </div>
-              <DateRangeFields from={e.from} to={e.to} present={e.present} onChange={(range) => update(idx, range)} />
+              <DateModeFields value={e} onChange={(patch) => update(idx, patch)} />
               <label className="cv-edit-field">
                 <span>Responsibilities & Achievements (one per line)</span>
                 <textarea className="cv-textarea" rows={4} value={e.bulletsText} onChange={(ev) => update(idx, { bulletsText: ev.target.value })} />

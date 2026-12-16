@@ -2,17 +2,72 @@
   width: 100%;
 }
 
-.provider-status {
+.token-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.token-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.token-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  .input-wrap {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+.token-remove {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--muted);
+  cursor: pointer;
+
+  svg {
+    width: 17px;
+    height: 17px;
+  }
+
+  &:hover:not(:disabled) {
+    color: var(--warn);
+    border-color: var(--warn);
+    background: var(--warn-bg);
+  }
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+}
+
+.provider-status,
+.token-status {
   display: flex;
   align-items: flex-start;
   gap: 8px;
-  padding: 10px 12px;
   border-radius: 12px;
-  font-size: 0.85rem;
-  font-weight: 600;
   line-height: 1.4;
 
   svg {
+    flex: none;
     width: 16px;
     height: 16px;
     margin-top: 2px;
@@ -29,41 +84,15 @@
   }
 }
 
-.provider-test {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding-top: 12px;
-  border-top: 1px solid var(--line);
-
-  summary {
-    cursor: pointer;
-    font-weight: 700;
-    font-size: 0.9rem;
-    color: var(--muted);
-    margin-bottom: 12px;
-  }
-
-  &[open] summary {
-    color: var(--accent);
-  }
-}
-
-.provider-grid {
-  display: grid;
-  grid-template-columns: 1fr 1.4fr;
-  gap: 10px;
-}
-
-.provider-log {
-  margin: 0;
-  max-height: 160px;
-  overflow: auto;
+.provider-status {
   padding: 10px 12px;
-  border-radius: 12px;
-  background: var(--soft);
-  color: var(--muted);
-  font-size: 0.78rem;
-  white-space: pre-wrap;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.token-status {
+  padding: 7px 10px;
+  font-size: 0.8rem;
+  font-weight: 600;
   word-break: break-word;
 }

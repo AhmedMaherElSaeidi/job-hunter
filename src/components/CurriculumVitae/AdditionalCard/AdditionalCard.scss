@@ -114,9 +114,29 @@
 
 .cv-edit-lang-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
-  gap: 10px;
-  align-items: end;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 12px;
+  align-items: start;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--raised);
+
+  input,
+  select {
+    width: 100%;
+    min-width: 0;
+    background: var(--surface);
+  }
+
+  .cv-edit-field {
+    gap: 6px;
+  }
+
+  > .cv-act-btn {
+    grid-column: 1 / -1;
+    justify-self: end;
+  }
 }
 
 .cv-lang-list {
@@ -150,5 +170,15 @@
 @media (max-width: 560px) {
   .cv-edit-lang-row {
     grid-template-columns: 1fr;
+  }
+}
+
+.cv-cert-date {
+  max-width: 260px;
+
+  input,
+  select {
+    width: 100%;
+    min-width: 0;
   }
 }

@@ -53,3 +53,64 @@ export const EXTRA_PRESETS = Object.freeze([
   ["Volunteering", "entries"],
   ["Interests", "chips"],
 ]);
+
+/** How a single date is written on the CV: 09/05/2024, 05/2024 or 2024. */
+export const DATE_FORMAT = Object.freeze({
+  DMY: "dmy",
+  MY: "my",
+  Y: "y",
+});
+
+export const DEFAULT_DATE_FORMAT = DATE_FORMAT.MY;
+
+export const DATE_FORMAT_OPTIONS = Object.freeze([
+  { value: DATE_FORMAT.DMY, label: "dd/mm/yyyy" },
+  { value: DATE_FORMAT.MY, label: "mm/yyyy" },
+  { value: DATE_FORMAT.Y, label: "yyyy" },
+]);
+
+/** Date choices for any entry (internships, courses, awards...): the same three modes education uses. */
+export const DATE_MODE_OPTIONS = Object.freeze([
+  { value: EDU_DATE_MODE.YEAR, label: "Year only" },
+  { value: EDU_DATE_MODE.MONTH_YEAR, label: "Month & year" },
+  { value: EDU_DATE_MODE.RANGE, label: "From – To" },
+]);
+
+/** Value of the "Other..." choice in the language and proficiency selects. */
+export const OTHER_VALUE = "__other__";
+
+export const LANGUAGE_OPTIONS = Object.freeze([
+  "English",
+  "Arabic",
+  "French",
+  "German",
+  "Spanish",
+  "Italian",
+  "Portuguese",
+  "Russian",
+  "Chinese (Mandarin)",
+  "Japanese",
+  "Korean",
+  "Turkish",
+  "Hindi",
+  "Urdu",
+  "Persian (Farsi)",
+  "Dutch",
+  "Polish",
+  "Swedish",
+  "Greek",
+  "Hebrew",
+  "Indonesian",
+  "Bengali",
+]);
+
+export const LANGUAGE_LEVELS = Object.freeze([
+  "Native",
+  "Bilingual",
+  "Fluent",
+  "Proficient (C2)",
+  "Advanced (C1)",
+  "Upper Intermediate (B2)",
+  "Intermediate (B1)",
+  "Basic",
+]);

@@ -1,47 +1,81 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { DEFAULT_PROVIDER_ID, PROVIDER_LIST } from "../services/providers";
-import { providerOrder, searchJobs, testProvider } from "../services/jobSourceService";
+import { credentialOrder, searchJobs, testProvider } from "../services/jobSourceService";
+import { emptyAccount, newToken } from "../services/providers/tokens";
 
-const emptyAccounts = () => Object.fromEntries(PROVIDER_LIST.map((p) => [p.id, { token: "", remember: false }]));
+const emptyAccounts = () => Object.fromEntries(PROVIDER_LIST.map((p) => [p.id, emptyAccount()]));
+
+/** Saved account -> account with every field present and at least one token row to type into. */
+const normalizeAccount = (saved) => {
+  const base = emptyAccount();
+  const tokens = Array.isArray(saved?.tokens) ? saved.tokens.filter((t) => t?.id) : [];
+  return {
+    remember: !!saved?.remember,
+    autoSwitch: saved?.autoSwitch ?? base.autoSwitch,
+    tokens: tokens.length ? tokens : base.tokens,
+  };
+};
 
 export const useProviderStore = create(
   persist(
     (set, get) => {
       const patchAccount = (id, patch) =>
         set((s) => ({ accounts: { ...s.accounts, [id]: { ...s.accounts[id], ...patch } } }));
+      const patchResult = (id, tokenId, result) =>
+        set((s) => ({
+          results: { ...s.results, [id]: { ...s.results[id], [tokenId]: result } },
+        }));
       const log = (line) => set((s) => ({ log: [...s.log, line] }));
 
       return {
         selectedId: DEFAULT_PROVIDER_ID,
-        autoFallback: true,
-        accounts: emptyAccounts(),
+        accounts: emptyAccounts(), // { [providerId]: { tokens: [{ id, value }], remember, autoSwitch } }
 
         // transient
-        status: {}, // { [id]: { ok, text } }
-        testing: {}, // { [id]: boolean }
+        results: {}, // { [providerId]: { [tokenId]: { ok, text } | null } } - last connection test
+        testing: {}, // { [providerId]: boolean }
         searching: false,
         steps: [],
         log: [],
         lastSearch: null,
 
         select: (selectedId) => set({ selectedId }),
-        setAutoFallback: (autoFallback) => set({ autoFallback }),
-        setToken: (id, token) => {
-          patchAccount(id, { token });
-          set((s) => ({ status: { ...s.status, [id]: null } }));
-        },
         setRemember: (id, remember) => patchAccount(id, { remember }),
+        setAutoSwitch: (id, autoSwitch) => patchAccount(id, { autoSwitch }),
 
+        addToken: (id) => patchAccount(id, { tokens: [...get().accounts[id].tokens, newToken()] }),
+        setToken: (id, tokenId, value) => {
+          patchAccount(id, {
+            tokens: get().accounts[id].tokens.map((t) => (t.id === tokenId ? { ...t, value } : t)),
+          });
+          patchResult(id, tokenId, null);
+        },
+        removeToken: (id, tokenId) => {
+          const rest = get().accounts[id].tokens.filter((t) => t.id !== tokenId);
+          patchAccount(id, { tokens: rest.length ? rest : [newToken()] }); // always keep one row to type into
+          patchResult(id, tokenId, null);
+        },
+
+        /** Tests every non-empty token of the provider in parallel. Resolves true when all of them work. */
         testConnection: async (id) => {
-          set((s) => ({ testing: { ...s.testing, [id]: true }, status: { ...s.status, [id]: null } }));
+          const tokens = get().accounts[id].tokens.filter((t) => t.value.trim());
+          if (!tokens.length) return false;
+          set((s) => ({ testing: { ...s.testing, [id]: true }, results: { ...s.results, [id]: {} } }));
           try {
-            const { label } = await testProvider(id, get().accounts[id]?.token);
-            set((s) => ({ status: { ...s.status, [id]: { ok: true, text: label ? `Connected as ${label}` : "Connected" } } }));
-            return true;
-          } catch (e) {
-            set((s) => ({ status: { ...s.status, [id]: { ok: false, text: e?.message || "Connection test failed." } } }));
-            return false;
+            const oks = await Promise.all(
+              tokens.map(async (t) => {
+                try {
+                  const { label } = await testProvider(id, t.value);
+                  patchResult(id, t.id, { ok: true, text: label ? `Connected as ${label}` : "Connected" });
+                  return true;
+                } catch (e) {
+                  patchResult(id, t.id, { ok: false, text: e?.message || "Connection test failed." });
+                  return false;
+                }
+              }),
+            );
+            return oks.every(Boolean);
           } finally {
             set((s) => ({ testing: { ...s.testing, [id]: false } }));
           }
@@ -53,8 +87,7 @@ export const useProviderStore = create(
           set({ searching: true, log: [], steps: [], lastSearch: null });
           try {
             const result = await searchJobs({
-              order: providerOrder(s),
-              accounts: s.accounts,
+              order: credentialOrder(s),
               params,
               onLog: log,
               onStep: (step) =>
@@ -78,20 +111,41 @@ export const useProviderStore = create(
     },
     {
       name: "huntly-providers",
-      version: 1,
+      version: 2,
+      // v1 kept one `token` per provider and a global `autoFallback`
+      migrate: (saved, version) => {
+        if (version < 2 && saved) {
+          const accounts = Object.fromEntries(
+            Object.entries(saved.accounts || {}).map(([id, a]) => [
+              id,
+              {
+                remember: !!a?.remember,
+                autoSwitch: saved.autoFallback ?? true,
+                tokens: a?.token ? [newToken(a.token)] : [],
+              },
+            ]),
+          );
+          return { selectedId: saved.selectedId, accounts };
+        }
+        return saved;
+      },
       // tokens are only saved when "Remember on this browser" is on for that provider
       partialize: (s) => ({
         selectedId: s.selectedId,
-        autoFallback: s.autoFallback,
         accounts: Object.fromEntries(
-          Object.entries(s.accounts).map(([id, a]) => [id, { remember: a.remember, token: a.remember ? a.token : "" }])
+          Object.entries(s.accounts).map(([id, a]) => [
+            id,
+            { remember: a.remember, autoSwitch: a.autoSwitch, tokens: a.remember ? a.tokens : [] },
+          ]),
         ),
       }),
       merge: (saved, current) => ({
         ...current,
-        ...saved,
-        accounts: { ...current.accounts, ...(saved?.accounts || {}) },
+        selectedId: saved?.selectedId && PROVIDER_LIST.some((p) => p.id === saved.selectedId) ? saved.selectedId : current.selectedId,
+        accounts: Object.fromEntries(
+          PROVIDER_LIST.map((p) => [p.id, normalizeAccount(saved?.accounts?.[p.id])]),
+        ),
       }),
-    }
-  )
+    },
+  ),
 );
