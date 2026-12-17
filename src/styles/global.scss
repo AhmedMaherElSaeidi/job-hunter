@@ -12,12 +12,15 @@ body {
   line-height: 1.5;
   background:
     radial-gradient(1100px 520px at 92% -8%, var(--bg-a), transparent 65%),
-    radial-gradient(800px 600px at -8% 108%, var(--bg-b), transparent 60%),
-    var(--bg);
+    radial-gradient(800px 600px at -8% 108%, var(--bg-b), transparent 60%), var(--bg);
   background-attachment: fixed;
 }
 
-h1, h2, h3, h4, p {
+h1,
+h2,
+h3,
+h4,
+p {
   margin: 0;
 }
 
@@ -168,10 +171,6 @@ select {
   min-width: 0;
 }
 
-input[type="number"] {
-  width: 72px;
-}
-
 input[type="checkbox"] {
   width: 18px;
   height: 18px;
@@ -316,6 +315,7 @@ input[type="checkbox"] {
     border-color: transparent;
     color: var(--accent);
     padding-inline: 26px;
+    margin-top: 6px;
   }
 
   &:disabled {
@@ -524,6 +524,8 @@ fieldset.bare {
   .pick,
   .tab,
   .tool {
-    transition: border-color 0.15s, background 0.15s;
+    transition:
+      border-color 0.15s,
+      background 0.15s;
   }
 }

@@ -105,12 +105,13 @@ export const LANGUAGE_OPTIONS = Object.freeze([
 ]);
 
 export const LANGUAGE_LEVELS = Object.freeze([
-  "Native",
+  "A1",
+  "A2",
+  "B1 Intermediate",
+  "B2 Upper Intermediate",
+  "C1 Advanced",
+  "C2 Proficient",
   "Bilingual",
-  "Fluent",
-  "Proficient (C2)",
-  "Advanced (C1)",
-  "Upper Intermediate (B2)",
-  "Intermediate (B1)",
+  "Native",
   "Basic",
 ]);

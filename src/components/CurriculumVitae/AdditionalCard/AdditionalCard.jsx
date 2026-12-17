@@ -191,12 +191,12 @@ export default function AdditionalCard({ section, profileSkills, hl, onSave, onR
                       <span>Provider</span>
                       <input type="text" value={cert.provider} onChange={(e) => updateCert(ci, { provider: e.target.value })} placeholder="Issuer / Organization" />
                     </label>
+                    <div className="cv-edit-field cv-cert-date">
+                      <span>Issue date</span>
+                      <DateField label="Issue date" value={cert.issueDate} format={cert.dateFormat} onChange={(v) => updateCert(ci, { issueDate: v })} />
+                    </div>
                   </div>
                   <PillGroup label="Date format" options={DATE_FORMAT_OPTIONS} value={cert.dateFormat} onChange={(v) => updateCert(ci, { dateFormat: v })} />
-                  <div className="cv-edit-field cv-cert-date">
-                    <span>Issue date</span>
-                    <DateField label="Issue date" value={cert.issueDate} format={cert.dateFormat} onChange={(v) => updateCert(ci, { issueDate: v })} />
-                  </div>
                   <div className="cv-edit-foot">
                     <button type="button" className="cv-act-btn" onClick={() => removeCert(ci)}>Remove certificate</button>
                   </div>

@@ -33,10 +33,10 @@
   flex: none;
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
+  width: 47px;
+  height: 47px;
+    border: none;
+    border-radius: 50%;
   background: var(--surface);
   color: var(--muted);
   cursor: pointer;
