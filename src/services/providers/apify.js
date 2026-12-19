@@ -1,5 +1,6 @@
-import { APIFY_ACTOR, FIELDS, MAX_PARALLEL_RUNS, WINDOWS } from "../../constants/providerConstants";
+import { APIFY_ACTOR, APIFY_USD_PER_RESULT, FIELDS, MAX_PARALLEL_RUNS, WINDOWS } from "../../constants/providerConstants";
 import { ProviderError, looksLikeQuota } from "./errors";
+import { buildLinkedInGroups } from "./linkedinPlan";
 
 const API = "https://api.apify.com/v2";
 const TERMINAL = ["SUCCEEDED", "FAILED", "ABORTED", "TIMED-OUT"];
@@ -27,6 +28,29 @@ async function testConnection(token) {
   try {
     const { data } = await api(clean, "/users/me");
     return { label: data?.username ? `@${data.username}` : data?.email || "" };
+  } catch (e) {
+    if (e.status === 401) throw new Error("Invalid or expired Apify token (401).");
+    throw e;
+  }
+}
+
+/** Monthly usage of the account behind a token: { usedUsd, limitUsd, leftUsd, approxResults, resetsAt }. */
+async function getQuota(token) {
+  const clean = (token || "").trim();
+  if (!clean) throw new Error("Paste your Apify token first.");
+  try {
+    const { data } = await api(clean, "/users/me/limits");
+    const limitUsd = data?.limits?.maxMonthlyUsageUsd;
+    const usedUsd = data?.current?.monthlyUsageUsd;
+    if (typeof limitUsd !== "number" || typeof usedUsd !== "number") throw new Error("Apify did not report usage for this token.");
+    const leftUsd = Math.max(0, limitUsd - usedUsd);
+    return {
+      usedUsd,
+      limitUsd,
+      leftUsd,
+      approxResults: Math.floor(leftUsd / APIFY_USD_PER_RESULT),
+      resetsAt: data?.monthlyUsageCycle?.endAt || "",
+    };
   } catch (e) {
     if (e.status === 401) throw new Error("Invalid or expired Apify token (401).");
     throw e;
@@ -135,5 +159,7 @@ export default {
   label: "Apify",
   tokenPlaceholder: "apify_api_...",
   testConnection,
+  getQuota,
+  buildGroups: buildLinkedInGroups,
   runGroups,
 };

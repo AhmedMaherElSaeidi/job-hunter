@@ -1,0 +1,16 @@
+.jh-page {
+  display: grid;
+  grid-template-columns: 420px minmax(0, 1fr);
+  gap: 22px;
+  align-items: start;
+}
+
+.jh-main {
+  min-width: 0;
+}
+
+@media (max-width: 960px) {
+  .jh-page {
+    grid-template-columns: 1fr;
+  }
+}

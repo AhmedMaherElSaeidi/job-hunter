@@ -1,5 +1,12 @@
 export const APIFY_ACTOR = "curious_coder~linkedin-jobs-scraper";
 export const MAX_PARALLEL_RUNS = 4; // Apify free plan allows 5 at once
+
+/** LinkedIn returns about 1,000 jobs per search URL at most, so this means "no cap" while staying a valid number for the actor. */
+export const RESULT_CEILING = 1000;
+
+/** curious_coder/linkedin-jobs-scraper charges $1 per 1,000 results. Used to turn dollars left into "about N results". */
+export const APIFY_USD_PER_RESULT = 0.001;
+
 export const FIELDS = [
   "title",
   "companyName",
@@ -11,21 +18,24 @@ export const FIELDS = [
   "link",
   "descriptionText",
 ];
+
+/** LinkedIn "posted within" filter (f_TPR): r + seconds. */
 export const WINDOWS = {
   day: "r86400",
-  "3days": "r259200",
   week: "r604800",
   month: "r2592000",
   "3months": "r7776000",
   "6months": "r15552000",
+  "9months": "r23328000",
   year: "r31536000",
 };
+
 export const WINDOW_LABELS = {
-  day: "Past 24 hours",
-  "3days": "Past 3 days",
-  week: "Past 7 days",
-  month: "Past month",
-  "3months": "Past 3 months",
-  "6months": "Past 6 months",
-  year: "Past year",
+  day: "Today",
+  week: "This week",
+  month: "This month",
+  "3months": "3 months",
+  "6months": "6 months",
+  "9months": "9 months",
+  year: "This year",
 };

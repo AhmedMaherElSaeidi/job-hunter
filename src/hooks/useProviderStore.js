@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { DEFAULT_PROVIDER_ID, PROVIDER_LIST } from "../services/providers";
-import { credentialOrder, searchJobs, testProvider } from "../services/jobSourceService";
+import { credentialOrder, getProviderQuota, searchJobs, testProvider } from "../services/jobSourceService";
 import { emptyAccount, newToken } from "../services/providers/tokens";
 
 const emptyAccounts = () => Object.fromEntries(PROVIDER_LIST.map((p) => [p.id, emptyAccount()]));
@@ -26,6 +26,8 @@ export const useProviderStore = create(
         set((s) => ({
           results: { ...s.results, [id]: { ...s.results[id], [tokenId]: result } },
         }));
+      const patchQuota = (id, tokenId, value) =>
+        set((s) => ({ quota: { ...s.quota, [id]: { ...s.quota[id], [tokenId]: value } } }));
       const log = (line) => set((s) => ({ log: [...s.log, line] }));
 
       return {
@@ -35,6 +37,7 @@ export const useProviderStore = create(
         // transient
         results: {}, // { [providerId]: { [tokenId]: { ok, text } | null } } - last connection test
         testing: {}, // { [providerId]: boolean }
+        quota: {}, // { [providerId]: { [tokenId]: { state: "loading" | "ok" | "error", leftUsd, limitUsd, ... } } }
         searching: false,
         steps: [],
         log: [],
@@ -81,6 +84,21 @@ export const useProviderStore = create(
           }
         },
 
+        /** Reads the monthly quota left on every non-empty token of the provider, in parallel. */
+        refreshQuota: async (id) => {
+          const tokens = get().accounts[id].tokens.filter((t) => t.value.trim());
+          await Promise.all(
+            tokens.map(async (t) => {
+              patchQuota(id, t.id, { ...get().quota[id]?.[t.id], state: "loading" });
+              try {
+                patchQuota(id, t.id, { state: "ok", ...(await getProviderQuota(id, t.value)) });
+              } catch (e) {
+                patchQuota(id, t.id, { state: "error", text: e?.message || "Could not read the quota." });
+              }
+            }),
+          );
+        },
+
         /** params: { urls, limit, windowKey, name } or { groups, windowKey }. Returns { raw, used, failed, costUsd } or null. */
         search: async (params) => {
           const s = get();
@@ -100,6 +118,7 @@ export const useProviderStore = create(
                 }),
             });
             set({ lastSearch: result, searching: false });
+            get().refreshQuota(s.selectedId); // show what the search used
             return result;
           } catch (e) {
             log(e.message || "Search failed.");

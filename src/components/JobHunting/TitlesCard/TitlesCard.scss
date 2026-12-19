@@ -1,0 +1,66 @@
+.tt-chips {
+  gap: 8px;
+}
+
+.tt-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+
+  svg {
+    width: 13px;
+    height: 13px;
+  }
+
+  &:hover {
+    color: var(--accent);
+    border-color: var(--accent);
+  }
+
+  &.on {
+    background: var(--soft);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  &.own {
+    cursor: default;
+    padding-right: 6px;
+  }
+}
+
+.tt-x {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--warn-bg);
+    color: var(--warn);
+  }
+}
+
+.tt-add {
+  display: flex;
+  gap: 8px;
+
+  .input-wrap {
+    flex: 1;
+    min-width: 0;
+  }
+}

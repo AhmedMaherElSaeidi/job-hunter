@@ -43,7 +43,7 @@ export default function Layout() {
         <div className="app">
             <main className="page">
                 <Navbar initial={initial} name={profileName} menuOpen={menuOpen} onOpenMenu={() => setMenuOpen(true)} />
-                <Hero title={title} subtitle={subtitle} />
+                <Hero title={title} subtitle={subtitle} context={{ openMenu: () => setMenuOpen(true) }} />
                 <Outlet />
             </main>
 

@@ -1,7 +1,13 @@
 import { getProvider } from "./providers";
-import { activeTokens } from "./providers/tokens";
 
 export const testProvider = (id, token) => getProvider(id).testConnection(token);
+
+/** Monthly quota of one token: { usedUsd, limitUsd, leftUsd, approxResults, resetsAt }. */
+export const getProviderQuota = (id, token) => {
+  const provider = getProvider(id);
+  if (!provider.getQuota) throw new Error(`${provider.label} does not report quota.`);
+  return provider.getQuota(token);
+};
 
 /** Search params -> run groups. Pass `groups` directly, or just `urls` (+ optional `limit`, `name`). */
 export function buildGroups(params = {}) {
@@ -12,19 +18,47 @@ export function buildGroups(params = {}) {
   return { [params.name || "manual"]: { urls, limit } };
 }
 
+/** Titles + places + filters -> run groups, in the way the provider's job source wants them. */
+export function buildPlanGroups(providerId, plan) {
+  const provider = getProvider(providerId);
+  const groups = provider.buildGroups?.(plan) || {};
+  if (!Object.keys(groups).length) throw new Error("Pick at least one job title and one place to search.");
+  return groups;
+}
+
+/** { runs, urls } of a plan, or null when it is empty. */
+export function planStats(providerId, plan) {
+  try {
+    const groups = Object.values(buildPlanGroups(providerId, plan));
+    return { runs: groups.length, urls: groups.reduce((n, g) => n + g.urls.length, 0) };
+  } catch {
+    return null;
+  }
+}
+
 /**
- * Credentials to try, in order: the selected provider's tokens. Only the first token is used
- * unless the provider's "switch to the next token automatically" option is on.
+ * Credentials to try, in order: the selected provider's tokens in the order they were listed.
+ * Tokens already known to have no quota left are skipped. Only the first token is used unless the
+ * provider's "switch to the next token automatically" option is on.
  */
-export function credentialOrder({ selectedId, accounts }) {
+export function credentialOrder({ selectedId, accounts, quota = {} }) {
   const account = accounts[selectedId];
-  const tokens = activeTokens(account);
   const label = getProvider(selectedId).label;
-  return (account?.autoSwitch ? tokens : tokens.slice(0, 1)).map((token, i) => ({
-    providerId: selectedId,
-    token,
-    label: `${label} token ${i + 1}`,
-  }));
+  const seen = new Set();
+  const all = (account?.tokens || [])
+    .filter((t) => {
+      const v = (t.value || "").trim();
+      return v && !seen.has(v) && seen.add(v);
+    })
+    .map((t, i) => ({
+      providerId: selectedId,
+      token: t.value.trim(),
+      label: `${label} token ${i + 1}`,
+      left: quota[selectedId]?.[t.id]?.leftUsd,
+    }));
+  if (!account?.autoSwitch) return all.slice(0, 1);
+  const usable = all.filter((c) => c.left === undefined || c.left > 0);
+  return usable.length ? usable : all; // quota info can be stale, so if everything looks empty still try
 }
 
 /**

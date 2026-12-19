@@ -1,0 +1,135 @@
+.sp-tokens {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sp-token {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--raised);
+}
+
+.sp-token-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.82rem;
+  font-weight: 700;
+
+  code {
+    color: var(--muted);
+    font-weight: 600;
+  }
+}
+
+.sp-quota-note {
+  margin: 0;
+}
+
+.sp-quota {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+
+  p {
+    margin: 0;
+    font-size: 0.82rem;
+    color: var(--muted);
+
+    b {
+      color: var(--good);
+    }
+  }
+
+  &.low p b {
+    color: var(--warn);
+  }
+
+  &.out p b {
+    color: var(--warn);
+  }
+}
+
+.sp-quota-bar {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--soft);
+  overflow: hidden;
+
+  span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--good);
+  }
+
+  .low & span,
+  .out & span {
+    background: var(--warn);
+  }
+}
+
+.sp-windows {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.sp-window {
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--accent);
+  }
+
+  &.on {
+    background: var(--soft);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+}
+
+.sp-go {
+  width: 100%;
+}
+
+.sp-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 10px 12px;
+  list-style: none;
+  border-radius: 12px;
+  background: var(--soft);
+  font-size: 0.8rem;
+  color: var(--muted);
+
+  li {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    text-transform: capitalize;
+  }
+
+  li.done {
+    color: var(--good);
+  }
+}
