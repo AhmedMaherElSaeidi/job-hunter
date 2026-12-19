@@ -171,6 +171,13 @@ select {
   min-width: 0;
 }
 
+input:not([type="checkbox"]):focus-visible,
+select:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--soft);
+}
+
 input[type="checkbox"] {
   width: 18px;
   height: 18px;
@@ -317,6 +324,14 @@ input[type="checkbox"] {
     color: var(--accent);
     padding-inline: 26px;
     margin-top: 6px;
+  }
+
+  // Compact button for toolbars and side panels. Placed after .soft so it wins its padding and margin.
+  &.sm {
+    padding: 8px 14px;
+    margin-top: 0;
+    border-radius: 12px;
+    font-size: 0.84rem;
   }
 
   // Text-only button for secondary actions such as Reset.

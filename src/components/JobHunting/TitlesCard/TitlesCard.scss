@@ -55,12 +55,52 @@
   }
 }
 
+// One rounded field: icon, text box and the Add button inside the same border.
 .tt-add {
   display: flex;
+  align-items: center;
   gap: 8px;
+  padding: 4px 4px 4px 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--raised);
 
-  .input-wrap {
+  &:hover {
+    border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
+  }
+
+  &:focus-within {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--soft);
+  }
+
+  .tt-add-icon {
+    width: 18px;
+    height: 18px;
+    color: var(--muted);
+  }
+
+  &:focus-within .tt-add-icon {
+    color: var(--accent);
+  }
+
+  // The text box has no border of its own here, the group draws it.
+  input[type="text"],
+  input[type="text"]:focus-visible {
     flex: 1;
     min-width: 0;
+    padding: 8px 4px;
+    border: 0;
+    border-radius: 0;
+    outline: none;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .btn.tt-add-btn {
+    flex: none;
+    padding: 8px 16px;
+    border-radius: 10px;
+    box-shadow: none;
   }
 }

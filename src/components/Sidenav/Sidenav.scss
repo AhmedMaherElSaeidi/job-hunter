@@ -5,6 +5,9 @@
   z-index: 100;
   width: min(500px, 92vw);
   overflow-y: auto;
+  overscroll-behavior: contain; // scrolling the drawer never scrolls the page behind it
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
   display: flex;
   flex-direction: column;
   gap: 18px;
@@ -21,6 +24,11 @@
     visibility: visible;
     transition: transform 0.2s ease;
   }
+}
+
+// Keep the page behind the open drawer from scrolling, so only one scrollbar shows.
+body:has(.sidenav.open) {
+  overflow: hidden;
 }
 
 .sidenav-user {

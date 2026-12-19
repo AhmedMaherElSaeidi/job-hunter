@@ -3,10 +3,11 @@
   max-height: calc(100dvh - 48px);
   padding: 0;
   border: 1px solid var(--line);
-  border-radius: 18px;
+  border-radius: 20px;
   background: var(--surface);
   color: var(--ink);
   box-shadow: var(--shadow);
+  overflow: hidden; // keeps the header and footer inside the rounded corners
 
   // Only lay it out while open, otherwise display: flex would show a closed dialog.
   &[open] {
@@ -16,6 +17,7 @@
 
   &::backdrop {
     background: rgba(20, 24, 29, 0.55);
+    backdrop-filter: blur(2px);
   }
 }
 
@@ -34,27 +36,99 @@ body:has(dialog.modal[open]) {
 .modal-head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 12px;
-  padding: 16px 20px;
+  padding: 16px 18px 16px 20px;
   border-bottom: 1px solid var(--line);
+  background: linear-gradient(180deg, var(--soft), transparent 140%), var(--surface);
+
+  .tile {
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+
+    svg {
+      width: 19px;
+      height: 19px;
+    }
+  }
 
   h3 {
-    margin: 0;
     font-size: 1.05rem;
+    font-weight: 700;
+    line-height: 1.25;
+  }
+
+  .note {
+    font-size: 0.8rem;
+  }
+}
+
+.modal-close {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--raised);
+  color: var(--muted);
+  cursor: pointer;
+
+  svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  &:hover {
+    border-color: var(--accent);
+    color: var(--accent);
   }
 }
 
 .modal-body {
-  padding: 18px 20px;
+  padding: 20px;
   overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .modal-foot {
   display: flex;
   flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 8px;
-  padding: 14px 20px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 12px 20px;
   border-top: 1px solid var(--line);
+  background: var(--raised);
+
+  .btn {
+    margin-top: 0;
+    padding: 9px 18px;
+    border-radius: 12px;
+  }
+
+  .btn.primary {
+    margin-left: auto;
+    padding-inline: 22px;
+  }
+}
+
+@media (max-width: 520px) {
+  .modal-head {
+    padding: 14px 14px 14px 16px;
+  }
+
+  .modal-body {
+    padding: 16px;
+  }
+
+  .modal-foot {
+    padding: 12px 16px;
+
+    .btn.primary {
+      flex: 1;
+    }
+  }
 }

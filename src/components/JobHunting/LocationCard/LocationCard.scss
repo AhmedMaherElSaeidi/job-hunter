@@ -111,8 +111,17 @@
 
 .lc-bulk {
   display: flex;
-  gap: 12px;
-  font-size: 0.8rem;
+  gap: 6px;
+
+  .link {
+    padding: 3px 11px;
+    border-radius: 999px;
+    background: var(--soft);
+
+    &:hover {
+      outline: 1px solid var(--accent);
+    }
+  }
 }
 
 .lc-countries {

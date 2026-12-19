@@ -1,6 +1,7 @@
 import { useState } from "react";
 import Card from "../../Card/Card";
 import Icon from "../../Icon/Icon";
+import Toggle from "../../Toggle/Toggle";
 import { ALL_COUNTRIES, REGIONS, WORK_MODE_OPTIONS } from "../../../constants/searchConstants";
 import { useSearchStore } from "../../../hooks/useSearchStore";
 import { countryCount, regionCountries, resolveTargets } from "../../../utils/searchPlan";
@@ -19,7 +20,7 @@ export default function LocationCard() {
         <Card icon="globe" title="Where to search" subtitle={total ? `${total} countr${total === 1 ? "y" : "ies"} selected` : "Pick a continent or a country"}>
             <div className="field">
                 <span>Work type</span>
-                <div className="seg soft lc-seg" role="radiogroup" aria-label="Work type">
+                <div className="seg soft sm lc-seg" role="radiogroup" aria-label="Work type">
                     {WORK_MODE_OPTIONS.map((o) => (
                         <button key={o.value} type="button" role="radio" aria-checked={search.mode === o.value} className={search.mode === o.value ? "on" : ""} onClick={() => setMode(o.value)}>
                             {o.label}
@@ -28,11 +29,12 @@ export default function LocationCard() {
                 </div>
             </div>
 
-            <label className="check">
-                <input type="checkbox" checked={search.visa} onChange={(e) => setVisa(e.target.checked)} />
-                <span>I need visa sponsorship or relocation support</span>
-            </label>
-            {search.visa && <p className="note info"><Icon name="info" />Only postings that mention visa sponsorship or relocation are searched, and each one is tagged.</p>}
+            <Toggle
+                label="I need visa sponsorship or relocation"
+                hint="Only postings that mention sponsorship or relocation are searched, and each one is tagged"
+                checked={search.visa}
+                onChange={setVisa}
+            />
 
             <div className="field">
                 <span>Continents / regions</span>

@@ -215,98 +215,6 @@
   font-weight: 500;
 }
 
-// A switch row, e.g. "Visa sponsorship or relocation only".
-.rp-toggles {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.rp-toggle {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  padding: 11px 14px;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: var(--raised);
-  cursor: pointer;
-
-  &:hover {
-    border-color: var(--accent);
-  }
-
-  &:has(input:checked) {
-    border-color: var(--accent);
-    background: var(--soft);
-  }
-
-  &:has(input:focus-visible) {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
-  }
-
-  input[type="checkbox"] {
-    appearance: none;
-    flex: none;
-    position: relative;
-    width: 40px;
-    height: 24px;
-    margin: 0;
-    border-radius: 999px;
-    background: var(--line);
-    cursor: pointer;
-    outline: none;
-
-    &::after {
-      content: "";
-      position: absolute;
-      top: 3px;
-      left: 3px;
-      width: 18px;
-      height: 18px;
-      border-radius: 50%;
-      background: #fff;
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
-    }
-
-    &:checked {
-      background: var(--grad);
-
-      &::after {
-        transform: translateX(16px);
-      }
-    }
-  }
-}
-
-.rp-toggle-text {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-
-  b {
-    font-size: 0.88rem;
-    font-weight: 700;
-  }
-
-  small {
-    font-size: 0.76rem;
-    color: var(--muted);
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .rp-toggle input[type="checkbox"],
-  .rp-toggle input[type="checkbox"]::after {
-    transition:
-      background 0.15s,
-      transform 0.15s;
-  }
-}
-
 .rp-skill-mode {
   align-self: flex-start;
 }
@@ -333,7 +241,7 @@
   align-items: center;
   gap: 6px;
 
-  .seg {
+  .seg.sm {
     flex-wrap: wrap;
 
     button {

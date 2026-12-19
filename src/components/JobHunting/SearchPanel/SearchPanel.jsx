@@ -2,6 +2,7 @@ import { useEffect, useMemo } from "react";
 import { useOutletContext } from "react-router-dom";
 import Card from "../../Card/Card";
 import Icon from "../../Icon/Icon";
+import Toggle from "../../Toggle/Toggle";
 import { WINDOW_LABELS } from "../../../constants/providerConstants";
 import { useCvStore } from "../../../hooks/useCvStore";
 import { useProviderStore } from "../../../hooks/useProviderStore";
@@ -9,7 +10,6 @@ import { useSearchStore } from "../../../hooks/useSearchStore";
 import { PROVIDER_LIST, getProvider } from "../../../services/providers";
 import { planStats } from "../../../services/jobSourceService";
 import { effectiveTitles } from "../../../utils/cvPositions";
-import { describeReset } from "../../../utils/quotaReset";
 import { countryCount, resolveTargets } from "../../../utils/searchPlan";
 import "./SearchPanel.scss";
 
@@ -30,7 +30,6 @@ function QuotaMeter({ q }) {
         <b>{q.leftUsd <= 0 ? "No quota left" : `${money(q.leftUsd)} left`}</b> of {money(q.limitUsd)}
         {q.leftUsd > 0 && <> · about {q.approxResults.toLocaleString()} results</>}
       </p>
-      {q.leftUsd <= 0 && q.resetsAt && <p className="sp-quota-reset"><Icon name="calendar" />{describeReset(q.resetsAt)}</p>}
     </div>
   );
 }
@@ -101,27 +100,32 @@ export default function SearchPanel() {
         ) : (
           <p className="note">No token yet. Add one in the profile menu.</p>
         )}
-        <div className="row">
-          <button type="button" className="btn soft" disabled={!filled.length || checking} onClick={() => refreshQuota(selectedId)}>
+        <div className="sp-actions">
+          <button type="button" className="btn soft sm" disabled={!filled.length || checking} onClick={() => refreshQuota(selectedId)}>
             <Icon name="bolt" />{checking ? "Checking..." : "Refresh quota"}
           </button>
           {outlet?.openMenu && (
-            <button type="button" className="btn soft" onClick={outlet.openMenu}>
+            <button type="button" className="btn soft sm" onClick={outlet.openMenu}>
               <Icon name="lock" />Manage tokens
             </button>
           )}
         </div>
       </div>
 
-      <label className="check">
-        <input type="checkbox" checked={account.autoSwitch} onChange={(e) => setAutoSwitch(selectedId, e.target.checked)} />
-        <span>Use the next token automatically when quota runs out</span>
-      </label>
-
-      <label className="check">
-        <input type="checkbox" checked={search.onlyNew} onChange={(e) => search.setOnlyNew(e.target.checked)} />
-        <span>Only fetch new jobs: skip what earlier searches already covered, to save tokens</span>
-      </label>
+      <div className="toggles">
+        <Toggle
+          label="Switch tokens automatically"
+          hint="Use the next token when quota runs out"
+          checked={account.autoSwitch}
+          onChange={(v) => setAutoSwitch(selectedId, v)}
+        />
+        <Toggle
+          label="Only fetch new jobs"
+          hint="Skip what earlier searches already covered, to save tokens"
+          checked={search.onlyNew}
+          onChange={search.setOnlyNew}
+        />
+      </div>
 
       <div className="field">
         <span>Posted within</span>
@@ -141,9 +145,9 @@ export default function SearchPanel() {
         </div>
       </div>
 
-      <button type="button" className="btn primary big sp-go" disabled={search.running || !!blocker} onClick={search.run}>
+      <button type="button" className={`btn primary sp-go${search.running ? " busy" : ""}`} disabled={search.running || !!blocker} onClick={search.run}>
         <Icon name={search.running ? "bolt" : "search"} />
-        {search.running ? "Searching..." : "Search"}
+        {search.running ? "Searching..." : "Search jobs"}
       </button>
 
       {blocker && !search.running && <p className="note">{blocker}.</p>}

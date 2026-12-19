@@ -4,9 +4,9 @@ import "./Modal.scss";
 
 /**
  * A dialog over the page, built on the native <dialog> (focus stays inside, Esc closes it).
- * The close button, Esc and a click outside all call onClose. `footer` is optional.
+ * The close button, Esc and a click outside all call onClose. `icon`, `subtitle` and `footer` are optional.
  */
-export default function Modal({ open, onClose, title, children, footer, className = "" }) {
+export default function Modal({ open, onClose, title, subtitle, icon, children, footer, className = "" }) {
   const ref = useRef(null);
   const titleId = useId();
 
@@ -28,8 +28,12 @@ export default function Modal({ open, onClose, title, children, footer, classNam
       {open && (
         <div className="modal-box">
           <header className="modal-head">
-            <h3 id={titleId}>{title}</h3>
-            <button type="button" className="btn soft" onClick={onClose} aria-label="Close"><Icon name="x" /></button>
+            {icon && <span className="tile"><Icon name={icon} /></span>}
+            <div className="grow">
+              <h3 id={titleId}>{title}</h3>
+              {subtitle && <p className="note" role="status">{subtitle}</p>}
+            </div>
+            <button type="button" className="modal-close" onClick={onClose} aria-label="Close"><Icon name="x" /></button>
           </header>
           <div className="modal-body">{children}</div>
           {footer && <footer className="modal-foot">{footer}</footer>}

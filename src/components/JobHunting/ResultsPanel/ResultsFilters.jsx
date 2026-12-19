@@ -1,4 +1,5 @@
 import Icon from "../../Icon/Icon";
+import Toggle from "../../Toggle/Toggle";
 import { POSTED_WINDOWS, SCORE_BANDS } from "../../../constants/resultsConstants";
 
 const toggle = (list, value) => (list.includes(value) ? list.filter((v) => v !== value) : [...list, value]);
@@ -14,18 +15,6 @@ function SelectField({ id, label, value, onChange, choices }) {
         <Icon name="chevron" className="trail" />
       </span>
     </div>
-  );
-}
-
-function ToggleRow({ label, hint, checked, onChange }) {
-  return (
-    <label className="rp-toggle">
-      <span className="rp-toggle-text">
-        <b>{label}</b>
-        {hint && <small>{hint}</small>}
-      </span>
-      <input type="checkbox" role="switch" checked={checked} onChange={(e) => onChange(e.target.checked)} />
-    </label>
   );
 }
 
@@ -60,16 +49,16 @@ export default function ResultsFilters({ view }) {
 
       <div className="field">
         <span><Icon name="plane" className="inline-icon" />Visa &amp; relocation</span>
-        <div className="rp-toggles">
+        <div className="toggles">
           {(options.hasVisa || filters.visaOnly) && (
-            <ToggleRow
+            <Toggle
               label="Visa sponsorship or relocation only"
               hint="Only jobs that offer sponsorship or relocation help"
               checked={filters.visaOnly}
               onChange={(v) => setFilter("visaOnly", v)}
             />
           )}
-          <ToggleRow
+          <Toggle
             label="Hide jobs that refuse sponsorship"
             hint="Removes postings that say no sponsorship or nationals only"
             checked={filters.hideBlocked}

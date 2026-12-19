@@ -66,17 +66,17 @@ export default function TitlesCard() {
             <div className="field">
                 <label htmlFor="tt-add">Add your own title</label>
                 <div className="tt-add">
-                    <span className="input-wrap">
-                        <input
-                            id="tt-add"
-                            type="text"
-                            value={draft}
-                            onChange={(e) => setDraft(e.target.value)}
-                            onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), add())}
-                            placeholder="e.g. Solutions Engineer"
-                        />
-                    </span>
-                    <button type="button" className="btn soft" disabled={!draft.trim()} onClick={add}>
+                    <Icon name="briefcase" className="tt-add-icon" />
+                    <input
+                        id="tt-add"
+                        type="text"
+                        value={draft}
+                        onChange={(e) => setDraft(e.target.value)}
+                        onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), add())}
+                        placeholder="e.g. Solutions Engineer"
+                        autoComplete="off"
+                    />
+                    <button type="button" className="btn primary sm tt-add-btn" disabled={!draft.trim()} onClick={add}>
                         <Icon name="plusCircle" />Add
                     </button>
                 </div>
