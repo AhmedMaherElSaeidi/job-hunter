@@ -301,8 +301,9 @@ input[type="checkbox"] {
   }
 
   &.big {
-    width: 100%;
-    padding: 15px;
+    margin-inline: auto;
+    width: 70%;
+    padding: 5px;
     font-size: 1rem;
   }
 

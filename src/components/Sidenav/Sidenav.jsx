@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { useLocation } from "react-router-dom";
 import Icon from "../Icon/Icon";
+import DataTransfer from "../JobHunting/DataTransfer/DataTransfer";
 import ProviderSettings from "../JobHunting/ProviderSettings/ProviderSettings";
 import ThemeToggle from "../ThemeToggle/ThemeToggle";
 import "./Sidenav.scss";
@@ -38,6 +39,7 @@ export default function Sidenav({ open, onClose, initial = "J", name = "" }) {
                     <h4>Settings</h4>
                     <ThemeToggle />
                     <ProviderSettings />
+                    <DataTransfer />
                 </div>
             </aside>
         </>

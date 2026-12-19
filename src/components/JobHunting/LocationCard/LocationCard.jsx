@@ -81,31 +81,6 @@ export default function LocationCard() {
                     </section>
                 );
             })}
-
-            <div className="field">
-                <label htmlFor="lc-country">Or add a single country</label>
-                <div className="lc-add">
-                    <span className="input-wrap">
-                        <select id="lc-country" value={pick} onChange={(e) => { if (e.target.value) { addCountry(e.target.value); } setPick(""); }}>
-                            <option value="">Choose a country</option>
-                            {ALL_COUNTRIES.filter((c) => !search.extraCountries.includes(c)).map((c) => <option key={c} value={c}>{c}</option>)}
-                        </select>
-                        <Icon name="chevron" className="trail" />
-                    </span>
-                </div>
-                {search.extraCountries.length > 0 && (
-                    <ul className="chips lc-extra">
-                        {search.extraCountries.map((c) => (
-                            <li key={c}>
-                                <span className="lc-region on own">
-                                    <Icon name="pin" />{c}
-                                    <button type="button" className="lc-x" aria-label={`Remove ${c}`} onClick={() => removeCountry(c)}><Icon name="x" /></button>
-                                </span>
-                            </li>
-                        ))}
-                    </ul>
-                )}
-            </div>
         </Card>
     );
 }

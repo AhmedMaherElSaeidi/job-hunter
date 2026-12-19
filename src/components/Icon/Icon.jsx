@@ -37,6 +37,7 @@ const PATHS = {
   link: <path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" />,
   code: <path d="M8 8l-5 4 5 4M16 8l5 4-5 4M14 5l-4 14" />,
   download: <path d="M12 3v12M7 10l5 5 5-5M4 20h16" />,
+  upload: <path d="M12 15V3M7 8l5-5 5 5M4 20h16" />,
   pencil: <><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></>,
   layers: <><path d="M12 2L2 7l10 5 10-5-10-5z" /><path d="M2 12l10 5 10-5" /><path d="M2 17l10 5 10-5" /></>,
   alignLeft: <path d="M4 6h16M4 10h12M4 14h16M4 18h10" />,
