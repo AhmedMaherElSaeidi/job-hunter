@@ -1,0 +1,111 @@
+import { useRef, useState } from "react";
+import Card from "../../Card/Card";
+import Icon from "../../Icon/Icon";
+import { useProviderStore } from "../../../hooks/useProviderStore";
+import { useSearchStore } from "../../../hooks/useSearchStore";
+import { downloadBlob, today } from "../../../utils/download";
+import { applyEnv, buildEnv, hasEnvTokens, parseEnv } from "../../../utils/envExport";
+import { countJobs, csvToRaw, rawToCsv } from "../../../utils/jobsCsv";
+import "./DataTransfer.scss";
+
+const MAX_CSV_BYTES = 25 * 1024 * 1024;
+const MAX_ENV_BYTES = 1024 * 1024;
+const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+
+/** Puts a CSV's jobs where the results panel reads them. Returns the message to show. */
+function loadCsv(text, name) {
+    const { raw, count } = csvToRaw(text);
+    // lastRun feeds the results header; a loaded file has no search behind it
+    useSearchStore.setState({
+        raw,
+        error: "",
+        lastRun: { titles: [], used: ["CSV file"], failed: [], costUsd: null, urls: 0, at: Date.now() },
+    });
+    return `Loaded ${plural(count, "job")} from ${name}. They replace the current results.`;
+}
+
+/** Adds an env file's tokens to the provider store. Returns the message to show. */
+function loadEnv(text) {
+    const { added, skipped } = applyEnv(parseEnv(text));
+    if (!added) return `No new tokens: ${plural(skipped, "token")} already added.`;
+    return `Added ${plural(added, "token")}${skipped ? `, ${skipped} already added` : ""}.`;
+}
+
+/** Sidenav card: save/load job results as CSV, and save/load the tokens as a JSON env file. */
+export default function DataTransfer() {
+    const raw = useSearchStore((s) => s.raw);
+    const running = useSearchStore((s) => s.running);
+    const accounts = useProviderStore((s) => s.accounts);
+    const selectedId = useProviderStore((s) => s.selectedId);
+    const csvRef = useRef(null);
+    const envRef = useRef(null);
+    const [message, setMessage] = useState(null); // { ok, text }
+
+    const jobs = countJobs(raw);
+
+    const downloadCsv = () => {
+        downloadBlob(new Blob([rawToCsv(raw)], { type: "text/csv;charset=utf-8" }), `huntly-jobs-${today()}.csv`);
+        setMessage({ ok: true, text: `Downloaded ${plural(jobs, "job")}.` });
+    };
+
+    /** Reads the picked file, hands its text to `load`, and reports the outcome. */
+    const readFile = (maxBytes, load) => async (e) => {
+        const file = e.target.files?.[0];
+        e.target.value = ""; // lets the same file be picked again
+        if (!file) return;
+        try {
+            if (file.size > maxBytes) throw new Error(`This file is larger than ${Math.round(maxBytes / 1048576)} MB.`);
+            setMessage({ ok: true, text: load(await file.text(), file.name) });
+        } catch (err) {
+            setMessage({ ok: false, text: err?.message || "Could not read this file." });
+        }
+    };
+
+    const downloadEnv = () => {
+        const json = JSON.stringify(buildEnv({ selectedId, accounts }), null, 2);
+        downloadBlob(new Blob([json], { type: "application/json" }), "huntly-env.json");
+        setMessage({ ok: true, text: "Env file downloaded." });
+    };
+
+    return (
+        <Card icon="database" title="Data" subtitle={jobs ? `${plural(jobs, "job")} in results` : "No results yet"}>
+            <div className="field">
+                <span>Job results (CSV)</span>
+                <div className="data-actions">
+                    <button type="button" className="btn soft" disabled={!jobs} onClick={downloadCsv}>
+                        <Icon name="download" />
+                        Download
+                    </button>
+                    <button type="button" className="btn soft" disabled={running} onClick={() => csvRef.current?.click()}>
+                        <Icon name="upload" />
+                        Upload
+                    </button>
+                </div>
+                <input ref={csvRef} type="file" accept=".csv,text/csv" hidden onChange={readFile(MAX_CSV_BYTES, loadCsv)} />
+            </div>
+
+            <div className="field">
+                <span>Environment (JSON)</span>
+                <div className="data-actions">
+                    <button type="button" className="btn soft" disabled={!hasEnvTokens(accounts)} onClick={downloadEnv}>
+                        <Icon name="download" />
+                        Download
+                    </button>
+                    <button type="button" className="btn soft" onClick={() => envRef.current?.click()}>
+                        <Icon name="upload" />
+                        Upload
+                    </button>
+                </div>
+                <input ref={envRef} type="file" accept=".json,application/json" hidden onChange={readFile(MAX_ENV_BYTES, loadEnv)} />
+                <p className="note info"><Icon name="lock" />The file holds your tokens in plain text. Keep it private.</p>
+            </div>
+
+            {message && (
+                <p className={`data-status ${message.ok ? "ok" : "err"}`} role="status">
+                    <Icon name={message.ok ? "check" : "info"} />
+                    <span>{message.text}</span>
+                </p>
+            )}
+        </Card>
+    );
+}
