@@ -319,6 +319,19 @@ input[type="checkbox"] {
     margin-top: 6px;
   }
 
+  // Text-only button for secondary actions such as Reset.
+  &.ghost {
+    background: none;
+    border-color: transparent;
+    color: var(--muted);
+
+    &:hover:not(:disabled) {
+      background: var(--soft);
+      border-color: transparent;
+      color: var(--accent);
+    }
+  }
+
   &:disabled {
     opacity: 0.5;
     cursor: not-allowed;
@@ -361,6 +374,21 @@ input[type="checkbox"] {
 
   &.soft {
     background: var(--soft);
+  }
+
+  // Compact size for toolbars and pagers.
+  &.sm {
+    padding: 3px;
+
+    button {
+      padding: 6px 13px;
+      font-size: 0.8rem;
+    }
+
+    svg {
+      width: 14px;
+      height: 14px;
+    }
   }
 
   &.fill {

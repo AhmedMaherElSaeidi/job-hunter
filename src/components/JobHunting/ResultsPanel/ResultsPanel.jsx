@@ -4,22 +4,20 @@ import Modal from "../../Modal/Modal";
 import Icon from "../../Icon/Icon";
 import { useCvStore } from "../../../hooks/useCvStore";
 import { useJobsStore } from "../../../hooks/useJobsStore";
-import { useProviderStore } from "../../../hooks/useProviderStore";
 import { useResultsView } from "../../../hooks/useResultsView";
 import { useSearchStore } from "../../../hooks/useSearchStore";
 import { PAGE_SIZES, SORTS } from "../../../constants/resultsConstants";
 import { buildCvSections, extractCvSkills } from "../../../utils/cvSections";
 import { rankJobs } from "../../../utils/jobScoring";
-import { describeReset, earliestReset } from "../../../utils/quotaReset";
 import JobCard from "./JobCard";
 import Pagination from "./Pagination";
 import ResultsFilters from "./ResultsFilters";
 import "./ResultsPanel.scss";
 
 const TYPES = [
-  ["all", "All"],
-  ["Remote", "Remote"],
-  ["On-site / hybrid", "On-site / hybrid"],
+  ["all", "All", "layers"],
+  ["Remote", "Remote", "globe"],
+  ["On-site / hybrid", "On-site / hybrid", "building"],
 ];
 
 export default function ResultsPanel() {
@@ -28,7 +26,6 @@ export default function ResultsPanel() {
   const titles = useJobsStore((s) => s.titles);
   const lastRun = useSearchStore((s) => s.lastRun);
   const running = useSearchStore((s) => s.running);
-  const tokenQuota = useProviderStore((s) => s.quota[s.selectedId]);
 
   const [confirmClear, setConfirmClear] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -36,9 +33,6 @@ export default function ResultsPanel() {
 
   const skills = useMemo(() => (cv ? Object.keys(extractCvSkills(buildCvSections(cv))) : []), [cv]);
   const jobs = useMemo(() => rankJobs(raw, { skills, titles }), [raw, skills, titles]);
-  const hasVisa = useMemo(() => jobs.some((j) => j.visa.tier === "sponsorship" || j.visa.tier === "relocation"), [jobs]);
-
-  const resetNote = describeReset(earliestReset(tokenQuota), { soonest: true }); // when the first empty token gets its quota back
 
   const view = useResultsView(jobs);
   const { filters, setFilter, filtered, pageJobs, info } = view;
@@ -94,20 +88,15 @@ export default function ResultsPanel() {
             <input type="search" value={filters.query} onChange={(e) => setFilter("query", e.target.value)} placeholder="Filter by title, company, place or skill" aria-label="Filter results" />
           </span>
           <div className="row">
-            <div className="seg soft" role="radiogroup" aria-label="Work type">
-              {TYPES.map(([value, label]) => (
+            <div className="seg soft sm" role="radiogroup" aria-label="Work type">
+              {TYPES.map(([value, label, icon]) => (
                 <button key={value} type="button" role="radio" aria-checked={filters.workType === value} className={filters.workType === value ? "on" : ""} onClick={() => setFilter("workType", value)}>
-                  {label}
+                  <Icon name={icon} />{label}
                 </button>
               ))}
             </div>
-            {hasVisa && (
-              <label className="check">
-                <input type="checkbox" checked={filters.visaOnly} onChange={(e) => setFilter("visaOnly", e.target.checked)} />
-                <span>Visa / relocation only</span>
-              </label>
-            )}
-            <span className="input-wrap rp-select">
+            <span className="input-wrap rp-select with-icon">
+              <Icon name="sort" />
               <select aria-label="Sort by" value={view.sort} onChange={(e) => view.setSort(e.target.value)}>
                 {SORTS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
               </select>
@@ -143,7 +132,6 @@ export default function ResultsPanel() {
       {lastRun?.failed?.length > 0 && !running && (
         <p className="note warn-text">
           {lastRun.failed.length} run{lastRun.failed.length === 1 ? "" : "s"} could not finish because every token is out of quota ({lastRun.failed.map((n) => n.replace(/_/g, " ")).join(", ")}). Add another token and search again.
-          {resetNote && <> {resetNote}</>}
         </p>
       )}
 
@@ -179,10 +167,12 @@ export default function ResultsPanel() {
       <Modal
         open={menuOpen}
         onClose={() => setMenuOpen(false)}
+        icon="sliders"
         title="Filters"
+        subtitle={`${filtered.length} of ${jobs.length} job${jobs.length === 1 ? "" : "s"} match${view.activeCount > 0 ? ` · ${view.activeCount} filter${view.activeCount === 1 ? "" : "s"} on` : ""}`}
         footer={
           <>
-            <button type="button" className="btn soft" onClick={view.resetFilters} disabled={view.activeCount === 0}><Icon name="x" />Reset</button>
+            <button type="button" className="btn ghost" onClick={view.resetFilters} disabled={view.activeCount === 0}><Icon name="reset" />Reset all</button>
             <button type="button" className="btn primary" onClick={() => setMenuOpen(false)}>
               Show {filtered.length} job{filtered.length === 1 ? "" : "s"}
             </button>

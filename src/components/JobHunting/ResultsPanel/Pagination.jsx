@@ -1,3 +1,5 @@
+import Icon from "../../Icon/Icon";
+
 /** Previous / numbered pages / Next. Hidden when everything fits on one page. */
 export default function Pagination({ info, onPage }) {
   if (info.pageCount <= 1) return null;
@@ -7,8 +9,10 @@ export default function Pagination({ info, onPage }) {
 
   return (
     <nav className="rp-pager" aria-label="Result pages">
-      <button type="button" className="btn soft" onClick={() => onPage(info.page - 1)} disabled={info.page === 1}>Previous</button>
-      <div className="seg soft">
+      <button type="button" className="rp-nav" aria-label="Previous page" onClick={() => onPage(info.page - 1)} disabled={info.page === 1}>
+        <Icon name="chevronLeft" />
+      </button>
+      <div className="seg soft sm">
         {pages.map((n, i) => (
           <span key={n} className="rp-page-slot">
             {i > 0 && n - pages[i - 1] > 1 && <span className="rp-gap" aria-hidden="true">...</span>}
@@ -18,7 +22,9 @@ export default function Pagination({ info, onPage }) {
           </span>
         ))}
       </div>
-      <button type="button" className="btn soft" onClick={() => onPage(info.page + 1)} disabled={info.page === info.pageCount}>Next</button>
+      <button type="button" className="rp-nav" aria-label="Next page" onClick={() => onPage(info.page + 1)} disabled={info.page === info.pageCount}>
+        <Icon name="chevronRight" />
+      </button>
     </nav>
   );
 }

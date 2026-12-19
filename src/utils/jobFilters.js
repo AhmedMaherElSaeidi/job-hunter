@@ -60,6 +60,7 @@ export function getFilterOptions(jobs, max = MAX_FILTER_OPTIONS) {
     countries: tally(jobs.map((j) => countryOf(j.location))),
     skills: tally(jobs.flatMap((j) => j.matched)),
     scored: jobs.some((j) => j.score !== null),
+    hasVisa: jobs.some(hasVisaHelp),
   };
 }
 
