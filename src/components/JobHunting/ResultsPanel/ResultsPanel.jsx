@@ -1,15 +1,19 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import Card from "../../Card/Card";
+import Modal from "../../Modal/Modal";
 import Icon from "../../Icon/Icon";
 import { useCvStore } from "../../../hooks/useCvStore";
 import { useJobsStore } from "../../../hooks/useJobsStore";
+import { useResultsView } from "../../../hooks/useResultsView";
 import { useSearchStore } from "../../../hooks/useSearchStore";
+import { PAGE_SIZES, SORTS } from "../../../constants/resultsConstants";
 import { buildCvSections, extractCvSkills } from "../../../utils/cvSections";
 import { rankJobs } from "../../../utils/jobScoring";
 import JobCard from "./JobCard";
+import Pagination from "./Pagination";
+import ResultsFilters from "./ResultsFilters";
 import "./ResultsPanel.scss";
 
-const PAGE = 40; // jobs drawn at a time; every job is still kept and searchable
 const TYPES = [
   ["all", "All"],
   ["Remote", "Remote"],
@@ -23,24 +27,21 @@ export default function ResultsPanel() {
   const lastRun = useSearchStore((s) => s.lastRun);
   const running = useSearchStore((s) => s.running);
 
-  const [query, setQuery] = useState("");
-  const [type, setType] = useState("all");
-  const [visaOnly, setVisaOnly] = useState(false);
-  const [shown, setShown] = useState(PAGE);
   const [confirmClear, setConfirmClear] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const listRef = useRef(null);
 
   const skills = useMemo(() => (cv ? Object.keys(extractCvSkills(buildCvSections(cv))) : []), [cv]);
   const jobs = useMemo(() => rankJobs(raw, { skills, titles }), [raw, skills, titles]);
   const hasVisa = useMemo(() => jobs.some((j) => j.visa.tier === "sponsorship" || j.visa.tier === "relocation"), [jobs]);
 
-  const visible = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return jobs.filter((j) => {
-      if (type !== "all" && j.workType !== type) return false;
-      if (visaOnly && j.visa.tier !== "sponsorship" && j.visa.tier !== "relocation") return false;
-      return !q || `${j.title} ${j.company} ${j.location} ${j.matched.join(" ")}`.toLowerCase().includes(q);
-    });
-  }, [jobs, query, type, visaOnly]);
+  const view = useResultsView(jobs);
+  const { filters, setFilter, filtered, pageJobs, info } = view;
+
+  const goToPage = (n) => {
+    view.setPage(n);
+    listRef.current?.scrollIntoView({ block: "start" });
+  };
 
   const subtitle = jobs.length
     ? [
@@ -54,22 +55,27 @@ export default function ResultsPanel() {
     useJobsStore.getState().clear();
     useSearchStore.setState({ lastRun: null });
     setConfirmClear(false);
-    setShown(PAGE);
+    view.resetFilters();
   };
 
-  const clearAction = jobs.length > 0 && !running && (
-    confirmClear ? (
-      <div className="row">
-        <button type="button" className="btn soft" onClick={clearAll}><Icon name="trash" />Clear all</button>
-        <button type="button" className="btn soft" onClick={() => setConfirmClear(false)}>Keep</button>
-      </div>
-    ) : (
-      <button type="button" className="btn soft" onClick={() => setConfirmClear(true)}><Icon name="trash" />Clear</button>
-    )
+  const actions = jobs.length > 0 && (
+    <div className="row">
+      <button type="button" className="btn soft" onClick={() => setMenuOpen(true)}>
+        <Icon name="sliders" />Filters{view.activeCount > 0 && <span className="rp-count">{view.activeCount}</span>}
+      </button>
+      {!running && (confirmClear ? (
+        <>
+          <button type="button" className="btn soft" onClick={clearAll}><Icon name="trash" />Clear all</button>
+          <button type="button" className="btn soft" onClick={() => setConfirmClear(false)}>Keep</button>
+        </>
+      ) : (
+        <button type="button" className="btn soft" onClick={() => setConfirmClear(true)}><Icon name="trash" />Clear</button>
+      ))}
+    </div>
   );
 
   return (
-    <Card className="rp" icon="list" title="Results" subtitle={subtitle} action={clearAction || undefined}>
+    <Card className="rp" icon="list" title="Results" subtitle={subtitle} action={actions || undefined}>
       {running && (
         <div className="rp-progress" role="progressbar" aria-label="Searching for jobs" aria-busy="true">
           <span />
@@ -80,22 +86,28 @@ export default function ResultsPanel() {
         <div className="rp-tools">
           <span className="input-wrap lead">
             <Icon name="search" className="lead" />
-            <input type="search" value={query} onChange={(e) => { setQuery(e.target.value); setShown(PAGE); }} placeholder="Filter by title, company, place or skill" aria-label="Filter results" />
+            <input type="search" value={filters.query} onChange={(e) => setFilter("query", e.target.value)} placeholder="Filter by title, company, place or skill" aria-label="Filter results" />
           </span>
           <div className="row">
             <div className="seg soft" role="radiogroup" aria-label="Work type">
               {TYPES.map(([value, label]) => (
-                <button key={value} type="button" role="radio" aria-checked={type === value} className={type === value ? "on" : ""} onClick={() => { setType(value); setShown(PAGE); }}>
+                <button key={value} type="button" role="radio" aria-checked={filters.workType === value} className={filters.workType === value ? "on" : ""} onClick={() => setFilter("workType", value)}>
                   {label}
                 </button>
               ))}
             </div>
             {hasVisa && (
               <label className="check">
-                <input type="checkbox" checked={visaOnly} onChange={(e) => { setVisaOnly(e.target.checked); setShown(PAGE); }} />
+                <input type="checkbox" checked={filters.visaOnly} onChange={(e) => setFilter("visaOnly", e.target.checked)} />
                 <span>Visa / relocation only</span>
               </label>
             )}
+            <span className="input-wrap rp-select">
+              <select aria-label="Sort by" value={view.sort} onChange={(e) => view.setSort(e.target.value)}>
+                {SORTS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+              </select>
+              <Icon name="chevron" className="trail" />
+            </span>
           </div>
           {skills.length === 0 && <p className="note info"><Icon name="info" />Your CV has no skills yet, so jobs are not scored. Add a Skills section in the CV tab.</p>}
         </div>
@@ -129,17 +141,50 @@ export default function ResultsPanel() {
         </p>
       )}
 
-      {visible.length > 0 && (
-        <div className="rp-list">
-          {visible.slice(0, shown).map((j) => <JobCard key={j.id} job={j} />)}
-          {visible.length > shown && (
-            <button type="button" className="btn soft rp-more" onClick={() => setShown(shown + PAGE)}>
-              Show more ({visible.length - shown} left)
-            </button>
-          )}
-        </div>
+      {filtered.length > 0 && (
+        <>
+          <div className="rp-list" ref={listRef}>
+            {pageJobs.map((j) => <JobCard key={j.id} job={j} />)}
+          </div>
+          <div className="rp-foot">
+            <p className="note" role="status">
+              Showing {info.from} to {info.to} of {filtered.length}
+              {filtered.length !== jobs.length && ` (filtered from ${jobs.length})`}
+            </p>
+            <div className="rp-foot-ctl">
+              <span className="input-wrap rp-select">
+                <select aria-label="Jobs per page" value={view.pageSize} onChange={(e) => view.setPageSize(e.target.value)}>
+                  {PAGE_SIZES.map((n) => <option key={n} value={n}>{n} per page</option>)}
+                </select>
+                <Icon name="chevron" className="trail" />
+              </span>
+              <Pagination info={info} onPage={goToPage} />
+            </div>
+          </div>
+        </>
       )}
-      {jobs.length > 0 && visible.length === 0 && <p className="rp-empty">Nothing matches your filter.</p>}
+      {jobs.length > 0 && filtered.length === 0 && (
+        <p className="rp-empty">
+          Nothing matches your filters.{" "}
+          <button type="button" className="btn soft" onClick={view.resetFilters}>Reset filters</button>
+        </p>
+      )}
+
+      <Modal
+        open={menuOpen}
+        onClose={() => setMenuOpen(false)}
+        title="Filters"
+        footer={
+          <>
+            <button type="button" className="btn soft" onClick={view.resetFilters} disabled={view.activeCount === 0}><Icon name="x" />Reset</button>
+            <button type="button" className="btn primary" onClick={() => setMenuOpen(false)}>
+              Show {filtered.length} job{filtered.length === 1 ? "" : "s"}
+            </button>
+          </>
+        }
+      >
+        <ResultsFilters view={view} />
+      </Modal>
     </Card>
   );
 }

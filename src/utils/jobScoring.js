@@ -18,6 +18,27 @@ export function isRemote(j) {
 }
 export const workTypeOf = (j) => (isRemote(j) ? "Remote" : "On-site / hybrid");
 
+// ---------- years of experience ----------
+const NUMBER_WORDS = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
+const WORD_YEARS_RE = /\b(one|two|three|four|five|six|seven|eight|nine|ten)\b(?=[\s-]*(?:\+|plus)?[\s-]*(?:years?|yrs?)\b)/gi;
+const YEARS_RE = /(\d{1,2})\s*(?:\+|plus)?\s*(?:(?:-|–|to)\s*(\d{1,2})\s*)?\+?\s*(?:years?|yrs?)\b/gi;
+
+/**
+ * Years of experience a posting asks for: the lower end of the biggest "N years" (or "N-M years") figure
+ * that is talking about experience. "5+ years of experience, 2+ years of React" gives 5. null when it says nothing.
+ */
+export function yearsRequired(text) {
+  const t = String(text || "").replace(WORD_YEARS_RE, (w) => NUMBER_WORDS[w.toLowerCase()]);
+  let best = null;
+  for (const m of t.matchAll(YEARS_RE)) {
+    const years = Number(m[1]);
+    const near = t.slice(Math.max(0, m.index - 60), m.index + m[0].length + 60);
+    if (years > 20 || !/experience|\bexp\b|hands-on|professional|background/i.test(near) || /founded|established|years old|anniversary/i.test(near)) continue;
+    best = Math.max(best ?? 0, years);
+  }
+  return best;
+}
+
 // ---------- visa / relocation wording ----------
 const NEG = [
   /no (visa )?sponsorship/, /not (be )?(able|eligible|offer|provide)[^.]{0,40}sponsor/,
@@ -117,6 +138,7 @@ export function rankJobs(raw, { skills = [], titles = [] } = {}) {
         location: j.location || "",
         postedAt: j.postedAt || "",
         seniority: j.seniorityLevel || "",
+        years: yearsRequired(j.descriptionText),
         employmentType: j.employmentType || "",
         link: j.link || "",
         snippet: (j.descriptionText || "").replace(/\s+/g, " ").trim().slice(0, 240),

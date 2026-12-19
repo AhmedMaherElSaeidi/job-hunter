@@ -34,6 +34,7 @@ export default function JobCard({ job }) {
           {job.visa.tier === "blocked" && <span className="chip warn" title={job.visa.evidence}>{job.visa.label}</span>}
           {job.seniority && <span className="chip">{job.seniority}</span>}
           {job.employmentType && <span className="chip">{job.employmentType}</span>}
+          {job.years > 0 && <span className="chip" title="Experience the posting asks for">{job.years}+ yrs experience</span>}
         </div>
         {shown.length > 0 && (
           <ul className="chips rp-skills" aria-label="Skills from your CV found in this posting">
