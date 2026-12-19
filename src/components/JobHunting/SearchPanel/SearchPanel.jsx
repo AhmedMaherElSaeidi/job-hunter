@@ -9,6 +9,7 @@ import { useSearchStore } from "../../../hooks/useSearchStore";
 import { PROVIDER_LIST, getProvider } from "../../../services/providers";
 import { planStats } from "../../../services/jobSourceService";
 import { effectiveTitles } from "../../../utils/cvPositions";
+import { describeReset } from "../../../utils/quotaReset";
 import { countryCount, resolveTargets } from "../../../utils/searchPlan";
 import "./SearchPanel.scss";
 
@@ -29,6 +30,7 @@ function QuotaMeter({ q }) {
         <b>{q.leftUsd <= 0 ? "No quota left" : `${money(q.leftUsd)} left`}</b> of {money(q.limitUsd)}
         {q.leftUsd > 0 && <> · about {q.approxResults.toLocaleString()} results</>}
       </p>
+      {q.leftUsd <= 0 && q.resetsAt && <p className="sp-quota-reset"><Icon name="calendar" />{describeReset(q.resetsAt)}</p>}
     </div>
   );
 }

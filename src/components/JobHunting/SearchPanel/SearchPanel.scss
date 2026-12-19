@@ -59,6 +59,19 @@
   }
 }
 
+// When an empty token comes back.
+.sp-quota-reset {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+
+  svg {
+    flex: none;
+    width: 13px;
+    height: 13px;
+  }
+}
+
 .sp-quota-bar {
   height: 6px;
   border-radius: 999px;

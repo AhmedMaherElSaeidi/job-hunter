@@ -4,11 +4,13 @@ import Modal from "../../Modal/Modal";
 import Icon from "../../Icon/Icon";
 import { useCvStore } from "../../../hooks/useCvStore";
 import { useJobsStore } from "../../../hooks/useJobsStore";
+import { useProviderStore } from "../../../hooks/useProviderStore";
 import { useResultsView } from "../../../hooks/useResultsView";
 import { useSearchStore } from "../../../hooks/useSearchStore";
 import { PAGE_SIZES, SORTS } from "../../../constants/resultsConstants";
 import { buildCvSections, extractCvSkills } from "../../../utils/cvSections";
 import { rankJobs } from "../../../utils/jobScoring";
+import { describeReset, earliestReset } from "../../../utils/quotaReset";
 import JobCard from "./JobCard";
 import Pagination from "./Pagination";
 import ResultsFilters from "./ResultsFilters";
@@ -26,6 +28,7 @@ export default function ResultsPanel() {
   const titles = useJobsStore((s) => s.titles);
   const lastRun = useSearchStore((s) => s.lastRun);
   const running = useSearchStore((s) => s.running);
+  const tokenQuota = useProviderStore((s) => s.quota[s.selectedId]);
 
   const [confirmClear, setConfirmClear] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -34,6 +37,8 @@ export default function ResultsPanel() {
   const skills = useMemo(() => (cv ? Object.keys(extractCvSkills(buildCvSections(cv))) : []), [cv]);
   const jobs = useMemo(() => rankJobs(raw, { skills, titles }), [raw, skills, titles]);
   const hasVisa = useMemo(() => jobs.some((j) => j.visa.tier === "sponsorship" || j.visa.tier === "relocation"), [jobs]);
+
+  const resetNote = describeReset(earliestReset(tokenQuota), { soonest: true }); // when the first empty token gets its quota back
 
   const view = useResultsView(jobs);
   const { filters, setFilter, filtered, pageJobs, info } = view;
@@ -138,6 +143,7 @@ export default function ResultsPanel() {
       {lastRun?.failed?.length > 0 && !running && (
         <p className="note warn-text">
           {lastRun.failed.length} run{lastRun.failed.length === 1 ? "" : "s"} could not finish because every token is out of quota ({lastRun.failed.map((n) => n.replace(/_/g, " ")).join(", ")}). Add another token and search again.
+          {resetNote && <> {resetNote}</>}
         </p>
       )}
 
