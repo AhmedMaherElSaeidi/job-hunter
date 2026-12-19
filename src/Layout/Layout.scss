@@ -4,7 +4,27 @@ $mobile: 900px;
   padding-top: 20px;
 }
 
+// Empty panels drawn behind the blur while the saved data loads.
+.app-skeleton {
+  display: grid;
+  grid-template-columns: 420px minmax(0, 1fr);
+  gap: 22px;
+  align-items: start;
+
+  .panel {
+    min-height: 260px;
+  }
+
+  .panel:first-child {
+    min-height: 360px;
+  }
+}
+
 @media (max-width: $mobile) {
+  .app-skeleton {
+    grid-template-columns: 1fr;
+  }
+
   .app > .page {
     padding: 0 16px 40px;
   }

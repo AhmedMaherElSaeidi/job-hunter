@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import Hero from "../components/Hero/Hero";
+import LoadingOverlay from "../components/LoadingOverlay/LoadingOverlay";
 import Navbar from "../components/Navbar/Navbar";
 import Sidenav from "../components/Sidenav/Sidenav";
 import { useCvStore } from "../hooks/useCvStore";
@@ -37,11 +38,24 @@ export default function Layout() {
         };
     }, []);
 
-    if (!cvReady || !providersReady || !jobsReady) {
-        return <p className="boot">Loading your saved data...</p>;
-    }
-
     const [title, subtitle] = HEROES[pathname] || HEROES["/jobs"];
+
+    // The pages wait for the saved data, so show the page frame blurred behind a spinner meanwhile.
+    if (!cvReady || !providersReady || !jobsReady) {
+        return (
+            <div className="app">
+                <main className="page" aria-hidden="true" inert>
+                    <Navbar initial={initial} name={profileName} />
+                    <Hero title={title} subtitle={subtitle} />
+                    <div className="app-skeleton">
+                        <div className="panel" />
+                        <div className="panel" />
+                    </div>
+                </main>
+                <LoadingOverlay label="Loading your saved data" />
+            </div>
+        );
+    }
 
     return (
         <div className="app">

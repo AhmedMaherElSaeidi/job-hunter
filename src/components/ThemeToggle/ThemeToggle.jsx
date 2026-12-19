@@ -1,30 +1,10 @@
-import { useEffect, useState } from "react";
 import Icon from "../Icon/Icon";
+import { useThemeStore } from "../../hooks/useThemeStore";
 import "./ThemeToggle.scss";
 
-function resolveDark(theme) {
-  return theme === "dark" || (theme === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
-}
-
 export default function ThemeToggle() {
-  const [theme, setTheme] = useState(() => {
-    try { return localStorage.getItem("jh-theme") || "system"; } catch { return "system"; }
-  });
-
-  useEffect(() => {
-    const mq = matchMedia("(prefers-color-scheme: dark)");
-    const apply = () => { document.documentElement.dataset.theme = resolveDark(theme) ? "dark" : "light"; };
-    apply();
-    mq.addEventListener("change", apply);
-    return () => mq.removeEventListener("change", apply);
-  }, [theme]);
-
-  const choose = (next) => {
-    try { localStorage.setItem("jh-theme", next); } catch { /* ignore */ }
-    setTheme(next);
-  };
-
-  const dark = resolveDark(theme);
+  const dark = useThemeStore((s) => s.dark);
+  const setTheme = useThemeStore((s) => s.setTheme);
 
   return (
     <div className="panel theme-card">
@@ -34,11 +14,11 @@ export default function ThemeToggle() {
           <p className="note">Switch between light and dark mode</p>
         </div>
         <div className="quick" role="group" aria-label="Theme">
-          <button type="button" aria-label="Light mode" aria-pressed={!dark} onClick={() => choose("light")}>
+          <button type="button" aria-label="Light mode" aria-pressed={!dark} onClick={() => setTheme("light")}>
             <Icon name="sun" />
             <span>Light</span>
           </button>
-          <button type="button" aria-label="Dark mode" aria-pressed={dark} onClick={() => choose("dark")}>
+          <button type="button" aria-label="Dark mode" aria-pressed={dark} onClick={() => setTheme("dark")}>
             <Icon name="moon" />
             <span>Dark</span>
           </button>
