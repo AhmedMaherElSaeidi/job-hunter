@@ -1,3 +1,4 @@
+import { planRequests } from "../utils/searchCoverage";
 import { getProvider } from "./providers";
 
 export const testProvider = (id, token) => getProvider(id).testConnection(token);
@@ -64,11 +65,22 @@ export function credentialOrder({ selectedId, accounts, quota = {} }) {
 /**
  * Runs the search with each credential in order. Runs that fail because the token is out of
  * quota are retried with the next token; everything else is kept.
+ *
+ * params.coverage    what earlier searches already covered; those parts are skipped or narrowed to newer postings
+ * params.onResults   (group, jobs) as jobs arrive, while runs are still going
+ * params.onCovered   (entries, at) when a run finished cleanly, so the caller can remember what it covered
  */
 export async function searchJobs({ order, params, onLog = () => {}, onStep }) {
   if (!order.length) throw new Error("Add a token for the selected provider first.");
   const windowKey = params.windowKey || "week";
-  let pending = buildGroups(params);
+  const startedAt = Date.now();
+  const plan = planRequests(buildGroups(params), { coverage: params.coverage, windowKey, now: startedAt });
+  const counts = { skippedUrls: plan.skippedUrls, narrowedUrls: plan.narrowedUrls, totalUrls: plan.totalUrls };
+  if (!Object.keys(plan.groups).length) {
+    onLog("Everything was searched recently. Nothing new to fetch.");
+    return { raw: {}, used: [], failed: [], costUsd: null, upToDate: true, ...counts };
+  }
+  let pending = plan.groups;
   const raw = {};
   const used = [];
   let costUsd = 0;
@@ -91,6 +103,11 @@ export async function searchJobs({ order, params, onLog = () => {}, onStep }) {
           return;
         }
         raw[r.name] = r.items;
+        params.onResults?.(r.name, r.items); // already-arrived jobs are ignored there, this only fills any gap
+        // a run that stopped early, or hit the per-search ceiling, may have missed postings: do not count it as covered
+        if (r.status === "SUCCEEDED" && r.items.length < pending[r.name].limit) {
+          params.onCovered?.(plan.tracking[r.name], startedAt);
+        }
         if (typeof r.costUsd === "number") {
           costUsd += r.costUsd;
           hasCost = true;
@@ -98,6 +115,7 @@ export async function searchJobs({ order, params, onLog = () => {}, onStep }) {
         onLog(`${r.name}: ${r.items.length} items, ${r.note}`);
       },
       onStep,
+      (name, jobs) => params.onResults?.(name, jobs),
     );
 
     used.push(label);
@@ -106,5 +124,5 @@ export async function searchJobs({ order, params, onLog = () => {}, onStep }) {
     if (i < order.length - 1) onLog(`${label} is out of quota. Switching to the next token...`);
   }
 
-  return { raw, used, failed: Object.keys(pending), costUsd: hasCost ? costUsd : null };
+  return { raw, used, failed: Object.keys(pending), costUsd: hasCost ? costUsd : null, upToDate: false, ...counts };
 }

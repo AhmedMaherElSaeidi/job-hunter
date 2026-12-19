@@ -5,6 +5,7 @@ import { buildPlanGroups, planStats } from "../services/jobSourceService";
 import { effectiveTitles } from "../utils/cvPositions";
 import { resolveTargets } from "../utils/searchPlan";
 import { useCvStore } from "./useCvStore";
+import { useJobsStore } from "./useJobsStore";
 import { useProviderStore } from "./useProviderStore";
 
 const sameText = (a, b) => a.toLowerCase() === b.toLowerCase();
@@ -18,12 +19,12 @@ export const useSearchStore = create(
       // transient
       running: false,
       error: "",
-      raw: null, // { [group]: Job[] } of the last search
-      lastRun: null, // { titles, windowKey, used, failed, costUsd, urls, at }
+      lastRun: null, // { titles, windowKey, used, failed, costUsd, urls, skippedUrls, narrowedUrls, upToDate, at }
 
       setWindow: (windowKey) => set({ windowKey }),
       setMode: (mode) => set({ mode }),
       setVisa: (visa) => set({ visa }),
+      setOnlyNew: (onlyNew) => set({ onlyNew }),
 
       // ---- titles
       addTitle: (title) => {
@@ -75,15 +76,22 @@ export const useSearchStore = create(
         const titles = effectiveTitles(s, useCvStore.getState().cv);
         const targets = resolveTargets(s);
         const providers = useProviderStore.getState();
-        set({ running: true, error: "", raw: null });
+        set({ running: true, error: "" });
         try {
           const plan = { titles, targets, mode: s.mode, visa: s.visa };
           const groups = buildPlanGroups(providers.selectedId, plan);
-          const result = await providers.search({ groups, windowKey: s.windowKey });
+          useJobsStore.getState().addTitles(titles);
+          // Jobs go to the jobs store as they arrive and are added to the ones already there.
+          const result = await providers.search({
+            groups,
+            windowKey: s.windowKey,
+            coverage: s.onlyNew ? useJobsStore.getState().coverage : {},
+            onResults: (name, items) => useJobsStore.getState().addJobs(name, items),
+            onCovered: (entries, at) => useJobsStore.getState().markCovered(entries, at),
+          });
           if (!result) throw new Error(useProviderStore.getState().log.at(-1) || "Search failed.");
           set({
             running: false,
-            raw: result.raw,
             lastRun: {
               titles,
               windowKey: s.windowKey,
@@ -91,6 +99,9 @@ export const useSearchStore = create(
               failed: result.failed,
               costUsd: result.costUsd,
               urls: planStats(providers.selectedId, plan)?.urls ?? 0,
+              skippedUrls: result.skippedUrls,
+              narrowedUrls: result.narrowedUrls,
+              upToDate: result.upToDate,
               at: Date.now(),
             },
           });

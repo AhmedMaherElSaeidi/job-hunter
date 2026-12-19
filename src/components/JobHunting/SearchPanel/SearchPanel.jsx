@@ -116,6 +116,11 @@ export default function SearchPanel() {
         <span>Use the next token automatically when quota runs out</span>
       </label>
 
+      <label className="check">
+        <input type="checkbox" checked={search.onlyNew} onChange={(e) => search.setOnlyNew(e.target.checked)} />
+        <span>Only fetch new jobs: skip what earlier searches already covered, to save tokens</span>
+      </label>
+
       <div className="field">
         <span>Posted within</span>
         <div className="sp-windows" role="radiogroup" aria-label="Posted within">
@@ -151,7 +156,7 @@ export default function SearchPanel() {
           {steps.map((s) => (
             <li key={s.name} className={s.done ? "done" : ""}>
               <span>{s.name.replace(/_/g, " ")}</span>
-              <span>{s.done ? `${s.itemsCount ?? 0} jobs` : String(s.status || "").toLowerCase()}</span>
+              <span>{s.done ? `${s.itemsCount ?? 0} jobs` : [String(s.status || "").toLowerCase(), s.itemsCount ? `${s.itemsCount} jobs` : ""].filter(Boolean).join(" · ")}</span>
             </li>
           ))}
         </ul>

@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import Card from "../../Card/Card";
 import Icon from "../../Icon/Icon";
 import { useProviderStore } from "../../../hooks/useProviderStore";
+import { useJobsStore } from "../../../hooks/useJobsStore";
 import { useSearchStore } from "../../../hooks/useSearchStore";
 import { downloadBlob, today } from "../../../utils/download";
 import { applyEnv, buildEnv, hasEnvTokens, parseEnv } from "../../../utils/envExport";
@@ -12,16 +13,12 @@ const MAX_CSV_BYTES = 25 * 1024 * 1024;
 const MAX_ENV_BYTES = 1024 * 1024;
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
-/** Puts a CSV's jobs where the results panel reads them. Returns the message to show. */
+/** Adds a CSV's jobs to the results, skipping ones already there. Returns the message to show. */
 function loadCsv(text, name) {
     const { raw, count } = csvToRaw(text);
-    // lastRun feeds the results header; a loaded file has no search behind it
-    useSearchStore.setState({
-        raw,
-        error: "",
-        lastRun: { titles: [], used: ["CSV file"], failed: [], costUsd: null, urls: 0, at: Date.now() },
-    });
-    return `Loaded ${plural(count, "job")} from ${name}. They replace the current results.`;
+    const { added, duplicates } = useJobsStore.getState().addRaw(raw);
+    if (!added) return `No new jobs: all ${plural(count, "job")} in ${name} are already in the results.`;
+    return `Added ${plural(added, "new job")} from ${name}${duplicates ? `, ${duplicates} already in the results` : ""}.`;
 }
 
 /** Adds an env file's tokens to the provider store. Returns the message to show. */
@@ -33,7 +30,7 @@ function loadEnv(text) {
 
 /** Sidenav card: save/load job results as CSV, and save/load the tokens as a JSON env file. */
 export default function DataTransfer() {
-    const raw = useSearchStore((s) => s.raw);
+    const raw = useJobsStore((s) => s.raw);
     const running = useSearchStore((s) => s.running);
     const accounts = useProviderStore((s) => s.accounts);
     const selectedId = useProviderStore((s) => s.selectedId);

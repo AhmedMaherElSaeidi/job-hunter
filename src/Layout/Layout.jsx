@@ -4,6 +4,7 @@ import Hero from "../components/Hero/Hero";
 import Navbar from "../components/Navbar/Navbar";
 import Sidenav from "../components/Sidenav/Sidenav";
 import { useCvStore } from "../hooks/useCvStore";
+import { useJobsStore } from "../hooks/useJobsStore";
 import { useProviderStore } from "../hooks/useProviderStore";
 import "./Layout.scss";
 
@@ -16,6 +17,7 @@ export default function Layout() {
     const { pathname } = useLocation();
     const [cvReady, setCvReady] = useState(useCvStore.persist.hasHydrated());
     const [providersReady, setProvidersReady] = useState(useProviderStore.persist.hasHydrated());
+    const [jobsReady, setJobsReady] = useState(useJobsStore.persist.hasHydrated());
     const [menuOpen, setMenuOpen] = useState(false);
     const closeMenu = useCallback(() => setMenuOpen(false), []);
 
@@ -27,13 +29,15 @@ export default function Layout() {
     useEffect(() => {
         const offCv = useCvStore.persist.onFinishHydration(() => setCvReady(true));
         const offProviders = useProviderStore.persist.onFinishHydration(() => setProvidersReady(true));
+        const offJobs = useJobsStore.persist.onFinishHydration(() => setJobsReady(true));
         return () => {
             offCv();
             offProviders();
+            offJobs();
         };
     }, []);
 
-    if (!cvReady || !providersReady) {
+    if (!cvReady || !providersReady || !jobsReady) {
         return <p className="boot">Loading your saved data...</p>;
     }
 

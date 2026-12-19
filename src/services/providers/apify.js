@@ -57,7 +57,7 @@ async function getQuota(token) {
   }
 }
 
-async function runGroup(name, { urls, limit }, windowKey, token, onProgress) {
+async function runGroup(name, { urls, limit }, windowKey, token, onProgress, onItems) {
   const input = {
     urls: urls.map((u) => u.replace("{TPR}", WINDOWS[windowKey] || WINDOWS.week)),
     limitPerSource: limit,
@@ -85,11 +85,25 @@ async function runGroup(name, { urls, limit }, windowKey, token, onProgress) {
     });
     progress({ status: run.status, costUsd: costOf(run) });
 
+    // The dataset can be read while the run is still going, so jobs are handed on as they arrive.
+    let seen = 0;
+    const pull = async () => {
+      try {
+        const page = await api(token, `/datasets/${run.defaultDatasetId}/items?fields=${FIELDS.join(",")}&offset=${seen}`);
+        seen += page.length;
+        const jobs = page.filter((j) => j?.title || j?.link);
+        if (jobs.length) onItems?.(name, jobs);
+      } catch {
+        // the full read after the run picks up anything this one missed
+      }
+    };
+
     const deadline = Date.now() + 900_000;
     while (!TERMINAL.includes(run.status) && Date.now() < deadline) {
       await sleep(5000);
       ({ data: run } = await api(token, `/actor-runs/${run.id}`));
-      progress({ status: run.status, costUsd: costOf(run) });
+      await pull();
+      progress({ status: run.status, costUsd: costOf(run), itemsCount: seen });
     }
 
     const items = await api(
@@ -131,8 +145,8 @@ async function runGroup(name, { urls, limit }, windowKey, token, onProgress) {
   }
 }
 
-/** Runs groups with a small worker pool. onGroup(result) fires as each run finishes. */
-async function runGroups(groups, windowKey, token, onGroup, onProgress) {
+/** Runs groups with a small worker pool. onGroup(result) fires as each run finishes, onItems(name, jobs) as jobs arrive. */
+async function runGroups(groups, windowKey, token, onGroup, onProgress, onItems) {
   const queue = Object.entries(groups);
   for (const [name, g] of queue) {
     onProgress?.({
@@ -148,7 +162,7 @@ async function runGroups(groups, windowKey, token, onGroup, onProgress) {
   const worker = async () => {
     while (queue.length) {
       const [name, g] = queue.shift();
-      onGroup(await runGroup(name, g, windowKey, token, onProgress));
+      onGroup(await runGroup(name, g, windowKey, token, onProgress, onItems));
     }
   };
   await Promise.all(Array.from({ length: Math.min(MAX_PARALLEL_RUNS, queue.length) }, worker));

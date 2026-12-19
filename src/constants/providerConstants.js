@@ -7,6 +7,12 @@ export const RESULT_CEILING = 1000;
 /** curious_coder/linkedin-jobs-scraper charges $1 per 1,000 results. Used to turn dollars left into "about N results". */
 export const APIFY_USD_PER_RESULT = 0.001;
 
+/** Repeat searches only ask for postings newer than the last search, plus this overlap so late-indexed ones are not missed. */
+export const INCREMENTAL_OVERLAP_SECONDS = 3 * 3600;
+
+/** A search that was covered this recently is not run again at all. */
+export const FRESH_SECONDS = 3600;
+
 export const FIELDS = [
   "title",
   "companyName",

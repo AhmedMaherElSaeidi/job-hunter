@@ -137,4 +137,5 @@ export const DEFAULT_SEARCH = Object.freeze({
   extraCountries: [], // single countries picked outside a region
   mode: WORK_MODE.ANY,
   visa: false, // needs visa sponsorship / relocation support
+  onlyNew: true, // skip what earlier searches already covered, so tokens are not spent on it again
 });

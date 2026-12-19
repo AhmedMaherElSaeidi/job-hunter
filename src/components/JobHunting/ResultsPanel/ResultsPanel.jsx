@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import Card from "../../Card/Card";
 import Icon from "../../Icon/Icon";
 import { useCvStore } from "../../../hooks/useCvStore";
+import { useJobsStore } from "../../../hooks/useJobsStore";
 import { useSearchStore } from "../../../hooks/useSearchStore";
 import { buildCvSections, extractCvSkills } from "../../../utils/cvSections";
 import { rankJobs } from "../../../utils/jobScoring";
@@ -17,7 +18,8 @@ const TYPES = [
 
 export default function ResultsPanel() {
   const cv = useCvStore((s) => s.cv);
-  const raw = useSearchStore((s) => s.raw);
+  const raw = useJobsStore((s) => s.raw);
+  const titles = useJobsStore((s) => s.titles);
   const lastRun = useSearchStore((s) => s.lastRun);
   const running = useSearchStore((s) => s.running);
 
@@ -25,9 +27,10 @@ export default function ResultsPanel() {
   const [type, setType] = useState("all");
   const [visaOnly, setVisaOnly] = useState(false);
   const [shown, setShown] = useState(PAGE);
+  const [confirmClear, setConfirmClear] = useState(false);
 
   const skills = useMemo(() => (cv ? Object.keys(extractCvSkills(buildCvSections(cv))) : []), [cv]);
-  const jobs = useMemo(() => (raw ? rankJobs(raw, { skills, titles: lastRun?.titles || [] }) : []), [raw, skills, lastRun]);
+  const jobs = useMemo(() => rankJobs(raw, { skills, titles }), [raw, skills, titles]);
   const hasVisa = useMemo(() => jobs.some((j) => j.visa.tier === "sponsorship" || j.visa.tier === "relocation"), [jobs]);
 
   const visible = useMemo(() => {
@@ -39,13 +42,41 @@ export default function ResultsPanel() {
     });
   }, [jobs, query, type, visaOnly]);
 
-  const subtitle = !raw
-    ? "Ranked by the skills in your CV"
-    : `${jobs.length} job${jobs.length === 1 ? "" : "s"} · ${lastRun?.used?.join(", ") || ""}${typeof lastRun?.costUsd === "number" ? ` · $${lastRun.costUsd.toFixed(3)}` : ""}`;
+  const subtitle = jobs.length
+    ? [
+        `${jobs.length} job${jobs.length === 1 ? "" : "s"}`,
+        lastRun?.used?.length && lastRun.used.join(", "),
+        typeof lastRun?.costUsd === "number" && `$${lastRun.costUsd.toFixed(3)} last search`,
+      ].filter(Boolean).join(" · ")
+    : "Ranked by the skills in your CV";
+
+  const clearAll = () => {
+    useJobsStore.getState().clear();
+    useSearchStore.setState({ lastRun: null });
+    setConfirmClear(false);
+    setShown(PAGE);
+  };
+
+  const clearAction = jobs.length > 0 && !running && (
+    confirmClear ? (
+      <div className="row">
+        <button type="button" className="btn soft" onClick={clearAll}><Icon name="trash" />Clear all</button>
+        <button type="button" className="btn soft" onClick={() => setConfirmClear(false)}>Keep</button>
+      </div>
+    ) : (
+      <button type="button" className="btn soft" onClick={() => setConfirmClear(true)}><Icon name="trash" />Clear</button>
+    )
+  );
 
   return (
-    <Card className="rp" icon="list" title="Results" subtitle={subtitle}>
-      {raw && jobs.length > 0 && (
+    <Card className="rp" icon="list" title="Results" subtitle={subtitle} action={clearAction || undefined}>
+      {running && (
+        <div className="rp-progress" role="progressbar" aria-label="Searching for jobs" aria-busy="true">
+          <span />
+        </div>
+      )}
+
+      {jobs.length > 0 && (
         <div className="rp-tools">
           <span className="input-wrap lead">
             <Icon name="search" className="lead" />
@@ -70,15 +101,27 @@ export default function ResultsPanel() {
         </div>
       )}
 
-      {running && <p className="rp-empty">Searching... jobs appear here when the runs finish.</p>}
+      {running && jobs.length === 0 && <p className="rp-empty">Searching... jobs appear here as they arrive.</p>}
 
-      {!running && !raw && (
+      {!running && jobs.length === 0 && !lastRun && (
         <p className="rp-empty">
           Pick your titles and places, then press Search. Jobs are listed here, best match with your CV skills first.
         </p>
       )}
 
-      {!running && raw && jobs.length === 0 && <p className="rp-empty">No jobs matched these filters. Try a longer time window or more places.</p>}
+      {!running && jobs.length === 0 && lastRun && !lastRun.upToDate && <p className="rp-empty">No jobs matched these filters. Try a longer time window or more places.</p>}
+
+      {!running && lastRun && (lastRun.upToDate || lastRun.skippedUrls > 0 || lastRun.narrowedUrls > 0) && (
+        <p className="note info">
+          <Icon name="info" />
+          {lastRun.upToDate
+            ? "Everything you asked for was searched recently, so nothing was fetched and no tokens were used."
+            : `Saved tokens: ${[
+                lastRun.skippedUrls > 0 && `${lastRun.skippedUrls} search${lastRun.skippedUrls === 1 ? "" : "es"} skipped as already covered`,
+                lastRun.narrowedUrls > 0 && `${lastRun.narrowedUrls} limited to postings newer than your last search`,
+              ].filter(Boolean).join(", ")}.`}
+        </p>
+      )}
 
       {lastRun?.failed?.length > 0 && !running && (
         <p className="note warn-text">
@@ -96,7 +139,7 @@ export default function ResultsPanel() {
           )}
         </div>
       )}
-      {raw && jobs.length > 0 && visible.length === 0 && <p className="rp-empty">Nothing matches your filter.</p>}
+      {jobs.length > 0 && visible.length === 0 && <p className="rp-empty">Nothing matches your filter.</p>}
     </Card>
   );
 }
