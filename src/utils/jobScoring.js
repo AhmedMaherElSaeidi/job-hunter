@@ -142,6 +142,8 @@ export function rankJobs(raw, { skills = [], titles = [] } = {}) {
         employmentType: j.employmentType || "",
         link: j.link || "",
         snippet: (j.descriptionText || "").replace(/\s+/g, " ").trim().slice(0, 240),
+        description: j.descriptionText || "", // the full posting text, shown in the details modal
+        applicants: j.applicantsCount ?? "",
         workType: workTypeOf(j),
         visa: visaSignal(j),
         score: sc,

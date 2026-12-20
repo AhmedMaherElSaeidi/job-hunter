@@ -10,6 +10,7 @@ import { PAGE_SIZES, SORTS } from "../../../constants/resultsConstants";
 import { buildCvSections, extractCvSkills } from "../../../utils/cvSections";
 import { rankJobs } from "../../../utils/jobScoring";
 import JobCard from "./JobCard";
+import JobModal from "../JobModal/JobModal";
 import Pagination from "./Pagination";
 import ResultsFilters from "./ResultsFilters";
 import "./ResultsPanel.scss";
@@ -29,6 +30,7 @@ export default function ResultsPanel() {
 
   const [confirmClear, setConfirmClear] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [openId, setOpenId] = useState(null); // the job whose details are open
   const listRef = useRef(null);
 
   const skills = useMemo(() => (cv ? Object.keys(extractCvSkills(buildCvSections(cv))) : []), [cv]);
@@ -138,7 +140,7 @@ export default function ResultsPanel() {
       {filtered.length > 0 && (
         <>
           <div className="rp-list" ref={listRef}>
-            {pageJobs.map((j) => <JobCard key={j.id} job={j} />)}
+            {pageJobs.map((j) => <JobCard key={j.id} job={j} onOpen={(job) => setOpenId(job.id)} />)}
           </div>
           <div className="rp-foot">
             <p className="note" role="status">
@@ -163,6 +165,8 @@ export default function ResultsPanel() {
           <button type="button" className="btn soft" onClick={view.resetFilters}>Reset filters</button>
         </p>
       )}
+
+      <JobModal job={jobs.find((j) => j.id === openId) || null} onClose={() => setOpenId(null)} />
 
       <Modal
         open={menuOpen}

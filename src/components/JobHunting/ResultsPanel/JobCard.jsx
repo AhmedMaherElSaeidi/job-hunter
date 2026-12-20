@@ -13,15 +13,26 @@ function ScoreBadge({ score }) {
   );
 }
 
-export default function JobCard({ job }) {
+export default function JobCard({ job, onOpen }) {
   const shown = job.matched.slice(0, MAX_SKILLS);
+  const open = () => onOpen?.(job);
   return (
-    <article className="rp-job">
+    <article
+      className="rp-job clickable"
+      role="button"
+      tabIndex={0}
+      aria-label={`Open details: ${job.title}`}
+      onClick={open}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          open();
+        }
+      }}
+    >
       <ScoreBadge score={job.score} />
       <div className="rp-body">
-        <h4>
-          {job.link ? <a href={job.link} target="_blank" rel="noreferrer">{job.title}</a> : job.title}
-        </h4>
+        <h4>{job.title}</h4>
         <p className="rp-meta">
           {job.company && <span><Icon name="building" />{job.company}</span>}
           {job.location && <span><Icon name="pin" />{job.location}</span>}

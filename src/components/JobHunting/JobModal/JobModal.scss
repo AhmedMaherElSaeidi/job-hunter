@@ -1,0 +1,99 @@
+// Job cards open the details modal when clicked.
+.rp-job.clickable {
+  cursor: pointer;
+
+  &:hover {
+    border-color: var(--accent);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+}
+
+.modal.job-modal {
+  width: min(760px, calc(100vw - 32px));
+}
+
+.jm {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.jm-top {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+
+  .rp-tags {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+.jm-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px 20px;
+  margin: 0;
+}
+
+.jm-row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+
+  dt {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.74rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--muted);
+
+    svg {
+      width: 13px;
+      height: 13px;
+    }
+  }
+
+  dd {
+    margin: 0;
+    font-size: 0.92rem;
+    overflow-wrap: anywhere;
+  }
+}
+
+.jm-sec {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+
+  h4 {
+    margin: 0;
+    font-size: 0.9rem;
+    font-weight: 700;
+  }
+}
+
+// The posting text as the source wrote it: line breaks kept, long lines wrapped.
+.jm-text {
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--raised);
+  font-size: 0.88rem;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.jm-src {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
