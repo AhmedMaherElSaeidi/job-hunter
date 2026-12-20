@@ -34,12 +34,13 @@ async function testConnection(token) {
   }
 }
 
-/** Monthly usage of the account behind a token: { usedUsd, limitUsd, leftUsd, approxResults, resetsAt }. */
+/** Monthly usage of the account behind a token: { usedUsd, limitUsd, leftUsd, approxResults, resetsAt, username }. */
 async function getQuota(token) {
   const clean = (token || "").trim();
   if (!clean) throw new Error("Paste your Apify token first.");
   try {
-    const { data } = await api(clean, "/users/me/limits");
+    // the account name is only for display, so a failure to read it never fails the quota check
+    const [{ data }, me] = await Promise.all([api(clean, "/users/me/limits"), api(clean, "/users/me").catch(() => null)]);
     const limitUsd = data?.limits?.maxMonthlyUsageUsd;
     const usedUsd = data?.current?.monthlyUsageUsd;
     if (typeof limitUsd !== "number" || typeof usedUsd !== "number") throw new Error("Apify did not report usage for this token.");
@@ -50,6 +51,7 @@ async function getQuota(token) {
       leftUsd,
       approxResults: Math.floor(leftUsd / APIFY_USD_PER_RESULT),
       resetsAt: data?.monthlyUsageCycle?.endAt || "",
+      username: me?.data?.username || "",
     };
   } catch (e) {
     if (e.status === 401) throw new Error("Invalid or expired Apify token (401).");

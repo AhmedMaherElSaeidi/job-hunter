@@ -12,10 +12,76 @@
 }
 
 .token-item {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 6px;
   min-width: 0;
+
+  // the row being dragged floats above the others
+  &.is-dragging {
+    z-index: 5;
+    opacity: 0.92;
+    filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.28));
+  }
+}
+
+// "@username" (or "Token 2" until it is known) and a Primary badge on the first one.
+.token-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 4px;
+  min-width: 0;
+}
+
+.token-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.token-badge {
+  flex: none;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--soft);
+  color: var(--accent);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.token-grip {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--muted);
+  cursor: grab;
+  touch-action: none; // lets a finger drag the row instead of scrolling the menu
+
+  svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  &:hover {
+    background: var(--soft);
+    color: var(--accent);
+  }
+
+  &:active {
+    cursor: grabbing;
+  }
 }
 
 .token-row {

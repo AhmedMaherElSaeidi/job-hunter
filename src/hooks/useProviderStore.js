@@ -28,6 +28,8 @@ export const useProviderStore = create(
         }));
       const patchQuota = (id, tokenId, value) =>
         set((s) => ({ quota: { ...s.quota, [id]: { ...s.quota[id], [tokenId]: value } } }));
+      const patchName = (id, tokenId, name) =>
+        name && set((s) => ({ names: { ...s.names, [id]: { ...s.names[id], [tokenId]: name } } }));
       const log = (line) => set((s) => ({ log: [...s.log, line] }));
 
       return {
@@ -37,7 +39,8 @@ export const useProviderStore = create(
         // transient
         results: {}, // { [providerId]: { [tokenId]: { ok, text } | null } } - last connection test
         testing: {}, // { [providerId]: boolean }
-        quota: {}, // { [providerId]: { [tokenId]: { state: "loading" | "ok" | "error", leftUsd, limitUsd, ... } } }
+        quota: {}, // { [providerId]: { [tokenId]: { state: "loading" | "ok" | "error", leftUsd, limitUsd, resetsAt, ... } } }
+        names: {}, // { [providerId]: { [tokenId]: "@username" } } - account behind each token, learned from a test or a quota read
         searching: false,
         steps: [],
         log: [],
@@ -60,6 +63,16 @@ export const useProviderStore = create(
           patchResult(id, tokenId, null);
         },
 
+        /** Puts the token `activeId` where the token `overId` is (drag and drop). Tokens are tried in this order. */
+        moveToken: (id, activeId, overId) => {
+          const tokens = [...get().accounts[id].tokens];
+          const from = tokens.findIndex((t) => t.id === activeId);
+          const to = tokens.findIndex((t) => t.id === overId);
+          if (from < 0 || to < 0 || from === to) return;
+          tokens.splice(to, 0, tokens.splice(from, 1)[0]);
+          patchAccount(id, { tokens });
+        },
+
         /** Tests every non-empty token of the provider in parallel. Resolves true when all of them work. */
         testConnection: async (id) => {
           const tokens = get().accounts[id].tokens.filter((t) => t.value.trim());
@@ -71,6 +84,7 @@ export const useProviderStore = create(
                 try {
                   const { label } = await testProvider(id, t.value);
                   patchResult(id, t.id, { ok: true, text: label ? `Connected as ${label}` : "Connected" });
+                  patchName(id, t.id, label);
                   return true;
                 } catch (e) {
                   patchResult(id, t.id, { ok: false, text: e?.message || "Connection test failed." });
@@ -91,7 +105,9 @@ export const useProviderStore = create(
             tokens.map(async (t) => {
               patchQuota(id, t.id, { ...get().quota[id]?.[t.id], state: "loading" });
               try {
-                patchQuota(id, t.id, { state: "ok", ...(await getProviderQuota(id, t.value)) });
+                const quota = await getProviderQuota(id, t.value);
+                patchQuota(id, t.id, { state: "ok", ...quota });
+                patchName(id, t.id, quota.username && `@${quota.username}`);
               } catch (e) {
                 patchQuota(id, t.id, { state: "error", text: e?.message || "Could not read the quota." });
               }

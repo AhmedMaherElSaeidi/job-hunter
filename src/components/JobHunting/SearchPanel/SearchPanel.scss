@@ -59,6 +59,23 @@
   }
 }
 
+// When the monthly quota starts again. Stands out in the warning colour once a token is empty.
+.sp-reset {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+
+  svg {
+    width: 13px;
+    height: 13px;
+  }
+
+  .out & {
+    color: var(--warn);
+    font-weight: 700;
+  }
+}
+
 .sp-quota-bar {
   height: 6px;
   border-radius: 999px;
@@ -123,15 +140,14 @@
 
 // The main call to action: full width, tall, gradient, with clear hover / disabled / running states.
 .btn.sp-go {
-    width: 70%;
-    min-height: 20px;
-    padding: 5px 7px;
-    border-radius: 16px;
-    font-size: 1rem;
-    font-weight: 800;
-    margin-inline: auto;
-    letter-spacing: 0.01em;
-    box-shadow: 0 12px 24px -12px rgba(53, 97, 143, 0.65);
+  width: 100%;
+  min-height: 50px;
+  padding: 13px 20px;
+  border-radius: 16px;
+  font-size: 1rem;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  box-shadow: 0 12px 24px -12px rgba(53, 97, 143, 0.65);
 
   svg {
     width: 19px;

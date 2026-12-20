@@ -10,6 +10,7 @@ import { useSearchStore } from "../../../hooks/useSearchStore";
 import { PROVIDER_LIST, getProvider } from "../../../services/providers";
 import { planStats } from "../../../services/jobSourceService";
 import { effectiveTitles } from "../../../utils/cvPositions";
+import { resetText } from "../../../utils/quotaFormat";
 import { countryCount, resolveTargets } from "../../../utils/searchPlan";
 import "./SearchPanel.scss";
 
@@ -23,6 +24,7 @@ function QuotaMeter({ q }) {
   if (q.state === "error") return <p className="note warn-text sp-quota-note">{q.text}</p>;
   const pct = q.limitUsd > 0 ? Math.min(100, Math.round((q.leftUsd / q.limitUsd) * 100)) : 0;
   const level = q.leftUsd <= 0 ? "out" : pct < 15 ? "low" : "ok";
+  const reset = resetText(q.resetsAt);
   return (
     <div className={`sp-quota ${level}`}>
       <div className="sp-quota-bar" aria-hidden="true"><span style={{ width: `${pct}%` }} /></div>
@@ -30,6 +32,7 @@ function QuotaMeter({ q }) {
         <b>{q.leftUsd <= 0 ? "No quota left" : `${money(q.leftUsd)} left`}</b> of {money(q.limitUsd)}
         {q.leftUsd > 0 && <> · about {q.approxResults.toLocaleString()} results</>}
       </p>
+      {reset && <p className="sp-reset"><Icon name="calendar" />{reset}</p>}
     </div>
   );
 }
@@ -40,6 +43,7 @@ export default function SearchPanel() {
   const selectedId = useProviderStore((s) => s.selectedId);
   const account = useProviderStore((s) => s.accounts[s.selectedId]);
   const quota = useProviderStore((s) => s.quota[s.selectedId]) || NO_QUOTA;
+  const names = useProviderStore((s) => s.names[s.selectedId]) || NO_QUOTA; // "@username" per token, once known
   const steps = useProviderStore((s) => s.steps);
   const search = useSearchStore();
   const { select, setAutoSwitch, refreshQuota } = useProviderStore.getState();
@@ -90,7 +94,7 @@ export default function SearchPanel() {
             {filled.map((t, i) => (
               <li key={t.id} className="sp-token">
                 <div className="sp-token-head">
-                  <span className="sp-token-name">Token {i + 1}{i === 0 && " (primary)"}</span>
+                  <span className="sp-token-name">{names[t.id] || `Token ${i + 1}`}{i === 0 && " (primary)"}</span>
                   <code>{mask(t.value.trim())}</code>
                 </div>
                 <QuotaMeter q={quota[t.id]} />

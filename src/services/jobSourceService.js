@@ -42,7 +42,7 @@ export function planStats(providerId, plan) {
  * Tokens already known to have no quota left are skipped. Only the first token is used unless the
  * provider's "switch to the next token automatically" option is on.
  */
-export function credentialOrder({ selectedId, accounts, quota = {} }) {
+export function credentialOrder({ selectedId, accounts, quota = {}, names = {} }) {
   const account = accounts[selectedId];
   const label = getProvider(selectedId).label;
   const seen = new Set();
@@ -54,7 +54,7 @@ export function credentialOrder({ selectedId, accounts, quota = {} }) {
     .map((t, i) => ({
       providerId: selectedId,
       token: t.value.trim(),
-      label: `${label} token ${i + 1}`,
+      label: names[selectedId]?.[t.id] || `${label} token ${i + 1}`, // the account name once it is known
       left: quota[selectedId]?.[t.id]?.leftUsd,
     }));
   if (!account?.autoSwitch) return all.slice(0, 1);
