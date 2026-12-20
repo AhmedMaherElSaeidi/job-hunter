@@ -2,7 +2,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { createDebouncedIdbStorage } from "../utils/idbStorage";
 import { mergeJobs } from "../utils/jobMerge";
-import { mergeCoverage } from "../utils/searchCoverage";
+import { mergeCoverage, unionCoverage } from "../utils/searchCoverage";
 
 const sameText = (a, b) => a.toLowerCase() === b.toLowerCase();
 
@@ -34,6 +34,23 @@ export const useJobsStore = create(
         const coverage = { ...get().coverage };
         for (const { template, from } of entries) coverage[template] = mergeCoverage(coverage[template], from, at);
         set({ coverage });
+      },
+
+      /** Adds coverage from a file: { [searchUrlTemplate]: { from, to } }. Returns { updated, unchanged }. */
+      addCoverage: (incoming) => {
+        const coverage = { ...get().coverage };
+        const entries = Object.entries(incoming || {});
+        let updated = 0;
+        for (const [template, range] of entries) {
+          const held = coverage[template];
+          const merged = unionCoverage(held, range);
+          if (!held || merged.from !== held.from || merged.to !== held.to) {
+            coverage[template] = merged;
+            updated++;
+          }
+        }
+        if (updated) set({ coverage });
+        return { updated, unchanged: entries.length - updated };
       },
 
       addTitles: (list) => {

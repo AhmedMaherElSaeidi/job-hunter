@@ -1,23 +1,52 @@
 import { useProviderStore } from "../hooks/useProviderStore";
 import { PROVIDER_LIST } from "../services/providers";
 import { activeTokens, newToken } from "../services/providers/tokens";
+import { TPR } from "./searchCoverage";
 
 const MAX_TOKENS_PER_PROVIDER = 50;
 const MAX_TOKEN_LENGTH = 500;
+const MAX_COVERAGE_ENTRIES = 5000;
+const MAX_TEMPLATE_LENGTH = 2000;
+const DAY_MS = 86_400_000;
 
-/** Tokens the person has typed in, per provider, as a plain object ready for JSON.stringify. */
-export function buildEnv({ selectedId, accounts }) {
+/**
+ * Tokens the person has typed in, per provider, plus which searches were already run (`coverage`,
+ * from the jobs store), as a plain object ready for JSON.stringify.
+ */
+export function buildEnv({ selectedId, accounts, coverage = {} }) {
   const providers = {};
   for (const { id } of PROVIDER_LIST) {
     const tokens = activeTokens(accounts[id]);
     if (tokens.length) providers[id] = { autoSwitch: !!accounts[id].autoSwitch, tokens };
   }
-  return { app: "huntly", version: 1, exportedAt: new Date().toISOString(), selectedProvider: selectedId, providers };
+  const env = { app: "huntly", version: 1, exportedAt: new Date().toISOString(), selectedProvider: selectedId, providers };
+  if (Object.keys(coverage).length) env.coverage = coverage;
+  return env;
 }
 
 export const hasEnvTokens = (accounts) => PROVIDER_LIST.some(({ id }) => activeTokens(accounts[id]).length > 0);
 
-/** Env JSON text -> { selectedProvider, providers: { [id]: { tokens, autoSwitch } } }. Throws a readable Error on a bad file. */
+/**
+ * The coverage entries of a file that can be trusted: { [searchUrlTemplate]: { from, to } } in ms.
+ * A range in the future would make searches look finished forever, so it is dropped with the other bad ones.
+ */
+function parseCoverage(value) {
+  const out = {};
+  if (!value || typeof value !== "object" || Array.isArray(value)) return out;
+  const latest = Date.now() + DAY_MS;
+  let kept = 0;
+  for (const [template, range] of Object.entries(value)) {
+    if (kept >= MAX_COVERAGE_ENTRIES) break;
+    if (template.length > MAX_TEMPLATE_LENGTH || !template.startsWith("https://") || !template.includes(TPR)) continue;
+    const { from, to } = range && typeof range === "object" ? range : {};
+    if (!Number.isFinite(from) || !Number.isFinite(to) || from <= 0 || from > to || to > latest) continue;
+    out[template] = { from, to };
+    kept++;
+  }
+  return out;
+}
+
+/** Env JSON text -> { selectedProvider, providers: { [id]: { tokens, autoSwitch } }, coverage }. Throws a readable Error on a bad file. */
 export function parseEnv(text) {
   let data;
   try {
@@ -25,14 +54,14 @@ export function parseEnv(text) {
   } catch {
     throw new Error("This is not a valid JSON file.");
   }
-  if (!data || typeof data.providers !== "object" || !data.providers) {
-    throw new Error("This does not look like a Huntly env file: it has no providers section.");
+  if (!data || typeof data !== "object" || (!data.providers && !data.coverage)) {
+    throw new Error("This does not look like a Huntly env file: it has no providers or coverage section.");
   }
 
   const known = new Set(PROVIDER_LIST.map((p) => p.id));
   const providers = {};
   let ignored = 0;
-  for (const [id, entry] of Object.entries(data.providers)) {
+  for (const [id, entry] of Object.entries(data.providers && typeof data.providers === "object" ? data.providers : {})) {
     if (!known.has(id)) {
       ignored++;
       continue;
@@ -43,10 +72,11 @@ export function parseEnv(text) {
       .slice(0, MAX_TOKENS_PER_PROVIDER);
     if (tokens.length) providers[id] = { tokens, autoSwitch: typeof entry.autoSwitch === "boolean" ? entry.autoSwitch : undefined };
   }
-  if (!Object.keys(providers).length) {
-    throw new Error(ignored ? "None of the providers in this file are available here." : "No tokens found in this file.");
+  const coverage = parseCoverage(data.coverage);
+  if (!Object.keys(providers).length && !Object.keys(coverage).length) {
+    throw new Error(ignored ? "None of the providers in this file are available here." : "No tokens or searched coverage found in this file.");
   }
-  return { selectedProvider: known.has(data.selectedProvider) ? data.selectedProvider : null, providers };
+  return { selectedProvider: known.has(data.selectedProvider) ? data.selectedProvider : null, providers, coverage };
 }
 
 /** Adds the file's tokens to the provider store. Tokens that are already there are kept once. Returns { added, skipped }. */

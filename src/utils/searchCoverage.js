@@ -10,6 +10,18 @@ export function mergeCoverage(prev, from, to) {
 }
 
 /**
+ * Joins coverage of one search URL learned elsewhere (a file) with what is held.
+ * Ranges that overlap or touch become one. Separate ranges keep the more recent one: a gap between
+ * them was never searched, so it must not count as covered.
+ */
+export function unionCoverage(a, b) {
+  if (!a) return b;
+  if (!b) return a;
+  if (a.from <= b.to && b.from <= a.to) return { from: Math.min(a.from, b.from), to: Math.max(a.to, b.to) };
+  return a.to >= b.to ? a : b;
+}
+
+/**
  * Decides, per search URL, how much to ask the provider for.
  *   coverage: { [urlTemplate]: { from, to } } in ms, from earlier searches
  * - never searched (or its coverage does not reach back to the window): the whole window

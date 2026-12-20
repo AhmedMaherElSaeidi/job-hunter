@@ -21,16 +21,30 @@ function loadCsv(text, name) {
     return `Added ${plural(added, "new job")} from ${name}${duplicates ? `, ${duplicates} already in the results` : ""}.`;
 }
 
-/** Adds an env file's tokens to the provider store. Returns the message to show. */
+/** Adds an env file's tokens to the provider store and its searched coverage to the jobs store. Returns the message to show. */
 function loadEnv(text) {
-    const { added, skipped } = applyEnv(parseEnv(text));
-    if (!added) return `No new tokens: ${plural(skipped, "token")} already added.`;
-    return `Added ${plural(added, "token")}${skipped ? `, ${skipped} already added` : ""}.`;
+    const env = parseEnv(text);
+    const parts = [];
+
+    if (Object.keys(env.providers).length) {
+        const { added, skipped } = applyEnv(env);
+        parts.push(added ? `Added ${plural(added, "token")}${skipped ? `, ${skipped} already added` : ""}` : `No new tokens: ${plural(skipped, "token")} already added`);
+    }
+
+    if (Object.keys(env.coverage).length) {
+        const { updated, unchanged } = useJobsStore.getState().addCoverage(env.coverage);
+        parts.push(updated ? `Remembered ${plural(updated, "searched URL")}${unchanged ? `, ${unchanged} already known` : ""}` : `No new searches: ${plural(unchanged, "searched URL")} already known`);
+        // Coverage says "these searches were done", so without their jobs a repeat search would skip them and find nothing.
+        if (updated && !countJobs(useJobsStore.getState().raw)) parts.push("Load the matching jobs CSV too, or Only fetch new jobs will skip searches whose jobs are missing here");
+    }
+
+    return `${parts.join(". ")}.`;
 }
 
 /** Sidenav card: save/load job results as CSV, and save/load the tokens as a JSON env file. */
 export default function DataTransfer() {
     const raw = useJobsStore((s) => s.raw);
+    const searches = useJobsStore((s) => Object.keys(s.coverage).length); // searches already run, saved with the tokens
     const running = useSearchStore((s) => s.running);
     const accounts = useProviderStore((s) => s.accounts);
     const selectedId = useProviderStore((s) => s.selectedId);
@@ -59,9 +73,9 @@ export default function DataTransfer() {
     };
 
     const downloadEnv = () => {
-        const json = JSON.stringify(buildEnv({ selectedId, accounts }), null, 2);
+        const json = JSON.stringify(buildEnv({ selectedId, accounts, coverage: useJobsStore.getState().coverage }), null, 2);
         downloadBlob(new Blob([json], { type: "application/json" }), "huntly-env.json");
-        setMessage({ ok: true, text: "Env file downloaded." });
+        setMessage({ ok: true, text: searches ? `Env file downloaded, with ${plural(searches, "searched URL")}.` : "Env file downloaded." });
     };
 
     return (
@@ -84,7 +98,7 @@ export default function DataTransfer() {
             <div className="field">
                 <span>Environment (JSON)</span>
                 <div className="data-actions">
-                    <button type="button" className="btn soft" disabled={!hasEnvTokens(accounts)} onClick={downloadEnv}>
+                    <button type="button" className="btn soft" disabled={!hasEnvTokens(accounts) && !searches} onClick={downloadEnv}>
                         <Icon name="download" />
                         Download
                     </button>
@@ -94,7 +108,7 @@ export default function DataTransfer() {
                     </button>
                 </div>
                 <input ref={envRef} type="file" accept=".json,application/json" hidden onChange={readFile(MAX_ENV_BYTES, loadEnv)} />
-                <p className="note info"><Icon name="lock" />The file holds your tokens in plain text. Keep it private.</p>
+                <p className="note info"><Icon name="lock" />The file holds your tokens in plain text, plus which searches you already ran. Keep it private.</p>
             </div>
 
             {message && (
