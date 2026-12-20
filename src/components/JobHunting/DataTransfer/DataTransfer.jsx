@@ -4,7 +4,7 @@ import Icon from "../../Icon/Icon";
 import { useProviderStore } from "../../../hooks/useProviderStore";
 import { useJobsStore } from "../../../hooks/useJobsStore";
 import { useSearchStore } from "../../../hooks/useSearchStore";
-import { downloadBlob, today } from "../../../utils/download";
+import { downloadBlob, now } from "../../../utils/download";
 import { applyEnv, buildEnv, hasEnvTokens, parseEnv } from "../../../utils/envExport";
 import { countJobs, csvToRaw, rawToCsv } from "../../../utils/jobsCsv";
 import "./DataTransfer.scss";
@@ -55,7 +55,7 @@ export default function DataTransfer() {
     const jobs = countJobs(raw);
 
     const downloadCsv = () => {
-        downloadBlob(new Blob([rawToCsv(raw)], { type: "text/csv;charset=utf-8" }), `huntly-jobs-${today()}.csv`);
+        downloadBlob(new Blob([rawToCsv(raw)], { type: "text/csv;charset=utf-8" }), `huntly-jobs-${now()}.csv`);
         setMessage({ ok: true, text: `Downloaded ${plural(jobs, "job")}.` });
     };
 
@@ -74,7 +74,7 @@ export default function DataTransfer() {
 
     const downloadEnv = () => {
         const json = JSON.stringify(buildEnv({ selectedId, accounts, coverage: useJobsStore.getState().coverage }), null, 2);
-        downloadBlob(new Blob([json], { type: "application/json" }), "huntly-env.json");
+        downloadBlob(new Blob([json], { type: "application/json" }), `huntly-env-${now()}.json`);
         setMessage({ ok: true, text: searches ? `Env file downloaded, with ${plural(searches, "searched URL")}.` : "Env file downloaded." });
     };
 
