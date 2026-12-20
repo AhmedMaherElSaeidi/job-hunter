@@ -1,294 +1,225 @@
-# Job Hunter 🚀
+# Huntly
 
-**An Intelligent Job Search & Career Management Platform**
+**A CV-driven job search that runs entirely in your browser.** Upload (or build) your CV, pick the titles and places you want, and Huntly fetches LinkedIn postings through a data provider, then ranks every job by how many of your CV skills it mentions.
 
-Job Hunter is an intelligent job-search automation platform designed to simplify the job-hunting process. It helps users discover relevant job opportunities based on their CV, skills, and career preferences, while providing tools to analyze job matches, filter opportunities, and manage applications from a centralized dashboard.
+> No backend, no account. Your CV, tokens and results are stored in the browser only.
 
-\<p align="center">   \<a href="[https://job-hunter.pharaoh-app.workers.dev/jobs](https://job-hunter.pharaoh-app.workers.dev/jobs)">Live Demo\</a> •   \<a href="[https://github.com/AhmedMaherElSaeidi/job-hunter](https://github.com/AhmedMaherElSaeidi/job-hunter)">GitHub Repository\</a> \</p>
+<!-- Add screenshots here: docs/jobs.png, docs/cv.png, docs/dark.png -->
 
----
+## Features
 
-## ✨ Key Features
+- **CV page:** upload a PDF, Word or text file, or build one from scratch. Skills and job titles are read from it. Edit sections with drag and drop, preview, and download as PDF or Word.
+- **Search planning:** titles are OR-ed into as few LinkedIn searches as possible, one URL per country, with remote, on-site and hybrid covered by one URL so no posting is billed twice.
+- **Cost control:** repeat searches only ask for postings newer than the last search ("Only fetch new jobs"), and a search made less than an hour ago is skipped.
+- **Several tokens:** quota is read per token. When one runs out, the unfinished runs continue on the next token.
+- **Results:** ranked by CV match, with filters (country, seniority, experience, employment type, visa and relocation, skills, date), sorting and paging.
+- **Portable data:** results export to and import from CSV. Tokens and search coverage export to and import from one JSON file.
+- **Guided tour**, **light and dark themes** (saved, no flash on load), responsive layout.
 
-- **CV-Based Job Discovery:** Discover relevant job opportunities using your CV, skills, and career preferences.
-- **Multi-Country Search:** Search for job opportunities across multiple countries.
-- **Advanced Job Filtering:** Filter jobs by title, work mode, and visa sponsorship.
-- **Job Matching:** Analyze job opportunities based on your professional profile.
-- **Centralized Dashboard:** Manage and track job opportunities in one place.
-- **CV Document Processing:** Support for PDF and DOCX document processing.
-- **Resume Generation:** Generate PDF documents using customizable document rendering.
-- **Data Export:** Export structured information into Excel spreadsheets.
-- **Application Organization:** Organize opportunities and manage your job-search workflow.
+## Tech stack
 
----
+| Area | Choice |
+|---|---|
+| UI | React 19 with the React Compiler, React Router 7 |
+| Build | Vite 8, ESLint 10 |
+| State | Zustand 5 (with `persist`) |
+| Styling | SCSS, one global design-token file, no UI library |
+| Storage | `localStorage` for settings, IndexedDB (`idb-keyval`) for jobs |
+| CV reading | `pdfjs-dist` (PDF), `mammoth` (Word) |
+| CV output | `@react-pdf/renderer` (PDF) and a Word writer in `utils/cvDocx.js` |
+| CV editing | `@dnd-kit` for sortable blocks |
+| Data source | Apify LinkedIn jobs scraper, called straight from the browser |
 
-## 🛠️ Tech Stack
-
-| Technology              | Purpose                              |
-| ----------------------- | ------------------------------------ |
-| React 19                | Component-based UI development       |
-| Vite 8                  | Development server and build tooling |
-| JavaScript (ES Modules) | Application logic                    |
-| React Router 7          | Client-side navigation               |
-| Zustand 5               | Global state management              |
-| SCSS                    | Styling and design system            |
-| dnd-kit                 | Drag-and-drop interactions           |
-| PDF.js                  | PDF document processing              |
-| Mammoth.js              | DOCX document processing             |
-| React PDF Renderer      | PDF generation                       |
-| ExcelJS                 | Excel spreadsheet generation         |
-| idb-keyval              | IndexedDB-based data storage         |
-
----
-
-## 🏗️ Architecture Overview
-
-Job Hunter follows a modular React frontend architecture.
-
-The application is organized around the following logical layers:
-
-```mermaid
-flowchart TD
-    A[User Interface] --> B[React Components]
-    B --> C[Application Pages]
-    C --> D[State Management - Zustand]
-    C --> E[Business Logic]
-    E --> F[Document Processing]
-    E --> G[Job Discovery and Filtering]
-    E --> H[Application Management]
-    F --> I[PDF.js / Mammoth.js]
-    H --> J[IndexedDB Storage]
-    E --> K[Document Generation]
-    K --> L[React PDF / ExcelJS]
-    D --> B
-```
-
-### Architecture Layers
-
-**1. Presentation Layer**
-
-Responsible for rendering the application interface, dashboard, job listings, forms, and interactive components.
-
-- React components
-- Reusable UI elements
-- SCSS styling
-- Drag-and-drop interactions
-
-**2. Application Layer**
-
-Handles application workflows, navigation, user interactions, and coordination between different features.
-
-- React Router
-- Page-level components
-- Feature workflows
-- User interactions
-
-**3. State Management Layer**
-
-Zustand provides centralized state management for application data and shared UI state.
-
-**4. Processing Layer**
-
-Responsible for handling documents and transforming user data into usable application information.
-
-- PDF document processing
-- DOCX document extraction
-- Job filtering and matching
-- Data transformation
-
-**5. Storage and Export Layer**
-
-Handles local data persistence and document generation.
-
-- IndexedDB through idb-keyval
-- PDF generation
-- Excel export
-
----
-
-## 🔄 Application Workflow
-
-The main user journey can be represented as follows:
-
-```mermaid
-flowchart TD
-    A[Start Application] --> B[Upload CV]
-    B --> C[Extract Document Content]
-    C --> D[Build Professional Profile]
-    D --> E[Configure Job Preferences]
-    E --> F[Discover Job Opportunities]
-    F --> G[Apply Job Filters]
-    G --> H[Analyze Job Matches]
-    H --> I[Review Opportunities]
-    I --> J[Manage Job Applications]
-    J --> K[Export or Generate Documents]
-```
-
-### 1. CV Processing
-
-The application supports working with PDF and DOCX documents.
-
-- PDF.js handles PDF document processing.
-- Mammoth.js handles DOCX document extraction.
-- Extracted document information can support the user's professional profile and job discovery workflow.
-
-### 2. Job Discovery
-
-Users can discover opportunities based on their professional background and preferences.
-
-Search criteria include:
-
-- Job titles
-- Countries
-- Work modes
-- Visa sponsorship requirements
-
-### 3. Job Matching
-
-Job opportunities can be analyzed against the user's skills and professional profile to help identify relevant positions.
-
-### 4. Application Management
-
-Users can organize discovered opportunities through a centralized dashboard, making it easier to manage their job-search activities.
-
-### 5. Document Generation and Export
-
-The application includes document-related capabilities:
-
-- PDF generation using React PDF Renderer.
-- Excel spreadsheet generation using ExcelJS.
-- Document processing using PDF.js and Mammoth.js.
-
----
-
-## 📁 Project Structure
-
-The repository currently contains the following confirmed top-level structure:
-
-```text
-job-hunter/
-│
-├── public/                 # Static assets
-│
-├── src/                    # Main React application source
-│
-├── index.html              # Application HTML entry
-├── package.json            # Dependencies and scripts
-├── package-lock.json       # Dependency lockfile
-├── vite.config.js          # Vite configuration
-├── eslint.config.js        # ESLint configuration
-│
-└── README.md               # Project documentation
-```
-
-The internal `src` hierarchy is intentionally not expanded here because its exact contents have not been verified.
-
----
-
-## ⚙️ Installation & Setup
-
-### Prerequisites
-
-- Node.js
-- npm
-- Git
-
-### 1. Clone the repository
-
-```bash
-git clone https://github.com/AhmedMaherElSaeidi/job-hunter.git
-```
-
-### 2. Navigate to the project
-
-```bash
-cd job-hunter
-```
-
-### 3. Install dependencies
+## Getting started
 
 ```bash
 npm install
-```
-
-### 4. Start the development server
-
-```bash
-npm run dev
-```
-
-### 5. Build for production
-
-```bash
-npm run build
-```
-
-### 6. Preview production build
-
-```bash
-npm run preview
-```
-
-### 7. Run linting
-
-```bash
+npm run dev        # http://localhost:5173
+npm run build      # production build in dist/
 npm run lint
+npm run preview    # serve the production build
 ```
 
----
+1. Create an [Apify](https://apify.com) account and copy an API token.
+2. Open the profile menu, paste the token under **Job data provider**, and press **Test connection**.
+3. Go to **CV**, upload your CV.
+4. Go to **Jobs**, pick titles and places, and press **Search jobs**.
 
-## 📦 Available Scripts
+Use the **?** icon in the profile menu for a guided tour of all of this.
 
-| Command           | Description                           |
-| ----------------- | ------------------------------------- |
-| `npm run dev`     | Starts the Vite development server    |
-| `npm run build`   | Builds the application for production |
-| `npm run preview` | Previews the production build         |
-| `npm run lint`    | Runs ESLint                           |
+## Architecture
 
----
+Huntly is a single-page app with a strict one-way dependency direction. Each layer only knows the ones below it.
 
-## 💡 Engineering Highlights
+```mermaid
+flowchart TD
+    UI["UI layer<br/>pages and components (.jsx + .scss)"]
+    ST["State layer<br/>Zustand stores in hooks/"]
+    SV["Service layer<br/>services/ (provider-agnostic facade)"]
+    PR["Provider layer<br/>services/providers/ (Apify, LinkedIn plan)"]
+    UT["Pure logic<br/>utils/ (filters, scoring, merge, coverage, parsing)"]
+    EX["External<br/>Apify API, browser storage"]
 
-Job Hunter brings together several important frontend engineering concepts:
+    UI --> ST
+    UI --> UT
+    ST --> SV
+    ST --> UT
+    SV --> PR
+    SV --> UT
+    PR --> EX
+    ST --> EX
+```
 
-- **Modular Development:** React-based component architecture.
-- **State Management:** Zustand for shared application state.
-- **Document Engineering:** Processing PDF and DOCX files directly within the application.
-- **Data Handling:** Working with structured information and browser-based persistence.
-- **Interactive UI:** Drag-and-drop capabilities using dnd-kit.
-- **Document Automation:** Generating PDF and Excel documents.
-- **Performance-Oriented Tooling:** Vite-based development and production builds.
+### Layers
 
----
+| Layer | Folder | Responsibility |
+|---|---|---|
+| **Pages / layout** | `src/pages`, `src/Layout` | Compose components into screens. `Layout` waits for stores to load, then renders the navbar, hero, page, side menu and tour. |
+| **Components** | `src/components` | Presentational pieces, one folder each with its own `.jsx` and `.scss`. They read stores through selectors and call store actions. |
+| **State** | `src/hooks` | Zustand stores. They hold state, persist it, and orchestrate work by calling services. |
+| **Services** | `src/services` | Talk to the outside world. `jobSourceService` is a provider-independent facade. |
+| **Providers** | `src/services/providers` | One module per data source, all with the same shape. |
+| **Pure logic** | `src/utils` | Plain functions with no React and no I/O, so they are easy to reason about and test. |
+| **Constants** | `src/constants` | Options, limits, labels and the tour steps. |
+| **Styles** | `src/styles` | Design tokens (CSS variables for both themes), forms and global rules. |
 
-## 🔮 Future Improvements
+### Folder map
 
-Potential areas for further development include:
+```
+src/
+├─ Layout/                 app shell: hydration gate, navbar, hero, side menu, tour
+├─ pages/                  JobHunting, CurriculumVitae
+├─ components/
+│  ├─ JobHunting/          SearchPanel, TitlesCard, LocationCard, ResultsPanel, ProviderSettings, DataTransfer
+│  ├─ CurriculumVitae/     CvPanel, CvPreview, CvBlocks and section cards
+│  └─ Card, Modal, Toggle, Icon, LoadingOverlay, HelpTour, Sidenav, Navbar, ThemeToggle, Hero
+├─ hooks/                  useCvStore, useJobsStore, useProviderStore, useSearchStore,
+│                          useThemeStore, useTourStore, useResultsView, useHighlight
+├─ services/
+│  ├─ jobSourceService.js  facade: token order, token rotation, planning, result delivery
+│  ├─ cvService.js         CV reading and building
+│  └─ providers/           index (registry), apify, linkedinPlan, tokens, errors
+├─ utils/                  jobFilters, jobScoring, jobMerge, searchCoverage, searchPlan,
+│                          jobsCsv, envExport, cv* parsers and writers, tourPlacement, ...
+├─ constants/              search, provider, results, cv and tour constants
+└─ styles/                 _variables.scss (tokens), _forms.scss, global.scss
+```
 
-- AI-powered CV analysis and job recommendations.
-- Semantic job matching using embeddings.
-- Automated job application workflows.
-- Job description analysis and skill-gap detection.
-- Application analytics and progress tracking.
-- Enhanced resume customization for individual job descriptions.
+## How a search works
 
----
+```mermaid
+sequenceDiagram
+    participant U as User
+    participant S as useSearchStore
+    participant P as useProviderStore
+    participant F as jobSourceService
+    participant A as Apify provider
+    participant J as useJobsStore
 
-## 👨‍💻 Author
+    U->>S: Search jobs
+    S->>F: buildPlanGroups(titles, places, filters)
+    S->>P: search({ groups, coverage, callbacks })
+    P->>F: searchJobs({ token order, params })
+    F->>F: planRequests: skip or narrow by coverage
+    loop each token, in order
+        F->>A: runGroups(pending, token)
+        A-->>J: jobs as they arrive (onResults, de-duplicated)
+        A-->>F: quota-failed runs go to the next token
+    end
+    F-->>J: onCovered: record what was searched
+    P->>P: refreshQuota
+    S-->>U: results appear, ranked by CV skills
+```
 
-**Ahmed Maher ElSaeidi**
+The key ideas:
 
-- GitHub: [@AhmedMaherElSaeidi](https://github.com/AhmedMaherElSaeidi)
+- **Plan:** `linkedinPlan.js` turns titles and places into a few search URLs, grouped per target.
+- **Coverage, not a job comparison:** `useJobsStore.coverage` maps each search URL to the time range it already covered. `planRequests` skips a URL covered in the last hour, narrows a covered one to newer postings plus a 3-hour overlap, and fetches the full window otherwise. A run only counts as covered if it succeeded and was not cut off at its result ceiling.
+- **De-duplication is separate:** `mergeJobs` drops repeats by LinkedIn job id, or by title, company and place.
+- **Token rotation:** `credentialOrder` lists tokens in order (skipping ones known to be empty). Runs that fail for quota reasons (HTTP 402, a 403 that mentions limits, or a failed run with a limit message) are retried on the next token.
+- **Streaming:** jobs are pushed to the store while a run is still going, so the list fills in live.
 
----
+## Design patterns
 
-## 📄 License
+| Pattern | Where |
+|---|---|
+| **Strategy / Adapter** | Every provider exposes `id, label, testConnection, getQuota, buildGroups, runGroups`. `jobSourceService` works against that shape only, so a new source needs no change elsewhere. |
+| **Facade** | `jobSourceService` hides planning, token order and rotation behind `searchJobs`, `getProviderQuota`, `testProvider`. |
+| **Registry** | `services/providers/index.js` lists providers and resolves one by id. |
+| **Chain of fallbacks** | Token rotation: each token handles what the previous one could not finish. |
+| **Observer** | Zustand subscriptions drive the UI. `useThemeStore` also subscribes to paint `<html data-theme>`. |
+| **Worker pool** | `runGroups` runs a limited number of searches in parallel (`MAX_PARALLEL_RUNS`). |
+| **Watermark / incremental sync** | `coverage` ranges let repeat searches fetch only what is new. |
+| **Functional core, imperative shell** | Decisions live in pure `utils/`. Stores and services are the thin shell that performs effects. |
+| **Persistence adapter** | `createDebouncedIdbStorage` plugs IndexedDB into Zustand `persist` with debounced writes. |
+| **Selector-based subscriptions** | Components subscribe to the slice they need, which keeps renders small. |
+| **Composition** | `Card`, `Modal`, `Toggle` take content and callbacks instead of knowing about features. |
+| **Data-driven UI** | Tour steps, filter options, sort options and region lists are constants rendered by generic components. |
+| **Design tokens** | Colours and shadows are CSS variables; dark mode swaps the variables, not the components. |
+| **Hydration gate** | `Layout` waits for the persisted stores before rendering pages, with a blurred loading overlay meanwhile. |
 
-Check the repository for licensing information.
+## State and persistence
 
----
+| Store | Holds | Saved in |
+|---|---|---|
+| `useCvStore` | the CV and its edits | browser storage |
+| `useJobsStore` | `raw` jobs, `coverage`, searched `titles` | IndexedDB |
+| `useSearchStore` | titles, places, work mode, visa, window | `localStorage` |
+| `useProviderStore` | provider, tokens, quota, test results | `localStorage` (tokens **only** if "Remember tokens" is on) |
+| `useThemeStore` | light, dark or system | `localStorage` |
+| `useTourStore` | tour open and step | not saved |
 
-\<p align="center">
-&#x20; Built to make job hunting smarter, more organized, and more efficient. 🚀
-\</p>
+Coverage lives next to the jobs on purpose: if the jobs are cleared, the memory of having searched for them is cleared too.
+
+## Conventions
+
+- One folder per component with a matching `.jsx` and `.scss`.
+- Business rules go in `utils/` as pure functions; stores call them, components do not.
+- Stores act as the service layer for the UI. Components never call `fetch`.
+- Colours, spacing and shadows come from `_variables.scss`. Do not hard-code colours in components.
+- Add a `data-tour="..."` attribute to anything the guided tour should point at.
+
+## Extending it
+
+**Add a data provider**
+1. Create `services/providers/<name>.js` exporting `{ id, label, tokenPlaceholder, testConnection, getQuota, buildGroups, runGroups }`.
+2. Register it in `services/providers/index.js`.
+3. Make sure quota failures return `quota: true` so token rotation works.
+
+**Add a filter**
+1. Add its default to `EMPTY_FILTERS` in `utils/jobFilters.js`, plus the matching rule in `applyJobFilters` and the count in `countActiveFilters`.
+2. Add its control to `ResultsFilters.jsx`.
+
+**Add a tour step**
+1. Put a `data-tour` attribute on the element.
+2. Add an entry to `constants/tourSteps.js` (`route`, `target`, optional `drawer`).
+
+## Security and privacy
+
+- Requests go from your browser directly to `api.apify.com` with your token. There is no Huntly server.
+- Tokens are kept in memory unless you turn on **Remember tokens**, which stores them unencrypted in this browser. Use a device you trust.
+- The exported JSON file contains tokens in plain text, plus the searches you already ran. Keep it private.
+- Anyone with access to the browser profile can read what is stored there.
+
+## Known limitations
+
+- A run that stops partway through because the token ran out keeps its partial results but is not retried on the next token, and is not marked as covered.
+- Quota detection is a heuristic. Other errors (for example an invalid token) do not trigger a switch to the next token.
+- The job source depends on a third-party scraper and LinkedIn's own result limits.
+- There is no automated test suite yet.
+- The main bundle is large (the PDF and Word libraries). Code splitting would help.
+
+## Ideas for next steps
+
+- Retry partial and non-quota failures on the next token.
+- Add unit tests for `utils/` (filters, scoring, coverage, merge, CSV) with Vitest.
+- Add more providers behind the same interface.
+- Lazy-load the CV page and its PDF and Word libraries.
+- Make it installable and offline-capable as a PWA.
+- Save job status (saved, applied, rejected) and notes per posting.
+- Add a small serverless proxy so tokens never reach the browser.
+- Let the CV tailor a cover letter per job.
+
+## License
+
+Add a license of your choice (MIT is a common default for portfolio projects).
