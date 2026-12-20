@@ -26,7 +26,7 @@ export default function TitlesCard() {
     };
 
     return (
-        <Card icon="briefcase" tour="titles" title="Job titles" subtitle={`${active} selected · suggested from your CV, plus your own`}>
+        <Card icon="briefcase" tour="titles" title="Job titles" collapsible subtitle={`${active} selected · suggested from your CV, plus your own`}>
             <div className="field">
                 <span>From your CV</span>
                 {fromCv.length ? (

@@ -16,3 +16,32 @@
     min-width: 150px;
   }
 }
+
+// Collapse / expand button in the header. The arrow points down when collapsed, up when open.
+.card-toggle {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  background: var(--soft);
+  color: var(--accent);
+  cursor: pointer;
+
+  svg {
+    width: 16px;
+    height: 16px;
+    transition: transform 0.15s;
+
+    &.up {
+      transform: rotate(180deg);
+    }
+  }
+
+  &:hover {
+    border-color: var(--accent);
+  }
+}

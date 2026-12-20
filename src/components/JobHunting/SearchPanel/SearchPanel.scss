@@ -138,26 +138,22 @@
   }
 }
 
-// The main call to action: full width, tall, gradient, with clear hover / disabled / running states.
-.btn.sp-go {
-  width: 100%;
-  min-height: 50px;
-  padding: 13px 20px;
-  border-radius: 16px;
-  font-size: 1rem;
-  font-weight: 800;
-  letter-spacing: 0.01em;
-  box-shadow: 0 12px 24px -12px rgba(53, 97, 143, 0.65);
+// Search and Stop sit side by side. Both are compact buttons.
+.sp-run {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
 
-  svg {
-    width: 19px;
-    height: 19px;
-  }
+.btn.sp-go {
+  min-height: 38px;
+  padding-inline: 20px;
+  font-weight: 800;
+  box-shadow: 0 8px 18px -10px rgba(53, 97, 143, 0.65);
 
   &:hover:not(:disabled) {
     border-color: transparent;
     filter: brightness(1.07);
-    box-shadow: 0 16px 28px -12px rgba(53, 97, 143, 0.75);
   }
 
   &:active:not(:disabled) {
@@ -177,6 +173,25 @@
   &.busy:disabled {
     opacity: 0.85;
     cursor: progress;
+  }
+}
+
+.btn.sp-stop {
+  min-height: 38px;
+  padding-inline: 16px;
+  background: var(--warn-bg);
+  color: var(--warn);
+
+  &:hover:not(:disabled) {
+    border-color: var(--warn);
+  }
+
+  // Nothing is running: nothing to stop.
+  &:disabled {
+    opacity: 1;
+    background: var(--raised);
+    color: var(--muted);
+    cursor: not-allowed;
   }
 }
 

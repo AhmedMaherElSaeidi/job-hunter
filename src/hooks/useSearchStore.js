@@ -11,6 +11,8 @@ import { useProviderStore } from "./useProviderStore";
 const sameText = (a, b) => a.toLowerCase() === b.toLowerCase();
 const without = (list, value) => list.filter((x) => !sameText(x, value));
 
+let controller = null; // aborts the search that is running (not state: it is never drawn)
+
 export const useSearchStore = create(
   persist(
     (set, get) => ({
@@ -18,8 +20,10 @@ export const useSearchStore = create(
 
       // transient
       running: false,
+      stopping: false, // Stop was pressed and the runs are being ended
+      stopped: false, // the last search was stopped before it finished
       error: "",
-      lastRun: null, // { titles, windowKey, used, failed, costUsd, urls, skippedUrls, narrowedUrls, upToDate, at }
+      lastRun: null, // { titles, windowKey, used, failed, costUsd, urls, skippedUrls, narrowedUrls, upToDate, stopped, at }
 
       setWindow: (windowKey) => set({ windowKey }),
       setMode: (mode) => set({ mode }),
@@ -70,13 +74,23 @@ export const useSearchStore = create(
       },
       removeCountry: (country) => set({ extraCountries: without(get().extraCountries, country) }),
 
+      /** Stops the search that is running. Jobs that already arrived are kept. */
+      stop: () => {
+        if (!controller || get().stopping) return;
+        set({ stopping: true });
+        controller.abort();
+      },
+
       /** Builds the plan from the person's choices and runs it with the selected provider. */
       run: async () => {
+        if (get().running) return;
         const s = get();
         const titles = effectiveTitles(s, useCvStore.getState().cv);
         const targets = resolveTargets(s);
         const providers = useProviderStore.getState();
-        set({ running: true, error: "" });
+        controller = new AbortController();
+        const { signal } = controller;
+        set({ running: true, stopping: false, stopped: false, error: "" });
         try {
           const plan = { titles, targets, mode: s.mode, visa: s.visa };
           const groups = buildPlanGroups(providers.selectedId, plan);
@@ -85,6 +99,7 @@ export const useSearchStore = create(
           const result = await providers.search({
             groups,
             windowKey: s.windowKey,
+            signal,
             coverage: s.onlyNew ? useJobsStore.getState().coverage : {},
             onResults: (name, items) => useJobsStore.getState().addJobs(name, items),
             onCovered: (entries, at) => useJobsStore.getState().markCovered(entries, at),
@@ -92,6 +107,8 @@ export const useSearchStore = create(
           if (!result) throw new Error(useProviderStore.getState().log.at(-1) || "Search failed.");
           set({
             running: false,
+            stopping: false,
+            stopped: !!result.stopped,
             lastRun: {
               titles,
               windowKey: s.windowKey,
@@ -102,11 +119,14 @@ export const useSearchStore = create(
               skippedUrls: result.skippedUrls,
               narrowedUrls: result.narrowedUrls,
               upToDate: result.upToDate,
+              stopped: !!result.stopped,
               at: Date.now(),
             },
           });
         } catch (e) {
-          set({ running: false, error: e?.message || "Search failed." });
+          set({ running: false, stopping: false, error: e?.message || "Search failed." });
+        } finally {
+          controller = null;
         }
       },
     }),

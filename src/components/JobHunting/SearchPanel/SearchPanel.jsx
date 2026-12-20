@@ -74,7 +74,7 @@ export default function SearchPanel() {
         : "";
 
   return (
-    <Card icon="search" tour="search" title="Search jobs" subtitle={`${provider.label} · ${filled.length} token${filled.length === 1 ? "" : "s"}`}>
+    <Card icon="search" tour="search" title="Search jobs" collapsible subtitle={`${provider.label} · ${filled.length} token${filled.length === 1 ? "" : "s"}`}>
       {PROVIDER_LIST.length > 0 && (
         <div className="field">
           <label htmlFor="sp-provider">Provider</label>
@@ -149,11 +149,18 @@ export default function SearchPanel() {
         </div>
       </div>
 
-      <button type="button" data-tour="search-btn" className={`btn primary sp-go${search.running ? " busy" : ""}`} disabled={search.running || !!blocker} onClick={search.run}>
-        <Icon name={search.running ? "bolt" : "search"} />
-        {search.running ? "Searching..." : "Search jobs"}
-      </button>
+      <div className="sp-run">
+        <button type="button" data-tour="search-btn" className={`btn primary sm sp-go${search.running ? " busy" : ""}`} disabled={search.running || !!blocker} onClick={search.run}>
+          <Icon name={search.running ? "bolt" : "search"} />
+          {search.running ? "Searching..." : "Search jobs"}
+        </button>
+        <button type="button" className="btn soft sm sp-stop" disabled={!search.running || search.stopping} onClick={search.stop}>
+          <Icon name="x" />
+          {search.stopping ? "Stopping..." : "Stop"}
+        </button>
+      </div>
 
+      {search.stopped && !search.running && <p className="note">Search stopped. Jobs that had already arrived are kept.</p>}
       {blocker && !search.running && <p className="note">{blocker}.</p>}
       {!blocker && stats && !search.running && (
         <p className="note">

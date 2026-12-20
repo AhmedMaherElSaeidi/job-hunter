@@ -69,10 +69,12 @@ export function credentialOrder({ selectedId, accounts, quota = {}, names = {} }
  * params.coverage    what earlier searches already covered; those parts are skipped or narrowed to newer postings
  * params.onResults   (group, jobs) as jobs arrive, while runs are still going
  * params.onCovered   (entries, at) when a run finished cleanly, so the caller can remember what it covered
+ * params.signal      an AbortSignal: when it aborts, running runs are ended and no new ones start
  */
 export async function searchJobs({ order, params, onLog = () => {}, onStep }) {
   if (!order.length) throw new Error("Add a token for the selected provider first.");
   const windowKey = params.windowKey || "week";
+  const signal = params.signal;
   const startedAt = Date.now();
   const plan = planRequests(buildGroups(params), { coverage: params.coverage, windowKey, now: startedAt });
   const counts = { skippedUrls: plan.skippedUrls, narrowedUrls: plan.narrowedUrls, totalUrls: plan.totalUrls };
@@ -86,7 +88,7 @@ export async function searchJobs({ order, params, onLog = () => {}, onStep }) {
   let costUsd = 0;
   let hasCost = false;
 
-  for (let i = 0; i < order.length; i++) {
+  for (let i = 0; i < order.length && !signal?.aborted; i++) {
     const { providerId, token, label } = order[i];
     const provider = getProvider(providerId);
     const quotaHit = {};
@@ -97,6 +99,14 @@ export async function searchJobs({ order, params, onLog = () => {}, onStep }) {
       windowKey,
       token,
       (r) => {
+        if (r.stopped) {
+          if (typeof r.costUsd === "number") {
+            costUsd += r.costUsd;
+            hasCost = true;
+          }
+          onLog(`${r.name}: stopped`);
+          return;
+        }
         if (r.quota) {
           quotaHit[r.name] = pending[r.name];
           onLog(`${label}: no quota left for ${r.name}`);
@@ -116,13 +126,16 @@ export async function searchJobs({ order, params, onLog = () => {}, onStep }) {
       },
       onStep,
       (name, jobs) => params.onResults?.(name, jobs),
+      signal,
     );
 
     used.push(label);
+    if (signal?.aborted) break;
     pending = quotaHit;
     if (!Object.keys(pending).length) break;
     if (i < order.length - 1) onLog(`${label} is out of quota. Switching to the next token...`);
   }
 
-  return { raw, used, failed: Object.keys(pending), costUsd: hasCost ? costUsd : null, upToDate: false, ...counts };
+  const stopped = !!signal?.aborted;
+  return { raw, used, failed: stopped ? [] : Object.keys(pending), costUsd: hasCost ? costUsd : null, upToDate: false, stopped, ...counts };
 }

@@ -4,7 +4,13 @@ import { buildLinkedInGroups } from "./linkedinPlan";
 
 const API = "https://api.apify.com/v2";
 const TERMINAL = ["SUCCEEDED", "FAILED", "ABORTED", "TIMED-OUT"];
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// Waits ms, or less when `signal` aborts (it resolves instead of rejecting, so callers just check signal.aborted).
+const sleep = (ms, signal) =>
+  new Promise((resolve) => {
+    if (signal?.aborted) return resolve();
+    const timer = setTimeout(resolve, ms);
+    signal?.addEventListener("abort", () => (clearTimeout(timer), resolve()), { once: true });
+  });
 const money = (n) => n.toFixed(n > 0 && n < 0.01 ? 4 : 3);
 
 async function api(token, path, options = {}) {
@@ -59,7 +65,7 @@ async function getQuota(token) {
   }
 }
 
-async function runGroup(name, { urls, limit }, windowKey, token, onProgress, onItems) {
+async function runGroup(name, { urls, limit }, windowKey, token, onProgress, onItems, signal) {
   const input = {
     urls: urls.map((u) => u.replace("{TPR}", WINDOWS[windowKey] || WINDOWS.week)),
     limitPerSource: limit,
@@ -101,11 +107,33 @@ async function runGroup(name, { urls, limit }, windowKey, token, onProgress, onI
     };
 
     const deadline = Date.now() + 900_000;
-    while (!TERMINAL.includes(run.status) && Date.now() < deadline) {
-      await sleep(5000);
+    while (!TERMINAL.includes(run.status) && !signal?.aborted && Date.now() < deadline) {
+      await sleep(5000, signal);
+      if (signal?.aborted) break;
       ({ data: run } = await api(token, `/actor-runs/${run.id}`));
       await pull();
       progress({ status: run.status, costUsd: costOf(run), itemsCount: seen });
+    }
+
+    // Stopped by the person: end the run on Apify so it stops spending, and keep the jobs it already produced.
+    if (signal?.aborted && !TERMINAL.includes(run.status)) {
+      try {
+        ({ data: run } = await api(token, `/actor-runs/${run.id}/abort`, { method: "POST" }));
+      } catch {
+        // the run may have just finished; the jobs read below are kept either way
+      }
+      await pull();
+      progress({ status: "STOPPED", costUsd: costOf(run), itemsCount: seen, done: true });
+      return {
+        name,
+        items: [],
+        note: "STOPPED",
+        status: "STOPPED",
+        costUsd: costOf(run),
+        quota: false,
+        stopped: true,
+        elapsedMs: Date.now() - startedAt,
+      };
     }
 
     const items = await api(
@@ -147,8 +175,11 @@ async function runGroup(name, { urls, limit }, windowKey, token, onProgress, onI
   }
 }
 
-/** Runs groups with a small worker pool. onGroup(result) fires as each run finishes, onItems(name, jobs) as jobs arrive. */
-async function runGroups(groups, windowKey, token, onGroup, onProgress, onItems) {
+/**
+ * Runs groups with a small worker pool. onGroup(result) fires as each run finishes, onItems(name, jobs) as jobs arrive.
+ * When `signal` aborts, running runs are ended on Apify and the groups still waiting are never started.
+ */
+async function runGroups(groups, windowKey, token, onGroup, onProgress, onItems, signal) {
   const queue = Object.entries(groups);
   for (const [name, g] of queue) {
     onProgress?.({
@@ -162,9 +193,9 @@ async function runGroups(groups, windowKey, token, onGroup, onProgress, onItems)
     });
   }
   const worker = async () => {
-    while (queue.length) {
+    while (queue.length && !signal?.aborted) {
       const [name, g] = queue.shift();
-      onGroup(await runGroup(name, g, windowKey, token, onProgress, onItems));
+      onGroup(await runGroup(name, g, windowKey, token, onProgress, onItems, signal));
     }
   };
   await Promise.all(Array.from({ length: Math.min(MAX_PARALLEL_RUNS, queue.length) }, worker));
