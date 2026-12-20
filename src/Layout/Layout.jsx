@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
+import HelpTour from "../components/HelpTour/HelpTour";
 import Hero from "../components/Hero/Hero";
 import LoadingOverlay from "../components/LoadingOverlay/LoadingOverlay";
 import Navbar from "../components/Navbar/Navbar";
@@ -20,6 +21,7 @@ export default function Layout() {
     const [providersReady, setProvidersReady] = useState(useProviderStore.persist.hasHydrated());
     const [jobsReady, setJobsReady] = useState(useJobsStore.persist.hasHydrated());
     const [menuOpen, setMenuOpen] = useState(false);
+    const openMenu = useCallback(() => setMenuOpen(true), []);
     const closeMenu = useCallback(() => setMenuOpen(false), []);
 
     const profileName = useCvStore(
@@ -60,12 +62,13 @@ export default function Layout() {
     return (
         <div className="app">
             <main className="page">
-                <Navbar initial={initial} name={profileName} menuOpen={menuOpen} onOpenMenu={() => setMenuOpen(true)} />
-                <Hero title={title} subtitle={subtitle} context={{ openMenu: () => setMenuOpen(true) }} />
-                <Outlet />
+                <Navbar initial={initial} name={profileName} menuOpen={menuOpen} onOpenMenu={openMenu} />
+                <Hero title={title} subtitle={subtitle} />
+                <Outlet context={{ openMenu }} />
             </main>
 
             <Sidenav open={menuOpen} onClose={closeMenu} initial={initial} name={profileName} />
+            <HelpTour openMenu={openMenu} closeMenu={closeMenu} />
         </div>
     );
 }

@@ -70,7 +70,7 @@ export default function SearchPanel() {
         : "";
 
   return (
-    <Card icon="search" title="Search jobs" subtitle={`${provider.label} · ${filled.length} token${filled.length === 1 ? "" : "s"}`}>
+    <Card icon="search" tour="search" title="Search jobs" subtitle={`${provider.label} · ${filled.length} token${filled.length === 1 ? "" : "s"}`}>
       {PROVIDER_LIST.length > 0 && (
         <div className="field">
           <label htmlFor="sp-provider">Provider</label>
@@ -145,7 +145,7 @@ export default function SearchPanel() {
         </div>
       </div>
 
-      <button type="button" className={`btn primary sp-go${search.running ? " busy" : ""}`} disabled={search.running || !!blocker} onClick={search.run}>
+      <button type="button" data-tour="search-btn" className={`btn primary sp-go${search.running ? " busy" : ""}`} disabled={search.running || !!blocker} onClick={search.run}>
         <Icon name={search.running ? "bolt" : "search"} />
         {search.running ? "Searching..." : "Search jobs"}
       </button>

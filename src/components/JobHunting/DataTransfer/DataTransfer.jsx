@@ -65,7 +65,7 @@ export default function DataTransfer() {
     };
 
     return (
-        <Card icon="database" title="Data" subtitle={jobs ? `${plural(jobs, "job")} in results` : "No results yet"}>
+        <Card icon="database" tour="data" title="Data" subtitle={jobs ? `${plural(jobs, "job")} in results` : "No results yet"}>
             <div className="field">
                 <span>Job results (CSV)</span>
                 <div className="data-actions">

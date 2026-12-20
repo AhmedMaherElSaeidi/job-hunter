@@ -26,6 +26,7 @@ export default function ProviderSettings() {
     return (
         <Card
             icon="lock"
+            tour="provider"
             title="Job data provider"
             subtitle={
                 filled.length

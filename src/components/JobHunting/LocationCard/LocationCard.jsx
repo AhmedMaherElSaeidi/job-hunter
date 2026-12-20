@@ -17,7 +17,7 @@ export default function LocationCard() {
     const selected = REGIONS.filter((r) => search.regions.includes(r.id));
 
     return (
-        <Card icon="globe" title="Where to search" subtitle={total ? `${total} countr${total === 1 ? "y" : "ies"} selected` : "Pick a continent or a country"}>
+        <Card icon="globe" tour="location" title="Where to search" subtitle={total ? `${total} countr${total === 1 ? "y" : "ies"} selected` : "Pick a continent or a country"}>
             <div className="field">
                 <span>Work type</span>
                 <div className="seg soft sm lc-seg" role="radiogroup" aria-label="Work type">

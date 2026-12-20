@@ -89,7 +89,7 @@ export default function CvPreview({ skills = NO_SKILLS }) {
   const hasEdits = Boolean(cv.edits && Object.keys(cv.edits).length > 0);
 
   return (
-    <section className="cv-view">
+    <section className="cv-view" data-tour="cv-view">
       <div className="view-head">
         <div>
           <h3>CV Preview</h3>

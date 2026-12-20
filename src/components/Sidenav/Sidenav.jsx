@@ -4,11 +4,18 @@ import Icon from "../Icon/Icon";
 import DataTransfer from "../JobHunting/DataTransfer/DataTransfer";
 import ProviderSettings from "../JobHunting/ProviderSettings/ProviderSettings";
 import ThemeToggle from "../ThemeToggle/ThemeToggle";
+import { useTourStore } from "../../hooks/useTourStore";
 import "./Sidenav.scss";
 
 /** Right-hand settings column. On mobile (<900px) it slides in from the right; `open` and `onClose` control it. */
 export default function Sidenav({ open, onClose, initial = "J", name = "" }) {
     const { pathname } = useLocation();
+
+    // The ? button: close the menu, then start the guided tour (it reopens the menu when a step needs it).
+    const startTour = () => {
+        onClose();
+        useTourStore.getState().start();
+    };
 
     // close on navigation
     useEffect(() => { onClose(); }, [pathname]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -30,6 +37,9 @@ export default function Sidenav({ open, onClose, initial = "J", name = "" }) {
                         <strong>{name || "Your profile"}</strong>
                         {!name && <p className="note">Add your CV to personalize</p>}
                     </div>
+                    <button type="button" className="sidenav-close" onClick={startTour} aria-label="Take a guided tour" title="Help: take a guided tour">
+                        <Icon name="help" />
+                    </button>
                     <button type="button" className="sidenav-close" onClick={onClose} aria-label="Close settings">
                         <Icon name="x" />
                     </button>

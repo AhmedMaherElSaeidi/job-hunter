@@ -56,6 +56,7 @@ export default function CvPanel({ skills = NO_SKILLS, onUploaded }) {
     <Card className="cv" icon="file" title="Your CV" subtitle="Upload an existing CV or build one from scratch">
       <div
         className={`drop ${drag ? "over" : ""}`}
+        data-tour="cv-upload"
         onDragOver={(e) => { e.preventDefault(); setDrag(true); }}
         onDragLeave={() => setDrag(false)}
         onDrop={(e) => { e.preventDefault(); setDrag(false); handleUpload(e.dataTransfer.files[0]); }}

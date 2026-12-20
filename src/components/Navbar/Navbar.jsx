@@ -17,7 +17,7 @@ export default function Navbar({ initial = "P", name = "", menuOpen = false, onO
         <span>Huntly</span>
       </div>
 
-      <nav aria-label="Main navigation">
+      <nav aria-label="Main navigation" data-tour="nav">
         {LINKS.map(({ to, icon, label }) => (
           <NavLink key={to} to={to} className={({ isActive }) => (isActive ? "navlink on" : "navlink")}>
             <Icon name={icon} />
@@ -29,6 +29,7 @@ export default function Navbar({ initial = "P", name = "", menuOpen = false, onO
       <button
         type="button"
         className="profile-btn"
+        data-tour="profile"
         onClick={onOpenMenu}
         aria-label="Open profile and settings"
         aria-haspopup="dialog"

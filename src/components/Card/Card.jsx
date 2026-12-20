@@ -2,9 +2,9 @@ import Icon from "../Icon/Icon";
 import "./Card.scss";
 
 /** A panel with an icon tile, a title, an optional subtitle, and an optional right control. */
-export default function Card({ icon, title, subtitle, action, children, className = "" }) {
+export default function Card({ icon, title, subtitle, action, children, className = "", tour }) {
   return (
-    <section className={`panel card ${className}`}>
+    <section className={`panel card ${className}`} data-tour={tour}>
       <header className="card-top">
         {icon && <span className="tile"><Icon name={icon} /></span>}
         <div className="grow">

@@ -74,7 +74,7 @@ export default function ResultsPanel() {
   );
 
   return (
-    <Card className="rp" icon="list" title="Results" subtitle={subtitle} action={actions || undefined}>
+    <Card className="rp" tour="results" icon="list" title="Results" subtitle={subtitle} action={actions || undefined}>
       {running && (
         <div className="rp-progress" role="progressbar" aria-label="Searching for jobs" aria-busy="true">
           <span />

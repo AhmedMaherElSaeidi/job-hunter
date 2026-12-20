@@ -7,7 +7,7 @@ export default function ThemeToggle() {
   const setTheme = useThemeStore((s) => s.setTheme);
 
   return (
-    <div className="panel theme-card">
+    <div className="panel theme-card" data-tour="theme">
       <div className="theme-row">
         <div>
           <h4>Appearance</h4>
