@@ -1,3 +1,4 @@
+import { sortByRecency } from "./cvRecency.js";
 import { parseCv } from "./cvParse.js";
 import {
   ADDITIONAL_PREFIX,
@@ -512,7 +513,7 @@ const CERT_DATE_RE =
   /\b(?:\d{1,2}[/.]\d{1,2}[/.](?:19|20)\d{2}|(?:(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+|\d{1,2}\/)?(?:19|20)\d{2})\b/i;
 
 export function parseCertificates(section) {
-  if (section.kind === "certificates") return section.items || [];
+  if (section.kind === "certificates") return sortByRecency(section.items || [], (c) => c.issueDate);
   const items = [];
   const parseLine = (raw, fallbackDate = "", extraLines = []) => {
     let text = String(raw || "").trim();
@@ -554,7 +555,7 @@ export function parseCertificates(section) {
       for (const l of e.lines || []) parseLine(l.text, e.date);
     }
   }
-  return items;
+  return sortByRecency(items, (c) => c.issueDate);
 }
 
 export function parseLanguages(section) {
@@ -798,8 +799,14 @@ export function buildCvSections(cv) {
         }
       : parseSections(cv, edits);
 
+  // Entries that have dates are shown, exported and edited newest first; entries without a date follow them.
+  const byRecency = (list) => sortByRecency(list, (e) => e.date);
   return {
     ...sections,
+    experience: byRecency(sections.experience),
+    internships: byRecency(sections.internships),
+    education: byRecency(sections.education),
+    additional: (sections.additional || []).map((s) => (Array.isArray(s.entries) ? { ...s, entries: byRecency(s.entries) } : s)),
     personal: normalizePersonal(sections.personal),
     order: resolveSectionOrder(cv.order, sections.additional),
   };

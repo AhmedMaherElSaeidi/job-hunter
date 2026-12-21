@@ -4,6 +4,7 @@ import SectionCard from "../SectionCard/SectionCard";
 import DateModeFields from "../DateModeFields/DateModeFields";
 import DateField from "../DateField/DateField";
 import PillGroup from "../PillGroup/PillGroup";
+import SortableGroups from "../SortableGroups/SortableGroups";
 import { DATE_FORMAT_OPTIONS, DEFAULT_DATE_FORMAT, EDU_DATE_MODE, LANGUAGE_LEVELS, LANGUAGE_OPTIONS, OTHER_VALUE } from "../../../constants/cvConstants";
 import { formatDateValue, inferDateFormat, toIsoDate } from "../../../utils/dateFormat";
 import {
@@ -162,17 +163,26 @@ export default function AdditionalCard({ section, profileSkills, hl, onSave, onR
             </>
           )}
 
-          {draft.kind === "chips" && draft.groupsDraft.map((g, gi) => (
-            <div key={gi} className="cv-edit-group">
-              {g.label && <span className="cv-field-label">{g.label}</span>}
-              <input
-                type="text"
-                value={g.raw}
-                onChange={(e) => setDraft({ ...draft, groupsDraft: draft.groupsDraft.map((x, k) => (k === gi ? { ...x, raw: e.target.value } : x)) })}
-                placeholder="Comma-separated items"
-              />
-            </div>
-          ))}
+          {draft.kind === "chips" && (
+            <SortableGroups items={draft.groupsDraft} label="group" onReorder={(next) => setDraft({ ...draft, groupsDraft: next })}>
+              {(g, gi, handle) => (
+                <div className="cv-edit-group">
+                  {(handle || g.label) && (
+                    <div className="cv-edit-group-head">
+                      {handle}
+                      {g.label && <span className="cv-field-label">{g.label}</span>}
+                    </div>
+                  )}
+                  <input
+                    type="text"
+                    value={g.raw}
+                    onChange={(e) => setDraft({ ...draft, groupsDraft: draft.groupsDraft.map((x, k) => (k === gi ? { ...x, raw: e.target.value } : x)) })}
+                    placeholder="Comma-separated items"
+                  />
+                </div>
+              )}
+            </SortableGroups>
+          )}
 
           {draft.kind === "text" && (
             <textarea className="cv-textarea" rows={4} value={draft.textDraft} onChange={(e) => setDraft({ ...draft, textDraft: e.target.value })} />
@@ -291,16 +301,19 @@ export default function AdditionalCard({ section, profileSkills, hl, onSave, onR
 
           {!langMode && section.kind === "chips" && (section.groups.some((g) => g.items.length > 0) ? (
             <div className="cv-skill-groups">
-              {section.groups.map((g, gi) => (
-                <div key={gi} className="cv-skill-group inline">
-                  {g.label && <span className="cv-skill-cat">{g.label}:</span>}
-                  <div className="cv-chips">
-                    {g.items.map((item, k) => (
-                      <span key={k} className={item.toLowerCase() in profileSkills ? "cv-chip hit" : "cv-chip"}>{item}</span>
-                    ))}
+              <SortableGroups items={section.groups} label="group" onReorder={(next) => onSave({ ...section, groups: next })}>
+                {(g, _gi, handle) => (
+                  <div className="cv-skill-group inline">
+                    {handle}
+                    {g.label && <span className="cv-skill-cat">{g.label}:</span>}
+                    <div className="cv-chips">
+                      {g.items.map((item, k) => (
+                        <span key={k} className={item.toLowerCase() in profileSkills ? "cv-chip hit" : "cv-chip"}>{item}</span>
+                      ))}
+                    </div>
                   </div>
-                </div>
-              ))}
+                )}
+              </SortableGroups>
             </div>
           ) : (
             <p className="cv-empty">No items added yet. Click Edit to add items.</p>

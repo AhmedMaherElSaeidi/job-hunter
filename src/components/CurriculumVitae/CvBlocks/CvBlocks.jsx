@@ -1,10 +1,12 @@
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors } from "@dnd-kit/core";
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { useCvStore } from "../../../hooks/useCvStore";
 import { CORE_SECTION, EXTRA_PRESETS } from "../../../constants/cvConstants";
 import { additionalKey, buildCvSections, extractCvSkills, hasPersonalData, hasSkillsData } from "../../../utils/cvSections";
 import { useHighlight } from "../../../hooks/useHighlight";
+import { keepInPlace } from "../../../utils/scrollAnchor";
 import PersonalInfoCard from "../PersonalInfoCard/PersonalInfoCard";
 import SummaryCard from "../SummaryCard/SummaryCard";
 import SkillsCard from "../SkillsCard/SkillsCard";
@@ -35,6 +37,21 @@ export default function CvBlocks({ cv, skills }) {
   const edits = cv.edits || {};
   const removed = new Set(edits.removed || []);
   const [customTitle, setCustomTitle] = useState("");
+
+  // Folding: the sections the user folded, and a drag in progress (which folds every section to its title).
+  const [folded, setFolded] = useState(() => new Set());
+  const [dragging, setDragging] = useState(false);
+  const [lockedHeight, setLockedHeight] = useState(null); // keeps the page as tall as it was while sections are folded
+  const listRef = useRef(null);
+  const dragStarted = useRef(false);
+
+  const toggleFold = useCallback((key) => {
+    setFolded((prev) => {
+      const next = new Set(prev);
+      if (!next.delete(key)) next.add(key);
+      return next;
+    });
+  }, []);
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
@@ -93,11 +110,53 @@ export default function CvBlocks({ cv, skills }) {
   const additionalByKey = new Map(additional.map((s, i) => [additionalKey(s, i), { section: s, index: i }]));
   const visibleKeys = order.filter((k) => (k in show ? show[k] : additionalByKey.has(k)));
 
+  const cardOf = (key) => listRef.current?.querySelector(`[data-cv-key="${CSS.escape(key)}"]`);
+
+  // Fold every section at the moment a handle is pressed, before dnd-kit measures the list, so it measures
+  // the folded list. The pressed card is kept under the pointer. A press that never becomes a drag unfolds again.
+  const foldAll = (event, card) => {
+    if (dragging || !event.isPrimary || event.button !== 0 || !listRef.current) return;
+    dragStarted.current = false;
+    const height = listRef.current.offsetHeight;
+    keepInPlace(card, () =>
+      flushSync(() => {
+        setLockedHeight(height);
+        setDragging(true);
+      }),
+    );
+    const release = () => {
+      document.removeEventListener("pointerup", release);
+      document.removeEventListener("pointercancel", release);
+      if (!dragStarted.current) unfoldAll(card);
+    };
+    document.addEventListener("pointerup", release);
+    document.addEventListener("pointercancel", release);
+  };
+
+  const unfoldAll = (card, reorder) =>
+    keepInPlace(card, () =>
+      flushSync(() => {
+        reorder?.();
+        setDragging(false);
+        setLockedHeight(null);
+      }),
+    );
+
+  const handleDragStart = () => {
+    dragStarted.current = true;
+  };
+
+  const handleDragCancel = ({ active }) => unfoldAll(cardOf(active.id));
+
   const handleDragEnd = ({ active, over }) => {
-    if (!over || active.id === over.id) return;
-    const moved = arrayMove(visibleKeys, visibleKeys.indexOf(active.id), visibleKeys.indexOf(over.id));
-    let next = 0;
-    setOrder(order.map((k) => (visibleKeys.includes(k) ? moved[next++] : k)));
+    let reorder;
+    if (over && active.id !== over.id) {
+      const moved = arrayMove(visibleKeys, visibleKeys.indexOf(active.id), visibleKeys.indexOf(over.id));
+      let next = 0;
+      reorder = () => setOrder(order.map((k) => (visibleKeys.includes(k) ? moved[next++] : k)));
+    }
+    if (dragging) unfoldAll(cardOf(active.id), reorder);
+    else reorder?.();
   };
 
   const labelFor = (key) => CORE_TITLES[key] ?? additionalByKey.get(key)?.section.title ?? "section";
@@ -147,15 +206,34 @@ export default function CvBlocks({ cv, skills }) {
         <PersonalInfoCard personal={personal} onSave={(val) => updateSection("personal", val)} onRemove={() => removeSection("personal")} />
       )}
       {visibleKeys.length > 1 && (
-        <p className="note">Drag a section by its handle to reorder it. The downloaded PDF follows this order, and personal information always stays on top.</p>
+        <div className="cv-order-note">
+          <p className="note">
+            Drag a section by its handle to reorder it. The others fold up while you drag, so they are easy to place.
+            The downloaded PDF follows this order, and personal information always stays on top.
+          </p>
+          <span className="cv-fold-all">
+            <button type="button" className="link" onClick={() => setFolded(new Set(visibleKeys))}>Collapse all</button>
+            <button type="button" className="link" onClick={() => setFolded(new Set())}>Expand all</button>
+          </span>
+        </div>
       )}
-      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragStart={handleDragStart} onDragEnd={handleDragEnd} onDragCancel={handleDragCancel}>
         <SortableContext items={visibleKeys} strategy={verticalListSortingStrategy}>
-          {visibleKeys.map((key) => (
-            <SortableItem key={key} id={key} label={labelFor(key)}>
-              {(handle) => renderCard(key, handle)}
-            </SortableItem>
-          ))}
+          <div ref={listRef} className="cv-sections" style={lockedHeight ? { minHeight: lockedHeight } : undefined}>
+            {visibleKeys.map((key) => (
+              <SortableItem
+                key={key}
+                id={key}
+                label={labelFor(key)}
+                collapsed={folded.has(key)}
+                dragging={dragging}
+                onToggle={() => toggleFold(key)}
+                onGripDown={foldAll}
+              >
+                {(handle) => renderCard(key, handle)}
+              </SortableItem>
+            ))}
+          </div>
         </SortableContext>
       </DndContext>
       <div className="panel cv-add-sec-bar">

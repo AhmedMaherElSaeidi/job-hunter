@@ -253,3 +253,76 @@
     cursor: grabbing;
   }
 }
+
+/* Folding a section up to its title (by the arrow, or all at once while a section is dragged) */
+.cv-fold-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin-left: -4px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+
+  svg {
+    width: 16px;
+    height: 16px;
+    transition: transform 0.15s;
+  }
+
+  &:hover,
+  &:focus-visible {
+    color: var(--accent);
+    background: var(--soft);
+  }
+}
+
+.cv-card.is-collapsed {
+  .cv-fold-btn svg {
+    transform: rotate(-90deg);
+  }
+
+  .cv-card-head {
+    border-bottom-color: transparent;
+  }
+}
+
+/* A card being dragged is only a title, so it is easy to carry */
+.cv-sortable.is-dragging .cv-card {
+  cursor: grabbing;
+}
+
+/* Rows that can be dragged into another order (skill groups) */
+.cv-sort-row {
+  position: relative;
+  border-radius: 10px;
+
+  &.is-dragging {
+    z-index: 5;
+    background: var(--surface);
+    box-shadow: var(--shadow);
+  }
+}
+
+.cv-drag-handle.sm {
+  width: 22px;
+  height: 24px;
+  margin-left: 0;
+
+  svg {
+    width: 14px;
+    height: 14px;
+  }
+}
+
+.cv-edit-group-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}

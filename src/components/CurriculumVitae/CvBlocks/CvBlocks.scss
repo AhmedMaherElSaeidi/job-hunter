@@ -4,6 +4,27 @@
   gap: 14px;
 }
 
+// The draggable sections. Same spacing as the blocks around them.
+.cv-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.cv-order-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+}
+
+.cv-fold-all {
+  display: inline-flex;
+  gap: 14px;
+  flex: none;
+}
+
 .cv-add-sec-bar {
   border-radius: 16px;
   padding: 14px 18px;

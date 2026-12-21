@@ -1,5 +1,6 @@
 import { useState } from "react";
 import SectionCard from "../SectionCard/SectionCard";
+import SortableGroups from "../SortableGroups/SortableGroups";
 import "./SkillsCard.scss";
 
 export default function SkillsCard({ skillsSection, profileSkills, onSave, onRemove, handle }) {
@@ -29,36 +30,43 @@ export default function SkillsCard({ skillsSection, profileSkills, onSave, onRem
     <SectionCard handle={handle} icon="code" title="Skills" editing={editing} onEdit={startEdit} onRemove={onRemove} onSave={save} onCancel={() => setEditing(false)}>
       {editing ? (
         <div className="cv-edit-stack">
-          {groups.map((g, idx) => (
-            <div key={idx} className="cv-edit-group">
-              <div className="cv-edit-group-row">
-                <input type="text" value={g.label} onChange={(e) => updateGroup(idx, { label: e.target.value })} placeholder="Category (optional)" />
-                <button type="button" className="cv-act-btn" onClick={() => setGroups(groups.filter((_, i) => i !== idx))}>Remove</button>
+          <SortableGroups items={groups} label="skill group" onReorder={setGroups}>
+            {(g, idx, handle) => (
+              <div className="cv-edit-group">
+                <div className="cv-edit-group-row">
+                  {handle}
+                  <input type="text" value={g.label} onChange={(e) => updateGroup(idx, { label: e.target.value })} placeholder="Category (optional)" />
+                  <button type="button" className="cv-act-btn" onClick={() => setGroups(groups.filter((_, i) => i !== idx))}>Remove</button>
+                </div>
+                <input
+                  type="text"
+                  value={g.raw}
+                  onChange={(e) => updateGroup(idx, { raw: e.target.value })}
+                  placeholder="Comma-separated skills (e.g. React, TypeScript, Node.js)"
+                />
               </div>
-              <input
-                type="text"
-                value={g.raw}
-                onChange={(e) => updateGroup(idx, { raw: e.target.value })}
-                placeholder="Comma-separated skills (e.g. React, TypeScript, Node.js)"
-              />
-            </div>
-          ))}
+            )}
+          </SortableGroups>
           <div>
             <button type="button" className="cv-act-btn" onClick={() => setGroups([...groups, { label: "", raw: "" }])}>+ Add skill group</button>
           </div>
         </div>
       ) : skillsSection.groups.some((g) => g.items.length > 0) ? (
         <div className="cv-skill-groups">
-          {skillsSection.groups.map((g, i) => (
-            <div key={i} className="cv-skill-group inline">
-              {g.label && <span className="cv-skill-cat">{g.label}:</span>}
-              <div className="cv-chips">
-                {g.items.map((s, k) => (
-                  <span key={k} className={s.toLowerCase() in profileSkills ? "cv-chip hit" : "cv-chip"}>{s}</span>
-                ))}
+          {/* Dragging a group saves the new order straight away. */}
+          <SortableGroups items={skillsSection.groups} label="skill group" onReorder={(next) => onSave({ groups: next })}>
+            {(g, _i, handle) => (
+              <div className="cv-skill-group inline">
+                {handle}
+                {g.label && <span className="cv-skill-cat">{g.label}:</span>}
+                <div className="cv-chips">
+                  {g.items.map((s, k) => (
+                    <span key={k} className={s.toLowerCase() in profileSkills ? "cv-chip hit" : "cv-chip"}>{s}</span>
+                  ))}
+                </div>
               </div>
-            </div>
-          ))}
+            )}
+          </SortableGroups>
         </div>
       ) : (
         <p className="cv-empty">No skills added yet. Click Edit to add skill categories and skills.</p>
