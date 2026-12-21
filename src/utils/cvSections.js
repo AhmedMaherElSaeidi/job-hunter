@@ -2,6 +2,7 @@ import { sortByRecency } from "./cvRecency.js";
 import { parseCv } from "./cvParse.js";
 import {
   ADDITIONAL_PREFIX,
+  CORE_SECTION,
   DEFAULT_CORE_ORDER,
   EDU_DATE_MODE,
   LINK_KEYS,
@@ -13,16 +14,6 @@ const EDU_RE = /education|academic|qualification/i;
 const INTERN_RE = /\b(?:interns?|internships?|trainee(?:ship)?s?|apprentice(?:ship)?s?)\b/i;
 const SKILL_RE = /skill|technolog|tool|stack|competenc|expertise|proficiency/i;
 const LANG_INT_RE = /language|interest|hobb/i;
-
-const ADD_ORDER = [
-  /project/,
-  /certif|award|achiev/,
-  /language/,
-  /course|training/,
-  /publication/,
-  /volunteer|activit/,
-  /interest|hobb/,
-];
 
 const CURRENT_RE = /present|current|now|ongoing/i;
 const MONTHS = {
@@ -504,11 +495,6 @@ function extractPersonal(header) {
   });
 }
 
-const addRank = (title) => {
-  const i = ADD_ORDER.findIndex((re) => re.test(title.toLowerCase()));
-  return i < 0 ? ADD_ORDER.length : i;
-};
-
 const CERT_DATE_RE =
   /\b(?:\d{1,2}[/.]\d{1,2}[/.](?:19|20)\d{2}|(?:(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+|\d{1,2}\/)?(?:19|20)\d{2})\b/i;
 
@@ -710,10 +696,11 @@ export function sectionsToText(s) {
 export const additionalKey = (section, index) =>
   `${ADDITIONAL_PREFIX}${section.id ?? `${section.title}-${index}`}`;
 
-/** Saved drag order merged with the sections that exist now: unknown keys dropped, new sections appended. */
-export function resolveSectionOrder(saved, additional = []) {
+/** Saved drag order (or uploaded CV order) merged with the sections that exist now: unknown keys dropped, new sections appended. */
+export function resolveSectionOrder(saved, additional = [], fallbackOrder = null) {
   const valid = [...DEFAULT_CORE_ORDER, ...additional.map(additionalKey)];
-  const kept = (Array.isArray(saved) ? saved : []).filter(
+  const source = Array.isArray(saved) && saved.length > 0 ? saved : fallbackOrder;
+  const kept = (Array.isArray(source) ? source : []).filter(
     (k, i, all) => valid.includes(k) && all.indexOf(k) === i,
   );
   return [...kept, ...valid.filter((k) => !kept.includes(k))];
@@ -768,26 +755,37 @@ function parseSections(cv, edits) {
   const education =
     edits.education ?? eduSections.flatMap((s) => (s.entries || []).map(parseEducationEntry));
 
-  const used = new Set([
-    ...summarySections,
-    ...skillSections,
-    ...internSections,
-    ...expSections,
-    ...eduSections,
-  ]);
-  const additional =
-    edits.additional ??
-    parsed.sections
-      .filter((s) => !used.has(s))
-      .sort((a, b) => addRank(a.title) - addRank(b.title))
-      .map((s, idx) => ({ id: `${s.title}-${idx}`, ...s }));
+  const summarySet = new Set(summarySections);
+  const skillSet = new Set(skillSections);
+  const internSet = new Set(internSections);
+  const expSet = new Set(expSections);
+  const eduSet = new Set(eduSections);
 
-  return { personal, summary, skills, experience, internships, education, additional };
+  const parsedAdditional = [];
+  const uploadedOrder = [];
+  for (const s of parsed.sections) {
+    let key;
+    if (summarySet.has(s)) key = CORE_SECTION.SUMMARY;
+    else if (skillSet.has(s)) key = CORE_SECTION.SKILLS;
+    else if (internSet.has(s)) key = CORE_SECTION.INTERNSHIPS;
+    else if (expSet.has(s)) key = CORE_SECTION.EXPERIENCE;
+    else if (eduSet.has(s)) key = CORE_SECTION.EDUCATION;
+    else {
+      const sec = { id: `${s.title}-${parsedAdditional.length}`, ...s };
+      parsedAdditional.push(sec);
+      key = additionalKey(sec, parsedAdditional.length - 1);
+    }
+    if (!uploadedOrder.includes(key)) uploadedOrder.push(key);
+  }
+
+  const additional = edits.additional ?? parsedAdditional;
+
+  return { personal, summary, skills, experience, internships, education, additional, uploadedOrder };
 }
 
 export function buildCvSections(cv) {
   const edits = cv.edits || {};
-  const sections =
+  const { uploadedOrder, ...sections } =
     (cv.scratch || (!cv.lines && !cv.text)) && cv.sections
       ? {
           personal: edits.personal ?? cv.sections.personal,
@@ -809,7 +807,7 @@ export function buildCvSections(cv) {
     education: byRecency(sections.education),
     additional: (sections.additional || []).map((s) => (Array.isArray(s.entries) ? { ...s, entries: byRecency(s.entries) } : s)),
     personal: normalizePersonal(sections.personal),
-    order: resolveSectionOrder(cv.order, sections.additional),
+    order: resolveSectionOrder(cv.order, sections.additional, uploadedOrder),
   };
 }
 
