@@ -84,9 +84,9 @@ export default function PersonalInfoCard({ personal, onSave, onRemove }) {
   const fields = [
     personal.fullName && { label: "Full Name", value: personal.fullName },
     personal.title && { label: "Title", value: personal.title },
-    ...personal.emails.map((value, i) => ({ label: emailLabel(value, i), value, href: `mailto:${value}` })),
-    ...personal.phones.map((value, i) => ({ label: phoneLabel(value, i), value, href: `tel:${value.replace(/[^\d+]/g, "")}` })),
     personal.location && { label: "Location", value: personal.location },
+    ...personal.phones.map((value, i) => ({ label: phoneLabel(value, i), value, href: `tel:${value.replace(/[^\d+]/g, "")}` })),
+    ...personal.emails.map((value, i) => ({ label: emailLabel(value, i), value, href: `mailto:${value}` })),
     ...LINK_KEYS.filter((k) => personal[k]).map((k) => {
       const { asText, label } = personal.linkDisplay[k];
       return {

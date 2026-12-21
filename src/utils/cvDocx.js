@@ -10,7 +10,7 @@ import {
   prettyDate,
   resolveSectionOrder,
 } from "./cvSections.js";
-import { CORE_SECTION, LINK_LABELS } from "../constants/cvConstants.js";
+import { CORE_SECTION, LINK_KEYS, LINK_LABELS } from "../constants/cvConstants.js";
 
 // Page: A4, 0.62" margins. Sizes below are in twips (1/20 pt) and half-points.
 const PAGE_W = 11906;
@@ -29,14 +29,14 @@ const esc = (s) =>
     .replace(/"/g, "&quot;");
 
 // ---------- content helpers (same rules as the PDF) ----------
-/** Contact line under the name: every email and phone, the location, then the links (URL or clickable text). */
+/** Contact line under the name: location, phone numbers, emails, then the links (URL or clickable text). */
 function collectHeaderItems(personal) {
   const items = [];
-  for (const email of personal.emails || []) items.push({ text: email, uri: `mailto:${email}` });
-  for (const phone of personal.phones || []) items.push({ text: phone, uri: null });
   if (personal.location) items.push({ text: personal.location, uri: null });
+  for (const phone of personal.phones || []) items.push({ text: phone, uri: null });
+  for (const email of personal.emails || []) items.push({ text: email, uri: `mailto:${email}` });
   const seen = new Set();
-  for (const key of ["portfolio", "linkedin", "github"]) {
+  for (const key of LINK_KEYS) {
     const url = personal[key];
     if (!url) continue;
     const shown = formatUrlDisplay(url);

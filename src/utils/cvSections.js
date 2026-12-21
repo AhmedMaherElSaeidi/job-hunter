@@ -613,12 +613,12 @@ export function sectionsToText(s) {
   if (p.fullName) parts.push(p.fullName);
   if (p.title) parts.push(p.title);
   const contacts = [
-    ...(p.emails || []),
-    ...(p.phones || []),
     p.location,
-    p.portfolio,
+    ...(p.phones || []),
+    ...(p.emails || []),
     p.linkedin,
     p.github,
+    p.portfolio,
   ].filter(Boolean);
   if (contacts.length) parts.push(contacts.join(" | "));
   if (s.summary?.paragraphs?.length) parts.push("Summary\n" + s.summary.paragraphs.join("\n\n"));
