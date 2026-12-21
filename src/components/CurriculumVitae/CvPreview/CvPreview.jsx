@@ -84,7 +84,8 @@ export default function CvPreview({ skills = NO_SKILLS }) {
   if (!cv) return null;
 
   const hasOriginal = Boolean(cv.dataUrl || cv.html);
-  const tabs = [["edit", "Edit"], ...(hasOriginal ? [["original", "Original"]] : []), ["preview", "Preview"]];
+  // const tabs = [["edit", "Edit"], ...(hasOriginal ? [["original", "Original"]] : []), ["preview", "Preview"]];
+  const tabs = [["edit", "Edit"], ["preview", "Preview"]];
   const view = tabs.some(([v]) => v === tab) ? tab : "edit";
   const hasEdits = Boolean(cv.edits && Object.keys(cv.edits).length > 0);
 
