@@ -80,7 +80,7 @@ export default function CvPanel({ skills = NO_SKILLS, onUploaded }) {
             <p>PDF, Word or text, or build one from scratch. It stays in your browser.</p>
           </>
         )}
-        <div className="row center">
+        <div className="row center panel-buttons">
           {cv && (
             <>
               <button type="button" className="btn primary" onClick={() => handleDownload("pdf")} disabled={!!downloading}>
@@ -94,7 +94,7 @@ export default function CvPanel({ skills = NO_SKILLS, onUploaded }) {
             </>
           )}
           <FilePick
-            label={cv ? "Replace" : "Choose file"}
+            label={cv ? "Replace CV" : "Choose file"}
             accept=".pdf,.docx,.txt,.md"
             multiple={false}
             className={cv ? "btn" : "btn primary"}

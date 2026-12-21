@@ -9,6 +9,15 @@
   max-width: 920px;
 }
 
+// No CV yet: nothing sits beside the panel, so it goes in the middle of the page instead of leaving a gap.
+// The height is what is left under the navbar and hero (about 340px with the page padding).
+.cv-page.empty {
+  grid-template-columns: minmax(0, 560px);
+  justify-content: center;
+  align-content: center;
+  min-height: calc(100dvh - 340px);
+}
+
 @media (max-width: 960px) {
   .cv-page {
     grid-template-columns: 1fr;

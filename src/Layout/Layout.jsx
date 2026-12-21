@@ -6,6 +6,7 @@ import LoadingOverlay from "../components/LoadingOverlay/LoadingOverlay";
 import Navbar from "../components/Navbar/Navbar";
 import Sidenav from "../components/Sidenav/Sidenav";
 import { useCvStore } from "../hooks/useCvStore";
+import { useJobRanking } from "../hooks/useJobRanking";
 import { useJobsStore } from "../hooks/useJobsStore";
 import { useProviderStore } from "../hooks/useProviderStore";
 import "./Layout.scss";
@@ -40,9 +41,11 @@ export default function Layout() {
         };
     }, []);
 
+    useJobRanking(cvReady && jobsReady); // rank in the background, so the Jobs tab opens instantly
+
     const [title, subtitle] = HEROES[pathname] || HEROES["/jobs"];
 
-    // The pages wait for the saved data, so show the page frame blurred behind a spinner meanwhile.
+    // The pages wait for the saved data, so show the page frame blurred behind the loader meanwhile.
     if (!cvReady || !providersReady || !jobsReady) {
         return (
             <div className="app">

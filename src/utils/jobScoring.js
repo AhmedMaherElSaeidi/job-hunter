@@ -116,23 +116,23 @@ export function makeScorer(skills, titles = []) {
   };
 }
 
-/** Raw runs { group: Job[] } -> one de-duplicated list, best CV match first. */
-export function rankJobs(raw, { skills = [], titles = [] } = {}) {
-  const score = makeScorer(skills, titles);
-  const seenId = new Set();
-  const seenText = new Set();
-  const out = [];
-  for (const [group, items] of Object.entries(raw || {})) {
-    for (const j of items || []) {
-      const id = jobId(j.link);
-      const text = `${j.title}|${j.companyName}|${j.location}`.toLowerCase();
-      if ((id && seenId.has(id)) || seenText.has(text)) continue;
-      if (id) seenId.add(id);
-      seenText.add(text);
-      const { score: sc, matched } = score(j);
-      out.push({
-        id: id || text,
-        group,
+// ---------- ranking ----------
+const SEP = "\u0001";
+const byBestMatch = (a, b) => (b.score ?? -1) - (a.score ?? -1) || b.matched.length - a.matched.length;
+
+// What a posting says does not depend on the CV, so it is worked out once per job object and reused.
+// (The jobs in the store keep their identity when more jobs arrive, so only new ones cost anything.)
+const analysisCache = new WeakMap();
+function analyse(j) {
+  let a = analysisCache.get(j);
+  if (!a) {
+    const id = jobId(j.link);
+    const text = `${j.title}|${j.companyName}|${j.location}`.toLowerCase();
+    a = {
+      id,
+      text,
+      outId: id || text,
+      fields: {
         title: j.title || "",
         company: j.companyName || "",
         location: j.location || "",
@@ -146,10 +146,73 @@ export function rankJobs(raw, { skills = [], titles = [] } = {}) {
         applicants: j.applicantsCount ?? "",
         workType: workTypeOf(j),
         visa: visaSignal(j),
-        score: sc,
-        matched,
-      });
+      },
+    };
+    analysisCache.set(j, a);
+  }
+  return a;
+}
+
+// The score of a job for one set of skills and titles. Kept for the latest set only.
+let scoreCache = { key: "", byJob: new WeakMap() };
+function scoresFor(key) {
+  if (scoreCache.key !== key) scoreCache = { key, byJob: new WeakMap() };
+  return scoreCache.byJob;
+}
+
+/** Adds jobs one at a time, so the same logic serves the instant and the time-sliced version. */
+function createRanker({ skills = [], titles = [] } = {}) {
+  const score = makeScorer(skills, titles);
+  const scores = scoresFor(skills.join(SEP) + SEP + SEP + titles.join(SEP));
+  const seenId = new Set();
+  const seenText = new Set();
+  const out = [];
+  return {
+    add(group, j) {
+      if (!j || typeof j !== "object") return;
+      const a = analyse(j);
+      if ((a.id && seenId.has(a.id)) || seenText.has(a.text)) return;
+      if (a.id) seenId.add(a.id);
+      seenText.add(a.text);
+      let s = scores.get(j);
+      if (!s) scores.set(j, (s = score(j)));
+      out.push({ id: a.outId, group, ...a.fields, score: s.score, matched: s.matched });
+    },
+    finish: () => out.sort(byBestMatch),
+  };
+}
+
+/** Raw runs { group: Job[] } -> one de-duplicated list, best CV match first. Runs in one go: for big lists prefer rankJobsAsync. */
+export function rankJobs(raw, opts) {
+  const ranker = createRanker(opts);
+  for (const [group, items] of Object.entries(raw || {})) for (const j of items || []) ranker.add(group, j);
+  return ranker.finish();
+}
+
+const yieldToMain = () => (globalThis.scheduler?.yield ? globalThis.scheduler.yield() : new Promise((r) => setTimeout(r, 0)));
+
+/**
+ * Same result as rankJobs, but works in slices of about `budgetMs` and lets the page run in between,
+ * so clicks and scrolling stay responsive however many jobs there are.
+ * Resolves to null if `signal` is aborted. onProgress(done, total) is called after each slice.
+ */
+export async function rankJobsAsync(raw, opts, { signal, budgetMs = 12, onProgress } = {}) {
+  const ranker = createRanker(opts);
+  const groups = Object.entries(raw || {});
+  const total = groups.reduce((n, [, items]) => n + (items?.length || 0), 0);
+  let done = 0;
+  let sliceStart = performance.now();
+  for (const [group, items] of groups) {
+    for (const j of items || []) {
+      ranker.add(group, j);
+      done++;
+      if (performance.now() - sliceStart >= budgetMs) {
+        onProgress?.(done, total);
+        await yieldToMain();
+        if (signal?.aborted) return null;
+        sliceStart = performance.now();
+      }
     }
   }
-  return out.sort((a, b) => (b.score ?? -1) - (a.score ?? -1) || b.matched.length - a.matched.length);
+  return signal?.aborted ? null : ranker.finish();
 }

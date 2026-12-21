@@ -4,16 +4,28 @@ import Modal from "../../Modal/Modal";
 import Icon from "../../Icon/Icon";
 import { useCvStore } from "../../../hooks/useCvStore";
 import { useJobsStore } from "../../../hooks/useJobsStore";
+import { useRankingStore } from "../../../hooks/useRankingStore";
 import { useResultsView } from "../../../hooks/useResultsView";
 import { useSearchStore } from "../../../hooks/useSearchStore";
 import { PAGE_SIZES, SORTS } from "../../../constants/resultsConstants";
 import { buildCvSections, extractCvSkills } from "../../../utils/cvSections";
-import { rankJobs } from "../../../utils/jobScoring";
 import JobCard from "./JobCard";
 import JobModal from "../JobModal/JobModal";
 import Pagination from "./Pagination";
 import ResultsFilters from "./ResultsFilters";
 import "./ResultsPanel.scss";
+
+/** "Ranking 4,000 jobs against your CV... 35%". Its own component, so the progress ticks do not re-render the list. */
+function RankingNote() {
+  const progress = useRankingStore((s) => s.progress);
+  if (!progress) return null;
+  const pct = Math.min(100, Math.round((progress.done / progress.total) * 100));
+  return (
+    <p className="note info" role="status">
+      <Icon name="bolt" />Ranking {progress.total.toLocaleString()} jobs against your CV... {pct}%
+    </p>
+  );
+}
 
 const TYPES = [
   ["all", "All", "layers"],
@@ -23,8 +35,8 @@ const TYPES = [
 
 export default function ResultsPanel() {
   const cv = useCvStore((s) => s.cv);
-  const raw = useJobsStore((s) => s.raw);
-  const titles = useJobsStore((s) => s.titles);
+  const jobs = useRankingStore((s) => s.jobs);
+  const ranking = useRankingStore((s) => s.progress !== null);
   const lastRun = useSearchStore((s) => s.lastRun);
   const running = useSearchStore((s) => s.running);
 
@@ -34,7 +46,6 @@ export default function ResultsPanel() {
   const listRef = useRef(null);
 
   const skills = useMemo(() => (cv ? Object.keys(extractCvSkills(buildCvSections(cv))) : []), [cv]);
-  const jobs = useMemo(() => rankJobs(raw, { skills, titles }), [raw, skills, titles]);
 
   const view = useResultsView(jobs);
   const { filters, setFilter, filtered, pageJobs, info } = view;
@@ -83,6 +94,8 @@ export default function ResultsPanel() {
         </div>
       )}
 
+      <RankingNote />
+
       {jobs.length > 0 && (
         <div className="rp-tools">
           <span className="input-wrap lead">
@@ -111,13 +124,13 @@ export default function ResultsPanel() {
 
       {running && jobs.length === 0 && <p className="rp-empty">Searching... jobs appear here as they arrive.</p>}
 
-      {!running && jobs.length === 0 && !lastRun && (
+      {!running && !ranking && jobs.length === 0 && !lastRun && (
         <p className="rp-empty">
           Pick your titles and places, then press Search. Jobs are listed here, best match with your CV skills first.
         </p>
       )}
 
-      {!running && jobs.length === 0 && lastRun && !lastRun.upToDate && <p className="rp-empty">No jobs matched these filters. Try a longer time window or more places.</p>}
+      {!running && !ranking && jobs.length === 0 && lastRun && !lastRun.upToDate && <p className="rp-empty">No jobs matched these filters. Try a longer time window or more places.</p>}
 
       {!running && lastRun && (lastRun.upToDate || lastRun.skippedUrls > 0 || lastRun.narrowedUrls > 0) && (
         <p className="note info">

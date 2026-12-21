@@ -16,4 +16,8 @@
   b {
     color: var(--ink);
   }
+  .panel-buttons{
+    flex-wrap: nowrap;
+    flex-direction: column;
+  }
 }
