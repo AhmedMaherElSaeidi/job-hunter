@@ -1,4 +1,4 @@
-import { additionalKey, cleanUrlToken, extractEntryLinks, findUrlMatches, formatUrlDisplay, normalizeUrl, parseCertificates, parseLanguages, prettyDate, resolveSectionOrder } from "./cvSections.js";
+import { additionalKey, cleanUrlToken, extractEntryLinks, findUrlMatches, formatLanguagesLine, formatUrlDisplay, normalizeUrl, parseCertificates, prettyDate, resolveSectionOrder } from "./cvSections.js";
 import { CORE_SECTION, LINK_KEYS, LINK_LABELS } from "../constants/cvConstants.js";
 
 const PAGE_W = 595.28;
@@ -62,7 +62,7 @@ function canEncodeWinAnsi(sections) {
       s.title,
       ...(s.paragraphs || []),
       ...(s.groups || []).flatMap((g) => [g.label, ...g.items]),
-      ...(s.entries || []).flatMap((e) => [e.title, e.date, ...(e.links || []), ...e.lines.map((l) => l.text)]),
+      ...(s.entries || []).flatMap((e) => [e.title, e.provider, e.date, ...(e.links || []), ...e.lines.map((l) => l.text)]),
       ...(s.items || []).flatMap((c) => [c.name, c.provider, c.issueDate, c.language, c.level]),
     ]),
   ];
@@ -185,7 +185,7 @@ function collectHeaderItems(personal) {
 /** Collects all URLs on an entry using extractEntryLinks and returns plain text lines. */
 function prepareEntryLinksAndLines(entry) {
   const { title, links, lines } = extractEntryLinks(entry);
-  return { title, links, lines: lines.map((l) => l.text).filter(Boolean) };
+  return { title, provider: entry.provider || "", links, lines: lines.map((l) => l.text).filter(Boolean) };
 }
 
 function splitUrlTokens(text) {
@@ -410,6 +410,7 @@ function buildVectorPdf(sections) {
    * Sections taller than a full page still keep their heading with the first item and keep each item whole.
    */
   const renderPaginatedSection = (title, items, renderItem, { afterItem = 0, afterSection = 0 } = {}) => {
+    if (!items?.length) return;
     const headingH = measureHeight(() => drawSectionHeading(title));
     const itemHeights = items.map((item) => measureHeight(() => renderItem(item)));
     const totalH = headingH + itemHeights.reduce((a, b) => a + b, 0) + Math.max(0, items.length - 1) * afterItem;
@@ -529,14 +530,12 @@ function buildVectorPdf(sections) {
   };
 
   const renderAdditional = (s) => {
-    if (s.kind === "languages" || /language/i.test(s.title || "")) {
+    if (!Array.isArray(s.fields) && (s.kind === "languages" || (!s.custom && /language/i.test(s.title || "")))) {
+      const langLine = formatLanguagesLine(s);
       renderPaginatedSection(
         s.title,
-        parseLanguages(s),
-        (l) => {
-          const text = l.level ? `${l.language} (${l.level})` : l.language;
-          drawRichBullet(text, MARGIN_X + 2, CONTENT_W - 2, 9.1, 13);
-        },
+        langLine ? [langLine] : [],
+        (line) => drawWrapped(line, MARGIN_X, CONTENT_W, { size: 9.1, lineH: 13 }),
         { afterSection: 2 }
       );
     } else if (s.kind === "chips") {
@@ -556,7 +555,7 @@ function buildVectorPdf(sections) {
         (para) => drawWrapped(para, MARGIN_X, CONTENT_W, { size: 9.1, lineH: 13 }),
         { afterSection: 2 }
       );
-    } else if (s.kind === "certificates" || /certif/i.test(s.title || "")) {
+    } else if (!Array.isArray(s.fields) && (s.kind === "certificates" || (!s.custom && /certif/i.test(s.title || "")))) {
       renderPaginatedSection(
         s.title,
         parseCertificates(s),
@@ -577,7 +576,7 @@ function buildVectorPdf(sections) {
         s.title,
         s.entries || [],
         (e) => {
-          const { title, links, lines } = prepareEntryLinksAndLines(e);
+          const { title, provider, links, lines } = prepareEntryLinksAndLines(e);
           const date = prettyDate(e.date);
           if (title || date) {
             ensureSpace(13);
@@ -587,6 +586,11 @@ function buildVectorPdf(sections) {
               drawText(date, PAGE_W - MARGIN_X - dw, y, { size: 8.5 });
             }
             y -= 13;
+          }
+          if (provider) {
+            ensureSpace(13);
+            drawText(provider, MARGIN_X, y, { size: 9 });
+            y -= 12.5;
           }
           if (links.length) {
             drawPipeItems(
@@ -754,6 +758,7 @@ async function buildUnicodeCanvasPdf(sections) {
     y += 6 * scale;
   };
   const renderPaginatedSection = (title, items, renderItem, { afterItem = 0 } = {}) => {
+    if (!items?.length) return;
     const headingH = measureHeight(() => heading(title));
     const itemHeights = items.map((item) => measureHeight(() => renderItem(item)));
     const totalH = headingH + itemHeights.reduce((a, b) => a + b, 0) + Math.max(0, items.length - 1) * afterItem;
@@ -830,11 +835,9 @@ async function buildUnicodeCanvasPdf(sections) {
     });
   };
   const renderAdditional = (s) => {
-    if (s.kind === "languages" || /language/i.test(s.title || "")) {
-      renderPaginatedSection(s.title, parseLanguages(s), (l) => {
-        const text = l.level ? `${l.language} (${l.level})` : l.language;
-        drawLines(`• ${text}`, padX + 8 * scale, maxW - 8 * scale, 9.1, 13);
-      });
+    if (!Array.isArray(s.fields) && (s.kind === "languages" || (!s.custom && /language/i.test(s.title || "")))) {
+      const langLine = formatLanguagesLine(s);
+      renderPaginatedSection(s.title, langLine ? [langLine] : [], (line) => drawLines(line, padX, maxW, 9.1, 13));
     } else if (s.kind === "chips") {
       renderPaginatedSection(
         s.title,
@@ -846,15 +849,16 @@ async function buildUnicodeCanvasPdf(sections) {
       );
     } else if (s.kind === "text") {
       renderPaginatedSection(s.title, s.paragraphs || [], (para) => drawLines(para, padX, maxW, 9.1, 13));
-    } else if (s.kind === "certificates" || /certif/i.test(s.title || "")) {
+    } else if (!Array.isArray(s.fields) && (s.kind === "certificates" || (!s.custom && /certif/i.test(s.title || "")))) {
       renderPaginatedSection(s.title, parseCertificates(s), (c) => {
         const line = [c.name, c.provider, c.issueDate].filter(Boolean).join(" | ");
         drawLines(`• ${line}`, padX + 8 * scale, maxW - 8 * scale, 9, 12.5);
       });
     } else {
       renderPaginatedSection(s.title, s.entries || [], (e) => {
-        const { title, links: elinks, lines } = prepareEntryLinksAndLines(e);
+        const { title, provider, links: elinks, lines } = prepareEntryLinksAndLines(e);
         if (title || e.date) drawLines([title, prettyDate(e.date)].filter(Boolean).join(" | "), padX, maxW, 9.5, 13, true);
+        if (provider) drawLines(provider, padX, maxW, 9, 13);
         if (elinks.length) drawLines(`URL: ${elinks.map(formatUrlDisplay).join(" | ")}`, padX, maxW, 8.6, 12.5);
         lines.forEach((ln) => drawLines(`• ${ln}`, padX + 8 * scale, maxW - 8 * scale, 9, 12.5));
       });

@@ -1,28 +1,36 @@
 import { useState } from "react";
 import Icon from "../../Icon/Icon";
-import { DEFAULT_NEW_FIELDS, ENTRY_FIELD_OPTIONS, NEW_SECTION_KINDS } from "../../../constants/cvSectionTypes";
+import CustomFieldSchemaEditor from "../shared/CustomFieldSchemaEditor/CustomFieldSchemaEditor";
+import { createDefaultCustomFields } from "../../../constants/cvSectionTypes";
 import "./AddSectionBar.scss";
 
 /**
- * Adds a section to the CV: quick-add buttons for the usual ones, and a field to name your own.
- * For your own section you choose what it holds (entries, certificates, languages, tags or text) and,
- * for entries, which optional parts it has (date, URLs, details).
+ * Adds a section to the CV: quick-add buttons for the usual ones, and a builder to name your own
+ * section and define the dynamic fields it holds.
  *   presets      [title, kind] pairs that are not on the CV yet
  *   missingCore  [title, add] pairs for the built-in sections that were removed
- *   onAdd        ({ title, kind, fields }) -> adds the section
+ *   onAdd        ({ title, kind, fields, custom }) -> adds the section
  */
 export default function AddSectionBar({ presets, missingCore, onAdd }) {
   const [title, setTitle] = useState("");
-  const [kind, setKind] = useState("entries");
-  const [fields, setFields] = useState({ ...DEFAULT_NEW_FIELDS });
+  const [fields, setFields] = useState(() => createDefaultCustomFields());
 
-  const canAdd = title.trim().length > 0;
-  const hint = NEW_SECTION_KINDS.find((k) => k.value === kind)?.hint;
+  const cleanFields = fields
+    .map((f) => ({ id: f.id, label: f.label.trim(), type: f.type }))
+    .filter((f) => f.label);
+
+  const canAdd = title.trim().length > 0 && cleanFields.length > 0;
 
   const submit = () => {
     if (!canAdd) return;
-    onAdd({ title, kind, fields: kind === "entries" ? fields : undefined });
+    onAdd({
+      title,
+      kind: "entries",
+      custom: true,
+      fields: cleanFields,
+    });
     setTitle("");
+    setFields(createDefaultCustomFields());
   };
 
   return (
@@ -55,36 +63,7 @@ export default function AddSectionBar({ presets, missingCore, onAdd }) {
         </button>
       </div>
 
-      <div className="add-sec-parts">
-        <div className="add-sec-kinds" role="radiogroup" aria-label="What the section holds">
-          {NEW_SECTION_KINDS.map((k) => (
-            <button
-              key={k.value}
-              type="button"
-              role="radio"
-              aria-checked={kind === k.value}
-              className={kind === k.value ? "add-sec-kind on" : "add-sec-kind"}
-              onClick={() => setKind(k.value)}
-            >
-              {k.label}
-            </button>
-          ))}
-        </div>
-        <p className="note add-sec-hint">{hint}</p>
-
-        {kind === "entries" && (
-          <div className="add-sec-checks" role="group" aria-label="Parts of each entry">
-            <span className="add-sec-checks-label">Each entry has</span>
-            <label className="add-sec-check is-fixed"><input type="checkbox" checked disabled readOnly /><span>Title</span></label>
-            {ENTRY_FIELD_OPTIONS.map((f) => (
-              <label key={f.key} className="add-sec-check">
-                <input type="checkbox" checked={fields[f.key]} onChange={(e) => setFields({ ...fields, [f.key]: e.target.checked })} />
-                <span>{f.label}</span>
-              </label>
-            ))}
-          </div>
-        )}
-      </div>
+      <CustomFieldSchemaEditor fields={fields} onChange={setFields} />
     </div>
   );
 }

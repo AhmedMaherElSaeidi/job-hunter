@@ -1,15 +1,15 @@
 // Editable form values for each kind of Additional section, and the way back to the stored shape.
-import { DEFAULT_DATE_FORMAT, EDU_DATE_MODE, LANGUAGE_LEVELS, LANGUAGE_OPTIONS, OTHER_VALUE } from "../constants/cvConstants";
-import { extractEntryLinks, formatEducationDate, parseCertificates, parseEducationDate, parseLanguages } from "./cvSections";
-import { formatDateValue, inferDateFormat, toIsoDate } from "./dateFormat";
+import { DEFAULT_DATE_FORMAT, EDU_DATE_MODE, LANGUAGE_LEVELS, LANGUAGE_OPTIONS, OTHER_VALUE } from "../constants/cvConstants.js";
+import { extractEntryLinks, formatEducationDate, parseCertificates, parseEducationDate, parseLanguages } from "./cvSections.js";
+import { formatDateValue, inferDateFormat, toIsoDate } from "./dateFormat.js";
 
 // ---- entries ----
-export const EMPTY_ENTRY = { title: "", dateMode: EDU_DATE_MODE.RANGE, from: "", to: "", present: false, gradYear: "", gradMonth: "", links: [""], linesText: "" };
+export const EMPTY_ENTRY = { title: "", provider: "", dateMode: EDU_DATE_MODE.RANGE, from: "", to: "", present: false, gradYear: "", gradMonth: "", links: [""], linesText: "" };
 
 function entriesToDraft(s) {
   const entries = (s.entries || []).map((e) => {
     const { title, links, lines } = extractEntryLinks(e);
-    return { title, ...parseEducationDate(e.date), links: links.length ? links : [""], linesText: lines.map((l) => l.text).join("\n") };
+    return { title, provider: e.provider || "", ...parseEducationDate(e.date), links: links.length ? links : [""], linesText: lines.map((l) => l.text).join("\n") };
   });
   return { ...s, entriesDraft: entries.length ? entries : [{ ...EMPTY_ENTRY, links: [""] }] };
 }
@@ -18,12 +18,142 @@ function entriesFromDraft(d) {
   const entries = d.entriesDraft
     .map((e) => ({
       title: e.title.trim(),
+      provider: (e.provider || "").trim(),
       date: formatEducationDate(e),
       links: (e.links || []).map((x) => x.trim()).filter(Boolean),
       lines: e.linesText.split("\n").map((t) => t.trim()).filter(Boolean).map((text) => ({ type: "li", text })),
     }))
-    .filter((e) => e.title || e.links.length || e.lines.length);
-  return entries.length ? { id: d.id, title: d.title, kind: "entries", entries } : null;
+    .filter((e) => e.title || e.provider || e.links.length || e.lines.length);
+  return entries.length ? { id: d.id, title: d.title, kind: "entries", entries, ...(d.custom ? { custom: true } : {}) } : null;
+}
+
+// ---- custom (user-defined dynamic fields) ----
+const EMPTY_DATE_DRAFT = { dateMode: EDU_DATE_MODE.RANGE, from: "", to: "", present: false, gradYear: "", gradMonth: "" };
+
+export function makeEmptyCustomEntry(fields = []) {
+  const values = {};
+  for (const f of fields) {
+    if (f.type === "date") values[f.id] = { ...EMPTY_DATE_DRAFT };
+    else if (f.type === "links") values[f.id] = [""];
+    else values[f.id] = "";
+  }
+  return { values };
+}
+
+function legacyEntryToValues(e, fields) {
+  const { title, links, lines } = extractEntryLinks(e);
+  const values = makeEmptyCustomEntry(fields).values;
+  let usedTitle = false;
+  let usedDate = false;
+  let usedLinks = false;
+  let usedLines = false;
+  for (const f of fields) {
+    if (f.type === "text" && !usedTitle) {
+      values[f.id] = title || "";
+      usedTitle = true;
+    } else if (f.type === "date" && !usedDate) {
+      values[f.id] = parseEducationDate(e.date);
+      usedDate = true;
+    } else if (f.type === "links" && !usedLinks) {
+      values[f.id] = links.length ? [...links] : [""];
+      usedLinks = true;
+    } else if ((f.type === "bullets" || f.type === "textarea") && !usedLines) {
+      values[f.id] = lines.map((l) => l.text).join("\n");
+      usedLines = true;
+    }
+  }
+  return values;
+}
+
+function customToDraft(s) {
+  const fields = (s.fields || []).map((f) => ({ ...f }));
+  const entries = (s.entries || []).map((e) => {
+    if (!e.values) return { values: legacyEntryToValues(e, fields) };
+    const values = makeEmptyCustomEntry(fields).values;
+    for (const f of fields) {
+      const raw = e.values[f.id];
+      if (f.type === "date") values[f.id] = typeof raw === "string" ? parseEducationDate(raw) : { ...EMPTY_DATE_DRAFT, ...(raw || {}) };
+      else if (f.type === "links") values[f.id] = Array.isArray(raw) && raw.length ? [...raw] : [""];
+      else if (f.type === "bullets") values[f.id] = Array.isArray(raw) ? raw.join("\n") : String(raw || "");
+      else if (f.type === "tags") values[f.id] = Array.isArray(raw) ? raw.join(", ") : String(raw || "");
+      else values[f.id] = String(raw || "");
+    }
+    return { values };
+  });
+  return {
+    ...s,
+    fieldsDraft: fields,
+    entriesDraft: entries.length ? entries : [makeEmptyCustomEntry(fields)],
+  };
+}
+
+function customFromDraft(d) {
+  const fields = (d.fieldsDraft || [])
+    .map((f) => ({ id: f.id, label: String(f.label || "").trim(), type: f.type }))
+    .filter((f) => f.label);
+
+  const entries = (d.entriesDraft || [])
+    .map((entry) => {
+      const values = {};
+      let title = "";
+      let date = "";
+      const links = [];
+      const lines = [];
+      let hasAny = false;
+
+      for (const f of fields) {
+        const raw = entry.values?.[f.id];
+        if (f.type === "date") {
+          const formatted = typeof raw === "string" ? raw.trim() : formatEducationDate(raw || {});
+          values[f.id] = formatted;
+          if (formatted) {
+            hasAny = true;
+            if (!date) date = formatted;
+            else lines.push({ type: "ln", text: `${f.label}: ${formatted}` });
+          }
+        } else if (f.type === "links") {
+          const list = (Array.isArray(raw) ? raw : []).map((x) => String(x || "").trim()).filter(Boolean);
+          values[f.id] = list;
+          if (list.length) {
+            hasAny = true;
+            links.push(...list);
+          }
+        } else if (f.type === "bullets") {
+          const list = String(raw || "").split("\n").map((x) => x.trim()).filter(Boolean);
+          values[f.id] = list;
+          if (list.length) {
+            hasAny = true;
+            list.forEach((text) => lines.push({ type: "li", text }));
+          }
+        } else if (f.type === "tags") {
+          const list = String(raw || "").split(",").map((x) => x.trim()).filter(Boolean);
+          values[f.id] = list;
+          if (list.length) {
+            hasAny = true;
+            lines.push({ type: "ln", text: `${f.label}: ${list.join(", ")}` });
+          }
+        } else if (f.type === "textarea") {
+          const text = String(raw || "").trim();
+          values[f.id] = text;
+          if (text) {
+            hasAny = true;
+            text.split(/\n+/).map((x) => x.trim()).filter(Boolean).forEach((t) => lines.push({ type: "ln", text: t }));
+          }
+        } else {
+          const text = String(raw || "").trim();
+          values[f.id] = text;
+          if (text) {
+            hasAny = true;
+            if (!title) title = text;
+            else lines.push({ type: "ln", text: `${f.label}: ${text}` });
+          }
+        }
+      }
+      return hasAny ? { title, date, links, lines, values } : null;
+    })
+    .filter(Boolean);
+
+  return { id: d.id, title: d.title, kind: "entries", custom: true, fields, entries };
 }
 
 // ---- certificates ----
@@ -38,7 +168,7 @@ function certificatesFromDraft(d) {
   const items = d.certsDraft
     .map((c) => ({ name: c.name.trim(), provider: c.provider.trim(), issueDate: formatDateValue(c.issueDate, c.dateFormat) }))
     .filter((c) => c.name || c.provider || c.issueDate);
-  return items.length ? { id: d.id, title: d.title, kind: "certificates", items } : null;
+  return items.length ? { id: d.id, title: d.title, kind: "certificates", items, ...(d.custom ? { custom: true } : {}) } : null;
 }
 
 // ---- languages ----
@@ -66,7 +196,7 @@ function languagesFromDraft(d) {
   const items = d.langsDraft
     .map((l) => ({ language: fromChoice(l.language, l.langOther), level: fromChoice(l.level, l.levelOther) }))
     .filter((l) => l.language);
-  return items.length ? { id: d.id, title: d.title, kind: "languages", items } : null;
+  return items.length ? { id: d.id, title: d.title, kind: "languages", items, ...(d.custom ? { custom: true } : {}) } : null;
 }
 
 // ---- chips ----
@@ -79,7 +209,7 @@ function chipsFromDraft(d) {
   const groups = d.groupsDraft
     .map((g) => ({ label: g.label.trim(), items: g.raw.split(",").map((x) => x.trim()).filter(Boolean) }))
     .filter((g) => g.items.length > 0);
-  return groups.length ? { id: d.id, title: d.title, kind: "chips", groups } : null;
+  return groups.length ? { id: d.id, title: d.title, kind: "chips", groups, ...(d.custom ? { custom: true } : {}) } : null;
 }
 
 // ---- text ----
@@ -87,24 +217,26 @@ const textToDraft = (s) => ({ ...s, textDraft: (s.paragraphs || []).join("\n\n")
 
 function textFromDraft(d) {
   const paragraphs = d.textDraft.split(/\n\s*\n/).map((p) => p.replace(/\s*\n\s*/g, " ").trim()).filter(Boolean);
-  return paragraphs.length ? { id: d.id, title: d.title, kind: "text", paragraphs } : null;
+  return paragraphs.length ? { id: d.id, title: d.title, kind: "text", paragraphs, ...(d.custom ? { custom: true } : {}) } : null;
 }
 
 /** kind name -> { toDraft, fromDraft }: turns a stored section into editable form values and back. */
 export const ADDITIONAL_DRAFTS = {
   entries: { toDraft: entriesToDraft, fromDraft: entriesFromDraft },
+  custom: { toDraft: customToDraft, fromDraft: customFromDraft },
   certificates: { toDraft: certificatesToDraft, fromDraft: certificatesFromDraft },
   languages: { toDraft: languagesToDraft, fromDraft: languagesFromDraft },
   chips: { toDraft: chipsToDraft, fromDraft: chipsFromDraft },
   text: { toDraft: textToDraft, fromDraft: textFromDraft },
 };
 
-/** A new, empty custom section. `fields` (which optional parts an "entries" section has) is only kept for entries. */
-export function createSection({ title, kind = "entries", fields }) {
-  const id = `custom-${Date.now()}`;
+/** A new, empty custom section. `fields` is an array of user-defined fields for custom sections. */
+export function createSection({ title, kind = "entries", fields, custom = false }) {
+  const id = `custom-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
   const clean = title.trim();
-  if (kind === "chips") return { id, title: clean, kind, groups: [] };
-  if (kind === "text") return { id, title: clean, kind, paragraphs: [] };
-  if (kind === "certificates" || kind === "languages") return { id, title: clean, kind, items: [] };
-  return { id, title: clean, kind: "entries", entries: [], ...(fields ? { fields } : {}) };
+  const flag = custom ? { custom: true } : {};
+  if (kind === "chips") return { id, title: clean, kind, groups: [], ...flag };
+  if (kind === "text") return { id, title: clean, kind, paragraphs: [], ...flag };
+  if (kind === "certificates" || kind === "languages") return { id, title: clean, kind, items: [], ...flag };
+  return { id, title: clean, kind: "entries", entries: [], ...(fields ? { fields } : {}), ...flag };
 }

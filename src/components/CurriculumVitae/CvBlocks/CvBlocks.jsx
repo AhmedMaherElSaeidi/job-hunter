@@ -7,24 +7,14 @@ import { CORE_SECTION, EXTRA_PRESETS } from "../../../constants/cvConstants";
 import { additionalKey, buildCvSections, extractCvSkills, hasPersonalData, hasSkillsData } from "../../../utils/cvSections";
 import { useHighlight } from "../../../hooks/useHighlight";
 import { keepInPlace } from "../../../utils/scrollAnchor";
-import PersonalInfoCard from "../PersonalInfoCard/PersonalInfoCard";
-import SummaryCard from "../SummaryCard/SummaryCard";
-import SkillsCard from "../SkillsCard/SkillsCard";
-import ExperienceCard from "../ExperienceCard/ExperienceCard";
-import EducationCard from "../EducationCard/EducationCard";
-import AdditionalCard from "../AdditionalCard/AdditionalCard";
-import SortableItem from "../SortableItem/SortableItem";
+import PersonalInfoCard from "../sections/PersonalInfo/PersonalInfoCard";
+import { PERSONAL_INFO_CONFIG } from "../sections/PersonalInfo/personalInfoConfig";
+import AdditionalCard from "../sections/Additional/AdditionalCard";
+import { CORE_SECTION_REGISTRY } from "../sections/sectionRegistry";
+import SortableItem from "../shared/SortableItem/SortableItem";
 import AddSectionBar from "../AddSectionBar/AddSectionBar";
 import { createSection } from "../../../utils/additionalDrafts";
 import "./CvBlocks.scss";
-
-const CORE_TITLES = {
-  [CORE_SECTION.SUMMARY]: "Professional Summary",
-  [CORE_SECTION.EXPERIENCE]: "Experience",
-  [CORE_SECTION.INTERNSHIPS]: "Internships",
-  [CORE_SECTION.EDUCATION]: "Education",
-  [CORE_SECTION.SKILLS]: "Skills",
-};
 
 export default function CvBlocks({ cv, skills }) {
   const updateSection = useCvStore((s) => s.updateSection);
@@ -72,7 +62,18 @@ export default function CvBlocks({ cv, skills }) {
 
   const addSection = (spec) => {
     if (!spec.title.trim()) return;
-    updateSection("additional", [...additional, createSection(spec)]);
+    const created = createSection(spec);
+    const nextAdditional = [...additional, created];
+    const newKey = additionalKey(created, nextAdditional.length - 1);
+    updateSection("additional", nextAdditional);
+    setOrder([...order.filter((k) => k !== newKey), newKey]);
+  };
+
+  const restoreCoreSection = (key, value) => {
+    updateSection(key, value);
+    if (key !== "personal") {
+      setOrder([...order.filter((k) => k !== key), key]);
+    }
   };
 
   const showPersonal = !removed.has("personal") && (scratch || "personal" in edits || hasPersonalData(personal));
@@ -85,12 +86,10 @@ export default function CvBlocks({ cv, skills }) {
   };
 
   const missingCore = [
-    !showPersonal && ["Personal Information", () => updateSection("personal", personal)],
-    !show.summary && ["Professional Summary", () => updateSection("summary", { paragraphs: [] })],
-    !show.experience && ["Experience", () => updateSection("experience", [])],
-    !show.internships && ["Internships", () => updateSection("internships", [])],
-    !show.education && ["Education", () => updateSection("education", [])],
-    !show.skills && ["Skills", () => updateSection("skills", { groups: [] })],
+    !showPersonal && [PERSONAL_INFO_CONFIG.addTitle, () => restoreCoreSection("personal", personal)],
+    ...Object.entries(CORE_SECTION_REGISTRY).map(([key, entry]) =>
+      !show[key] && [entry.config.title, () => restoreCoreSection(key, entry.config.emptyValue)]
+    ),
   ].filter(Boolean);
 
   const existingTitles = new Set(additional.map((s) => s.title.toLowerCase()));
@@ -149,45 +148,33 @@ export default function CvBlocks({ cv, skills }) {
     else reorder?.();
   };
 
-  const labelFor = (key) => CORE_TITLES[key] ?? additionalByKey.get(key)?.section.title ?? "section";
+  const labelFor = (key) => CORE_SECTION_REGISTRY[key]?.config.title ?? additionalByKey.get(key)?.section.title ?? "section";
 
   const renderCard = (key, handle) => {
-    switch (key) {
-      case CORE_SECTION.SUMMARY:
-        return <SummaryCard handle={handle} summary={summary} hl={hl} onSave={(val) => updateSection("summary", val)} onRemove={() => removeSection("summary")} />;
-      case CORE_SECTION.EXPERIENCE:
-        return <ExperienceCard handle={handle} entries={experience} hl={hl} onSave={(val) => updateSection("experience", val)} onRemove={() => removeSection("experience")} />;
-      case CORE_SECTION.INTERNSHIPS:
-        return (
-          <ExperienceCard
-            handle={handle}
-            title="Internships"
-            addLabel="+ Add internship"
-            emptyText="No internships added yet. Click Edit to add one."
-            entries={internships}
-            hl={hl}
-            onSave={(val) => updateSection("internships", val)}
-            onRemove={() => removeSection("internships")}
-          />
-        );
-      case CORE_SECTION.EDUCATION:
-        return <EducationCard handle={handle} entries={education} hl={hl} onSave={(val) => updateSection("education", val)} onRemove={() => removeSection("education")} />;
-      case CORE_SECTION.SKILLS:
-        return <SkillsCard handle={handle} skillsSection={cvSkills} profileSkills={skills} onSave={(val) => updateSection("skills", val)} onRemove={() => removeSection("skills")} />;
-      default: {
-        const { section, index } = additionalByKey.get(key);
-        return (
-          <AdditionalCard
-            handle={handle}
-            section={section}
-            profileSkills={skills}
-            hl={hl}
-            onSave={(val) => saveAdditionalSection(index, val)}
-            onRemove={() => removeAdditionalSection(index)}
-          />
-        );
-      }
+    const core = CORE_SECTION_REGISTRY[key];
+    if (core) {
+      const { Component, getProps } = core;
+      return (
+        <Component
+          handle={handle}
+          {...getProps({ summary, experience, internships, education, cvSkills, skills, hl })}
+          onSave={(val) => updateSection(key, val)}
+          onRemove={() => removeSection(key)}
+        />
+      );
     }
+
+    const { section, index } = additionalByKey.get(key);
+    return (
+      <AdditionalCard
+        handle={handle}
+        section={section}
+        profileSkills={skills}
+        hl={hl}
+        onSave={(val) => saveAdditionalSection(index, val)}
+        onRemove={() => removeAdditionalSection(index)}
+      />
+    );
   };
 
   return (

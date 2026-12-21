@@ -3,10 +3,10 @@ import {
   cleanUrlToken,
   extractEntryLinks,
   findUrlMatches,
+  formatLanguagesLine,
   formatUrlDisplay,
   normalizeUrl,
   parseCertificates,
-  parseLanguages,
   prettyDate,
   resolveSectionOrder,
 } from "./cvSections.js";
@@ -51,7 +51,7 @@ function collectHeaderItems(personal) {
 
 function prepareEntryLinksAndLines(entry) {
   const { title, links, lines } = extractEntryLinks(entry);
-  return { title, links, lines: lines.map((l) => l.text).filter(Boolean) };
+  return { title, provider: entry.provider || "", links, lines: lines.map((l) => l.text).filter(Boolean) };
 }
 
 /** Splits text into plain and URL pieces. */
@@ -333,17 +333,26 @@ export function buildCvDocxBlob(sections) {
   };
 
   const renderAdditional = (s) => {
-    heading(s.title);
-    if (s.kind === "languages" || /language/i.test(s.title || "")) {
-      for (const l of parseLanguages(s))
-        bullet(l.level ? `${l.language} (${l.level})` : l.language);
+    if (!Array.isArray(s.fields) && (s.kind === "languages" || (!s.custom && /language/i.test(s.title || "")))) {
+      const langLine = formatLanguagesLine(s);
+      if (!langLine) return;
+      heading(s.title);
+      push(para(richRuns(b, langLine, { pt: 9.5, rtl: isRtl(langLine) }), { after: 40, rtl: isRtl(langLine) }));
     } else if (s.kind === "chips") {
-      for (const g of s.groups || []) if (g.items.length) labelLine(g.label, g.items.join(", "));
+      const groups = (s.groups || []).filter((g) => g.items.length);
+      if (!groups.length) return;
+      heading(s.title);
+      for (const g of groups) labelLine(g.label, g.items.join(", "));
     } else if (s.kind === "text") {
-      for (const t of s.paragraphs || [])
+      if (!s.paragraphs?.length) return;
+      heading(s.title);
+      for (const t of s.paragraphs)
         push(para(richRuns(b, t, { pt: 10, rtl: isRtl(t) }), { after: 60, rtl: isRtl(t) }));
-    } else if (s.kind === "certificates" || /certif/i.test(s.title || "")) {
-      for (const c of parseCertificates(s)) {
+    } else if (!Array.isArray(s.fields) && (s.kind === "certificates" || (!s.custom && /certif/i.test(s.title || "")))) {
+      const certs = parseCertificates(s);
+      if (!certs.length) return;
+      heading(s.title);
+      for (const c of certs) {
         const label = [c.name, c.provider].filter(Boolean).join(" | ");
         const rtl = isRtl(label);
         const runs = richRuns(b, label, { pt: 9.5, rtl });
@@ -351,10 +360,13 @@ export function buildCvDocxBlob(sections) {
         push(para(runs, { bullet: true, rightTab: true, after: 20, rtl }));
       }
     } else {
-      for (const e of s.entries || []) {
-        const { title, links, lines } = prepareEntryLinksAndLines(e);
+      if (!s.entries?.length) return;
+      heading(s.title);
+      for (const e of s.entries) {
+        const { title, provider, links, lines } = prepareEntryLinksAndLines(e);
         const date = prettyDate(e.date);
         if (title || date) leftRight(title, date);
+        if (provider) subLine(provider);
         if (links.length) {
           const runs = [run("URL: ", { pt: 9.5 })];
           links.forEach((u, i) => {
