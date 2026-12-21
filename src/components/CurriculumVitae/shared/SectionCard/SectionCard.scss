@@ -1,0 +1,334 @@
+.cv-card {
+  padding: 0;
+  gap: 0;
+  border-radius: 16px;
+  overflow: hidden;
+
+  &.is-editing {
+    border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+  }
+
+  input:not([type="checkbox"]),
+  select {
+    padding: 8px 11px;
+    border-radius: 10px;
+    font-size: 0.88rem;
+  }
+}
+
+.cv-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--line);
+  background: color-mix(in srgb, var(--raised) 55%, var(--surface));
+}
+
+.cv-card-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+
+  h3 {
+    font-size: 0.96rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+}
+
+.cv-tile {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+
+  svg {
+    width: 16px;
+    height: 16px;
+  }
+}
+
+.cv-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+
+.cv-edit-btn,
+.cv-remove-btn,
+.cv-act-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+
+  svg {
+    width: 13px;
+    height: 13px;
+  }
+
+  &:hover {
+    color: var(--accent);
+    border-color: var(--accent);
+    background: var(--soft);
+  }
+}
+
+.cv-remove-btn:hover {
+  color: var(--warn);
+  border-color: var(--warn);
+  background: var(--warn-bg);
+}
+
+.cv-act-btn.primary {
+  background: var(--grad);
+  border-color: transparent;
+  color: #fff;
+
+  &:hover {
+    color: #fff;
+    opacity: 0.94;
+  }
+}
+
+.cv-card-body {
+  padding: 18px 20px;
+}
+
+.cv-empty {
+  margin: 0;
+  font-size: 0.87rem;
+  color: var(--muted);
+  font-style: italic;
+}
+
+/* Shared inline edit form primitives inside CV cards */
+.cv-edit-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.cv-edit-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px 12px;
+
+  &.two {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.cv-edit-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+
+  > span {
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: var(--muted);
+  }
+}
+
+.cv-edit-group,
+.cv-edit-entry {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cv-edit-entry {
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--raised);
+
+  .cv-textarea,
+  input {
+    background: var(--surface);
+  }
+}
+
+.cv-edit-group-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+
+  input {
+    flex: 1;
+  }
+}
+
+.cv-edit-foot {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.cv-textarea {
+  width: 100%;
+  font: inherit;
+  font-size: 0.88rem;
+  line-height: 1.5;
+  color: var(--ink);
+  background: var(--raised);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 8px 11px;
+  resize: vertical;
+}
+
+@media (max-width: 820px) {
+  .cv-edit-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .cv-edit-grid,
+  .cv-edit-grid.two {
+    grid-template-columns: 1fr;
+  }
+
+  .cv-card-head,
+  .cv-card-body {
+    padding-inline: 16px;
+  }
+}
+
+/* Drag-and-drop ordering of sections */
+.cv-sortable {
+  position: relative;
+
+  &.is-dragging {
+    z-index: 5;
+
+    .cv-card {
+      border-color: var(--accent);
+      box-shadow: var(--shadow);
+    }
+  }
+}
+
+.cv-drag-handle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 24px;
+  height: 30px;
+  margin-left: -6px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  cursor: grab;
+  touch-action: none;
+
+  svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  &:hover,
+  &:focus-visible {
+    color: var(--accent);
+    background: var(--soft);
+  }
+
+  &:active {
+    cursor: grabbing;
+  }
+}
+
+/* Folding a section up to its title (by the arrow, or all at once while a section is dragged) */
+.cv-fold-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin-left: -4px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+
+  svg {
+    width: 16px;
+    height: 16px;
+    transition: transform 0.15s;
+  }
+
+  &:hover,
+  &:focus-visible {
+    color: var(--accent);
+    background: var(--soft);
+  }
+}
+
+.cv-card.is-collapsed {
+  .cv-fold-btn svg {
+    transform: rotate(-90deg);
+  }
+
+  .cv-card-head {
+    border-bottom-color: transparent;
+  }
+}
+
+/* A card being dragged is only a title, so it is easy to carry */
+.cv-sortable.is-dragging .cv-card {
+  cursor: grabbing;
+}
+
+/* Rows that can be dragged into another order (skill groups) */
+.cv-sort-row {
+  position: relative;
+  border-radius: 10px;
+
+  &.is-dragging {
+    z-index: 5;
+    background: var(--surface);
+    box-shadow: var(--shadow);
+  }
+}
+
+.cv-drag-handle.sm {
+  width: 22px;
+  height: 24px;
+  margin-left: 0;
+
+  svg {
+    width: 14px;
+    height: 14px;
+  }
+}
+
+.cv-edit-group-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+
+  > span {
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: var(--muted);
+  }
+}

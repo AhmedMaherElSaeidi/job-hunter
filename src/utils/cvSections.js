@@ -591,6 +591,12 @@ export function parseLanguages(section) {
   return items;
 }
 
+export const formatLanguagesLine = (section) =>
+  parseLanguages(section)
+    .map((l) => (l.level ? `${l.language} (${l.level})` : l.language))
+    .filter(Boolean)
+    .join(", ");
+
 export function createBlankSections() {
   return {
     personal: emptyPersonal(),
@@ -613,12 +619,12 @@ export function sectionsToText(s) {
   if (p.fullName) parts.push(p.fullName);
   if (p.title) parts.push(p.title);
   const contacts = [
-    ...(p.emails || []),
-    ...(p.phones || []),
     p.location,
-    p.portfolio,
+    ...(p.phones || []),
+    ...(p.emails || []),
     p.linkedin,
     p.github,
+    p.portfolio,
   ].filter(Boolean);
   if (contacts.length) parts.push(contacts.join(" | "));
   if (s.summary?.paragraphs?.length) parts.push("Summary\n" + s.summary.paragraphs.join("\n\n"));
@@ -671,12 +677,7 @@ export function sectionsToText(s) {
   }
   for (const sec of s.additional || []) {
     if (sec.kind === "languages" && parseLanguages(sec).length) {
-      parts.push(
-        `${sec.title}\n` +
-          parseLanguages(sec)
-            .map((l) => (l.level ? `${l.language} (${l.level})` : l.language))
-            .join(", "),
-      );
+      parts.push(`${sec.title}\n` + formatLanguagesLine(sec));
     } else if (sec.kind === "certificates" || /certif/i.test(sec.title || "")) {
       const certs = parseCertificates(sec);
       if (certs.length)
@@ -695,7 +696,7 @@ export function sectionsToText(s) {
         `${sec.title}\n` +
           sec.entries
             .map((e) =>
-              [e.title, e.date, ...(e.links || []), ...(e.lines || []).map((l) => l.text)]
+              [e.title, e.provider, e.date, ...(e.links || []), ...(e.lines || []).map((l) => l.text)]
                 .filter(Boolean)
                 .join("\n"),
             )

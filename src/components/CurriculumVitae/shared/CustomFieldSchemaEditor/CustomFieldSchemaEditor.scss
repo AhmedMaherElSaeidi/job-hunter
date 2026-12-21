@@ -1,0 +1,105 @@
+.custom-fields-box {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--raised);
+}
+
+.custom-fields-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.custom-fields-title {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.custom-fields-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.custom-field-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  .cv-drag-handle.sm {
+    flex: none;
+  }
+
+  input,
+  select {
+    min-width: 0;
+    padding: 8px 11px;
+    border-radius: 10px;
+    font-size: 0.86rem;
+    background: var(--surface);
+  }
+
+  input {
+    flex: 1 1 0;
+    width: auto;
+  }
+
+  select {
+    flex: 0 0 132px;
+    width: 132px;
+  }
+}
+
+.custom-field-remove {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 8px 11px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+
+  svg {
+    width: 13px;
+    height: 13px;
+  }
+
+  &:hover:not(:disabled) {
+    color: var(--warn);
+    border-color: var(--warn);
+    background: var(--warn-bg);
+  }
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+}
+
+@media (max-width: 560px) {
+  .custom-field-row {
+    flex-wrap: wrap;
+
+    input {
+      flex: 1 1 140px;
+    }
+
+    select {
+      flex: 1 1 120px;
+      width: auto;
+    }
+  }
+}

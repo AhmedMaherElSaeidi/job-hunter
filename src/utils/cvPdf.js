@@ -1,4 +1,4 @@
-import { additionalKey, cleanUrlToken, extractEntryLinks, findUrlMatches, formatUrlDisplay, normalizeUrl, parseCertificates, parseLanguages, prettyDate, resolveSectionOrder } from "./cvSections.js";
+import { additionalKey, cleanUrlToken, extractEntryLinks, findUrlMatches, formatLanguagesLine, formatUrlDisplay, normalizeUrl, parseCertificates, prettyDate, resolveSectionOrder } from "./cvSections.js";
 import { CORE_SECTION, LINK_KEYS, LINK_LABELS } from "../constants/cvConstants.js";
 
 const PAGE_W = 595.28;
@@ -62,7 +62,7 @@ function canEncodeWinAnsi(sections) {
       s.title,
       ...(s.paragraphs || []),
       ...(s.groups || []).flatMap((g) => [g.label, ...g.items]),
-      ...(s.entries || []).flatMap((e) => [e.title, e.date, ...(e.links || []), ...e.lines.map((l) => l.text)]),
+      ...(s.entries || []).flatMap((e) => [e.title, e.provider, e.date, ...(e.links || []), ...e.lines.map((l) => l.text)]),
       ...(s.items || []).flatMap((c) => [c.name, c.provider, c.issueDate, c.language, c.level]),
     ]),
   ];
@@ -161,15 +161,15 @@ function assemblePdf(objects) {
   return new Blob([out], { type: "application/pdf" });
 }
 
-/** Contact line under the name: every email and phone, the location, then the links (URL or clickable text). */
+/** Contact line under the name: location, phone numbers, emails, then the links (URL or clickable text). */
 function collectHeaderItems(personal) {
   const items = [];
-  for (const email of personal.emails || []) items.push({ text: email, uri: `mailto:${email}` });
-  for (const phone of personal.phones || []) items.push({ text: phone, uri: null });
   if (personal.location) items.push({ text: personal.location, uri: null });
+  for (const phone of personal.phones || []) items.push({ text: phone, uri: null });
+  for (const email of personal.emails || []) items.push({ text: email, uri: `mailto:${email}` });
 
   const seen = new Set();
-  for (const key of ["portfolio", "linkedin", "github"]) {
+  for (const key of LINK_KEYS) {
     const url = personal[key];
     if (!url) continue;
     const shown = formatUrlDisplay(url);
@@ -185,7 +185,7 @@ function collectHeaderItems(personal) {
 /** Collects all URLs on an entry using extractEntryLinks and returns plain text lines. */
 function prepareEntryLinksAndLines(entry) {
   const { title, links, lines } = extractEntryLinks(entry);
-  return { title, links, lines: lines.map((l) => l.text).filter(Boolean) };
+  return { title, provider: entry.provider || "", links, lines: lines.map((l) => l.text).filter(Boolean) };
 }
 
 function splitUrlTokens(text) {
@@ -229,10 +229,12 @@ function layoutPipeLines(items, maxW, size) {
 }
 
 function buildVectorPdf(sections) {
+  const CONTENT_H = PAGE_H - MARGIN_TOP - MARGIN_BOT;
   const pages = [];
   let ops = [];
   let annots = [];
   let y = PAGE_H - MARGIN_TOP;
+  let dryRun = false;
 
   const newPage = () => {
     if (ops.length || !pages.length) pages.push({ stream: ops.join("\n"), annots });
@@ -241,23 +243,47 @@ function buildVectorPdf(sections) {
     y = PAGE_H - MARGIN_TOP;
   };
 
+  const isTopOfPage = () => y >= PAGE_H - MARGIN_TOP - 0.5;
+  const availSpace = () => y - MARGIN_BOT;
+
   const ensureSpace = (needed) => {
-    if (y - needed < MARGIN_BOT) newPage();
+    if (!dryRun && !isTopOfPage() && y - needed < MARGIN_BOT) newPage();
+  };
+
+  const ensureBlock = (needed) => {
+    if (!dryRun && !isTopOfPage() && needed > availSpace()) newPage();
+  };
+
+  const measureHeight = (fn) => {
+    const savedY = y;
+    const savedDry = dryRun;
+    dryRun = true;
+    y = 0;
+    try {
+      fn();
+      return -y;
+    } finally {
+      y = savedY;
+      dryRun = savedDry;
+    }
   };
 
   const drawLine = (x1, y1, x2, y2, w = 0.7) => {
+    if (dryRun) return;
     ops.push(`q ${w} w 0 0 0 RG ${x1.toFixed(2)} ${y1.toFixed(2)} m ${x2.toFixed(2)} ${y2.toFixed(2)} l S Q`);
   };
 
   const drawText = (text, x, yPos, { size = 9.5, bold = false, uri = null } = {}) => {
     const bytes = toWinAnsiBytes(text);
     if (!bytes || !bytes.length) return 0;
-    const font = bold ? "/F2" : "/F1";
-    ops.push(`BT ${font} ${size} Tf 0 0 0 rg ${x.toFixed(2)} ${yPos.toFixed(2)} Td ${pdfStringHex(bytes)} Tj ET`);
     const w = textWidth(text, size, bold);
-    if (uri) {
-      drawLine(x, yPos - 1.5, x + w, yPos - 1.5, 0.45);
-      annots.push({ rect: [x, yPos - 2, x + w, yPos + size], uri });
+    if (!dryRun) {
+      const font = bold ? "/F2" : "/F1";
+      ops.push(`BT ${font} ${size} Tf 0 0 0 rg ${x.toFixed(2)} ${yPos.toFixed(2)} Td ${pdfStringHex(bytes)} Tj ET`);
+      if (uri) {
+        drawLine(x, yPos - 1.5, x + w, yPos - 1.5, 0.45);
+        annots.push({ rect: [x, yPos - 2, x + w, yPos + size], uri });
+      }
     }
     return w;
   };
@@ -371,12 +397,40 @@ function buildVectorPdf(sections) {
   };
 
   const drawSectionHeading = (title) => {
-    ensureSpace(32);
+    ensureSpace(25);
     y -= 6;
     drawText(title.toUpperCase(), MARGIN_X, y, { size: 9.8, bold: true });
     y -= 5;
     drawLine(MARGIN_X, y, PAGE_W - MARGIN_X, y, 0.8);
     y -= 14;
+  };
+
+  /**
+   * Moves the entire section to the next page when it fits on one page and would otherwise be cut.
+   * Sections taller than a full page still keep their heading with the first item and keep each item whole.
+   */
+  const renderPaginatedSection = (title, items, renderItem, { afterItem = 0, afterSection = 0 } = {}) => {
+    if (!items?.length) return;
+    const headingH = measureHeight(() => drawSectionHeading(title));
+    const itemHeights = items.map((item) => measureHeight(() => renderItem(item)));
+    const totalH = headingH + itemHeights.reduce((a, b) => a + b, 0) + Math.max(0, items.length - 1) * afterItem;
+
+    if (totalH <= CONTENT_H) {
+      ensureBlock(totalH);
+    } else {
+      const firstH = headingH + (itemHeights[0] ?? 0);
+      ensureBlock(firstH <= CONTENT_H ? firstH : headingH + 26);
+    }
+
+    drawSectionHeading(title);
+    items.forEach((item, idx) => {
+      const ih = itemHeights[idx];
+      if (ih <= CONTENT_H) ensureBlock(ih);
+      else ensureBlock(Math.min(CONTENT_H, 34));
+      renderItem(item);
+      if (afterItem) y -= afterItem;
+    });
+    if (afterSection) y -= afterSection;
   };
 
   // Centered Header (no bottom line; each section has a single line beneath its heading only)
@@ -400,123 +454,157 @@ function buildVectorPdf(sections) {
 
   const renderSummary = () => {
     if (!sections.summary.paragraphs?.length) return;
-    drawSectionHeading("Summary");
-    for (const para of sections.summary.paragraphs) {
-      drawWrapped(para, MARGIN_X, CONTENT_W, { size: 9.4, lineH: 13.5 });
-      y -= 4;
-    }
+    renderPaginatedSection(
+      "Summary",
+      sections.summary.paragraphs,
+      (para) => drawWrapped(para, MARGIN_X, CONTENT_W, { size: 9.4, lineH: 13.5 }),
+      { afterItem: 4 }
+    );
   };
 
   // Experience and Internships share one template. The duration is never printed, only the dates.
   const renderEntries = (title, list) => {
     if (!list?.length) return;
-    drawSectionHeading(title);
-    for (const e of list) {
-      ensureSpace(34);
-      const period = e.date || "";
-      const periodW = period ? textWidth(period, 8.6) : 0;
-      drawText(e.jobTitle, MARGIN_X, y, { size: 10, bold: true });
-      if (period) drawText(period, PAGE_W - MARGIN_X - periodW, y, { size: 8.6 });
-      y -= 13;
-
-      const sub = [e.company, e.location].filter(Boolean).join(" | ");
-      if (sub) {
-        drawText(sub, MARGIN_X, y, { size: 9 });
+    renderPaginatedSection(
+      title,
+      list,
+      (e) => {
+        ensureSpace(13);
+        const period = e.date || "";
+        const periodW = period ? textWidth(period, 8.6) : 0;
+        drawText(e.jobTitle, MARGIN_X, y, { size: 10, bold: true });
+        if (period) drawText(period, PAGE_W - MARGIN_X - periodW, y, { size: 8.6 });
         y -= 13;
-      }
-      for (const n of e.notes || []) drawRichBullet(n, MARGIN_X + 2, CONTENT_W - 2, 9.1, 13);
-      for (const b of e.bullets || []) drawRichBullet(b, MARGIN_X + 2, CONTENT_W - 2, 9.2, 13);
-      y -= 5;
-    }
+
+        const sub = [e.company, e.location].filter(Boolean).join(" | ");
+        if (sub) {
+          ensureSpace(13);
+          drawText(sub, MARGIN_X, y, { size: 9 });
+          y -= 13;
+        }
+        for (const n of e.notes || []) drawRichBullet(n, MARGIN_X + 2, CONTENT_W - 2, 9.1, 13);
+        for (const b of e.bullets || []) drawRichBullet(b, MARGIN_X + 2, CONTENT_W - 2, 9.2, 13);
+      },
+      { afterItem: 5 }
+    );
   };
 
   const renderEducation = () => {
     if (!sections.education.length) return;
-    drawSectionHeading("Education");
-    for (const e of sections.education) {
-      ensureSpace(28);
-      const rightText = [e.date, e.gpa ? `GPA: ${e.gpa}` : ""].filter(Boolean).join(" | ");
-      const rightW = rightText ? textWidth(rightText, 8.6) : 0;
-      drawText(e.degree, MARGIN_X, y, { size: 9.8, bold: true });
-      if (rightText) drawText(rightText, PAGE_W - MARGIN_X - rightW, y, { size: 8.6 });
-      y -= 13;
-
-      const inst = [e.institution, e.location].filter(Boolean).join(" | ");
-      if (inst) {
-        drawText(inst, MARGIN_X, y, { size: 9 });
+    renderPaginatedSection(
+      "Education",
+      sections.education,
+      (e) => {
+        ensureSpace(13);
+        const rightText = [e.date, e.gpa ? `GPA: ${e.gpa}` : ""].filter(Boolean).join(" | ");
+        const rightW = rightText ? textWidth(rightText, 8.6) : 0;
+        drawText(e.degree, MARGIN_X, y, { size: 9.8, bold: true });
+        if (rightText) drawText(rightText, PAGE_W - MARGIN_X - rightW, y, { size: 8.6 });
         y -= 13;
-      }
-      for (const d of e.details || []) drawRichBullet(d, MARGIN_X + 2, CONTENT_W - 2, 9.0, 12.5);
-      y -= 5;
-    }
+
+        const inst = [e.institution, e.location].filter(Boolean).join(" | ");
+        if (inst) {
+          ensureSpace(13);
+          drawText(inst, MARGIN_X, y, { size: 9 });
+          y -= 13;
+        }
+        for (const d of e.details || []) drawRichBullet(d, MARGIN_X + 2, CONTENT_W - 2, 9.0, 12.5);
+      },
+      { afterItem: 5 }
+    );
   };
 
   // Skills: category in bold, content normal on the same line
   const renderSkills = () => {
-    if (!sections.skills.groups?.some((g) => g.items.length)) return;
-    drawSectionHeading("Skills");
-    for (const g of sections.skills.groups) {
-      if (!g.items.length) continue;
-      if (g.label) drawBoldLabelContent(g.label, g.items.join(", "), MARGIN_X, CONTENT_W, 9.3, 13.2);
-      else drawWrapped(g.items.join(", "), MARGIN_X, CONTENT_W, { size: 9.3, lineH: 13.2 });
-      y -= 3;
-    }
+    const groups = (sections.skills.groups || []).filter((g) => g.items.length);
+    if (!groups.length) return;
+    renderPaginatedSection(
+      "Skills",
+      groups,
+      (g) => {
+        if (g.label) drawBoldLabelContent(g.label, g.items.join(", "), MARGIN_X, CONTENT_W, 9.3, 13.2);
+        else drawWrapped(g.items.join(", "), MARGIN_X, CONTENT_W, { size: 9.3, lineH: 13.2 });
+      },
+      { afterItem: 3 }
+    );
   };
 
   const renderAdditional = (s) => {
-    drawSectionHeading(s.title);
-    if (s.kind === "languages" || /language/i.test(s.title || "")) {
-      for (const l of parseLanguages(s)) {
-        const text = l.level ? `${l.language} (${l.level})` : l.language;
-        drawRichBullet(text, MARGIN_X + 2, CONTENT_W - 2, 9.1, 13);
-      }
+    if (!Array.isArray(s.fields) && (s.kind === "languages" || (!s.custom && /language/i.test(s.title || "")))) {
+      const langLine = formatLanguagesLine(s);
+      renderPaginatedSection(
+        s.title,
+        langLine ? [langLine] : [],
+        (line) => drawWrapped(line, MARGIN_X, CONTENT_W, { size: 9.1, lineH: 13 }),
+        { afterSection: 2 }
+      );
     } else if (s.kind === "chips") {
-      for (const g of s.groups || []) {
-        if (!g.items.length) continue;
-        if (g.label) drawBoldLabelContent(g.label, g.items.join(", "), MARGIN_X, CONTENT_W, 9.1, 13);
-        else drawWrapped(g.items.join(", "), MARGIN_X, CONTENT_W, { size: 9.1, lineH: 13 });
-      }
+      renderPaginatedSection(
+        s.title,
+        (s.groups || []).filter((g) => g.items.length),
+        (g) => {
+          if (g.label) drawBoldLabelContent(g.label, g.items.join(", "), MARGIN_X, CONTENT_W, 9.1, 13);
+          else drawWrapped(g.items.join(", "), MARGIN_X, CONTENT_W, { size: 9.1, lineH: 13 });
+        },
+        { afterSection: 2 }
+      );
     } else if (s.kind === "text") {
-      for (const para of s.paragraphs || []) {
-        drawWrapped(para, MARGIN_X, CONTENT_W, { size: 9.1, lineH: 13 });
-      }
-    } else if (s.kind === "certificates" || /certif/i.test(s.title || "")) {
-      for (const c of parseCertificates(s)) {
-        const label = [c.name, c.provider].filter(Boolean).join(" | ");
-        const dateW = c.issueDate ? textWidth(c.issueDate, 8.5) + 12 : 0;
-        if (c.issueDate) {
-          ensureSpace(13);
-          drawText(c.issueDate, PAGE_W - MARGIN_X - textWidth(c.issueDate, 8.5), y, { size: 8.5 });
-        }
-        drawRichBullet(label, MARGIN_X + 2, CONTENT_W - 2 - dateW, 9.0, 12.5);
-        y -= 2;
-      }
-    } else {
-      for (const e of s.entries || []) {
-        const { title, links, lines } = prepareEntryLinksAndLines(e);
-        const date = prettyDate(e.date);
-        if (title || date) {
-          ensureSpace(16);
-          if (title) drawText(title, MARGIN_X, y, { size: 9.5, bold: true });
-          if (date) {
-            const dw = textWidth(date, 8.5);
-            drawText(date, PAGE_W - MARGIN_X - dw, y, { size: 8.5 });
+      renderPaginatedSection(
+        s.title,
+        s.paragraphs || [],
+        (para) => drawWrapped(para, MARGIN_X, CONTENT_W, { size: 9.1, lineH: 13 }),
+        { afterSection: 2 }
+      );
+    } else if (!Array.isArray(s.fields) && (s.kind === "certificates" || (!s.custom && /certif/i.test(s.title || "")))) {
+      renderPaginatedSection(
+        s.title,
+        parseCertificates(s),
+        (c) => {
+          const label = [c.name, c.provider].filter(Boolean).join(" | ");
+          const dateW = c.issueDate ? textWidth(c.issueDate, 8.5) + 12 : 0;
+          if (c.issueDate) {
+            ensureSpace(13);
+            drawText(c.issueDate, PAGE_W - MARGIN_X - textWidth(c.issueDate, 8.5), y, { size: 8.5 });
           }
-          y -= 13;
-        }
-        if (links.length) {
-          drawPipeItems(
-            links.map((u) => ({ text: formatUrlDisplay(u), uri: normalizeUrl(u) })),
-            MARGIN_X,
-            CONTENT_W,
-            { size: 8.6, lineH: 12.5, prefix: "URL: " }
-          );
-        }
-        for (const ln of lines) drawRichBullet(ln, MARGIN_X + 2, CONTENT_W - 2, 9.0, 12.5);
-        y -= 4;
-      }
+          if (label) drawRichBullet(label, MARGIN_X + 2, CONTENT_W - 2 - dateW, 9.0, 12.5);
+          else if (c.issueDate) y -= 12.5;
+        },
+        { afterItem: 2, afterSection: 2 }
+      );
+    } else {
+      renderPaginatedSection(
+        s.title,
+        s.entries || [],
+        (e) => {
+          const { title, provider, links, lines } = prepareEntryLinksAndLines(e);
+          const date = prettyDate(e.date);
+          if (title || date) {
+            ensureSpace(13);
+            if (title) drawText(title, MARGIN_X, y, { size: 9.5, bold: true });
+            if (date) {
+              const dw = textWidth(date, 8.5);
+              drawText(date, PAGE_W - MARGIN_X - dw, y, { size: 8.5 });
+            }
+            y -= 13;
+          }
+          if (provider) {
+            ensureSpace(13);
+            drawText(provider, MARGIN_X, y, { size: 9 });
+            y -= 12.5;
+          }
+          if (links.length) {
+            drawPipeItems(
+              links.map((u) => ({ text: formatUrlDisplay(u), uri: normalizeUrl(u) })),
+              MARGIN_X,
+              CONTENT_W,
+              { size: 8.6, lineH: 12.5, prefix: "URL: " }
+            );
+          }
+          for (const ln of lines) drawRichBullet(ln, MARGIN_X + 2, CONTENT_W - 2, 9.0, 12.5);
+        },
+        { afterItem: 4, afterSection: 2 }
+      );
     }
-    y -= 2;
   };
 
   // Sections are drawn in the order the user arranged them.
@@ -573,8 +661,10 @@ async function buildUnicodeCanvasPdf(sections) {
   const padBot = Math.round(MARGIN_BOT * scale);
   const maxW = pxW - padX * 2;
 
+  const contentH = pxH - padTop - padBot;
   const canvases = [];
   let canvas, ctx, y;
+  let dryRun = false;
   const startPage = () => {
     canvas = Object.assign(document.createElement("canvas"), { width: pxW, height: pxH });
     ctx = canvas.getContext("2d");
@@ -585,7 +675,27 @@ async function buildUnicodeCanvasPdf(sections) {
   };
   startPage();
 
-  const ensure = (h) => { if (y + h > pxH - padBot) startPage(); };
+  const isTopOfPage = () => y <= padTop + 1;
+  const availSpace = () => (pxH - padBot) - y;
+  const ensure = (h) => {
+    if (!dryRun && !isTopOfPage() && y + h > pxH - padBot) startPage();
+  };
+  const ensureBlock = (needed) => {
+    if (!dryRun && !isTopOfPage() && needed > availSpace()) startPage();
+  };
+  const measureHeight = (fn) => {
+    const savedY = y;
+    const savedDry = dryRun;
+    dryRun = true;
+    y = 0;
+    try {
+      fn();
+      return y;
+    } finally {
+      y = savedY;
+      dryRun = savedDry;
+    }
+  };
   const font = (pt, bold = false) => { ctx.font = `${bold ? "700" : "400"} ${Math.round(pt * scale)}px "Plus Jakarta Sans", system-ui, sans-serif`; };
   const drawLines = (text, x, w, pt, lhPt, bold = false, center = false) => {
     font(pt, bold);
@@ -602,8 +712,10 @@ async function buildUnicodeCanvasPdf(sections) {
     const lh = lhPt * scale;
     for (const ln of out) {
       ensure(lh);
-      const drawX = center ? Math.max(x, (pxW - ctx.measureText(ln).width) / 2) : x;
-      ctx.fillText(ln, drawX, y);
+      if (!dryRun) {
+        const drawX = center ? Math.max(x, (pxW - ctx.measureText(ln).width) / 2) : x;
+        ctx.fillText(ln, drawX, y);
+      }
       y += lh;
     }
   };
@@ -614,7 +726,7 @@ async function buildUnicodeCanvasPdf(sections) {
     ctx.fillStyle = BLACK_HEX;
     const lh = lhPt * scale;
     ensure(lh);
-    ctx.fillText(labelStr, x, y);
+    if (!dryRun) ctx.fillText(labelStr, x, y);
 
     font(pt, false);
     const words = String(content || "").trim().split(/\s+/).filter(Boolean);
@@ -622,7 +734,7 @@ async function buildUnicodeCanvasPdf(sections) {
     let avail = Math.max(40 * scale, w - labelW);
     let firstLine = true;
     const flush = () => {
-      if (lineWords.length) ctx.fillText(lineWords.join(" "), firstLine ? x + labelW : x, y);
+      if (!dryRun && lineWords.length) ctx.fillText(lineWords.join(" "), firstLine ? x + labelW : x, y);
       y += lh;
       firstLine = false;
       avail = w;
@@ -636,12 +748,36 @@ async function buildUnicodeCanvasPdf(sections) {
     if (lineWords.length) flush();
   };
   const heading = (t) => {
-    ensure(34 * scale);
+    ensure(27 * scale);
     y += 8 * scale;
     drawLines(t.toUpperCase(), padX, maxW, 9.8, 13, true);
-    ctx.fillStyle = BLACK_HEX;
-    ctx.fillRect(padX, y - 6 * scale, maxW, scale);
+    if (!dryRun) {
+      ctx.fillStyle = BLACK_HEX;
+      ctx.fillRect(padX, y - 6 * scale, maxW, scale);
+    }
     y += 6 * scale;
+  };
+  const renderPaginatedSection = (title, items, renderItem, { afterItem = 0 } = {}) => {
+    if (!items?.length) return;
+    const headingH = measureHeight(() => heading(title));
+    const itemHeights = items.map((item) => measureHeight(() => renderItem(item)));
+    const totalH = headingH + itemHeights.reduce((a, b) => a + b, 0) + Math.max(0, items.length - 1) * afterItem;
+
+    if (totalH <= contentH) {
+      ensureBlock(totalH);
+    } else {
+      const firstH = headingH + (itemHeights[0] ?? 0);
+      ensureBlock(firstH <= contentH ? firstH : headingH + 26 * scale);
+    }
+
+    heading(title);
+    items.forEach((item, idx) => {
+      const ih = itemHeights[idx];
+      if (ih <= contentH) ensureBlock(ih);
+      else ensureBlock(Math.min(contentH, 34 * scale));
+      renderItem(item);
+      if (afterItem) y += afterItem;
+    });
   };
 
   const p = sections.personal;
@@ -653,64 +789,76 @@ async function buildUnicodeCanvasPdf(sections) {
 
   const renderSummary = () => {
     if (!sections.summary.paragraphs?.length) return;
-    heading("Summary");
-    sections.summary.paragraphs.forEach((para) => { drawLines(para, padX, maxW, 9.4, 13.5); y += 4 * scale; });
+    renderPaginatedSection(
+      "Summary",
+      sections.summary.paragraphs,
+      (para) => drawLines(para, padX, maxW, 9.4, 13.5),
+      { afterItem: 4 * scale }
+    );
   };
   // Experience and Internships share one template. The duration is never printed, only the dates.
   const renderEntries = (title, list) => {
     if (!list?.length) return;
-    heading(title);
-    list.forEach((e) => {
-      drawLines([e.jobTitle, e.date].filter(Boolean).join(" | "), padX, maxW, 10, 14, true);
-      const sub = [e.company, e.location].filter(Boolean).join(" | ");
-      if (sub) drawLines(sub, padX, maxW, 9, 13);
-      e.notes?.forEach((n) => drawLines(`• ${n}`, padX + 8 * scale, maxW - 8 * scale, 9.1, 13));
-      e.bullets?.forEach((b) => drawLines(`• ${b}`, padX + 8 * scale, maxW - 8 * scale, 9.2, 13));
-      y += 5 * scale;
-    });
+    renderPaginatedSection(
+      title,
+      list,
+      (e) => {
+        drawLines([e.jobTitle, e.date].filter(Boolean).join(" | "), padX, maxW, 10, 14, true);
+        const sub = [e.company, e.location].filter(Boolean).join(" | ");
+        if (sub) drawLines(sub, padX, maxW, 9, 13);
+        e.notes?.forEach((n) => drawLines(`• ${n}`, padX + 8 * scale, maxW - 8 * scale, 9.1, 13));
+        e.bullets?.forEach((b) => drawLines(`• ${b}`, padX + 8 * scale, maxW - 8 * scale, 9.2, 13));
+      },
+      { afterItem: 5 * scale }
+    );
   };
   const renderEducation = () => {
     if (!sections.education.length) return;
-    heading("Education");
-    sections.education.forEach((e) => {
-      drawLines([e.degree, e.date, e.gpa && `GPA: ${e.gpa}`].filter(Boolean).join(" | "), padX, maxW, 9.8, 14, true);
-      const inst = [e.institution, e.location].filter(Boolean).join(" | ");
-      if (inst) drawLines(inst, padX, maxW, 9, 13);
-      e.details?.forEach((d) => drawLines(`• ${d}`, padX + 8 * scale, maxW - 8 * scale, 9, 12.5));
-      y += 4 * scale;
-    });
+    renderPaginatedSection(
+      "Education",
+      sections.education,
+      (e) => {
+        drawLines([e.degree, e.date, e.gpa && `GPA: ${e.gpa}`].filter(Boolean).join(" | "), padX, maxW, 9.8, 14, true);
+        const inst = [e.institution, e.location].filter(Boolean).join(" | ");
+        if (inst) drawLines(inst, padX, maxW, 9, 13);
+        e.details?.forEach((d) => drawLines(`• ${d}`, padX + 8 * scale, maxW - 8 * scale, 9, 12.5));
+      },
+      { afterItem: 4 * scale }
+    );
   };
   const renderSkills = () => {
-    if (!sections.skills.groups?.some((g) => g.items.length)) return;
-    heading("Skills");
-    sections.skills.groups.forEach((g) => {
+    const groups = (sections.skills.groups || []).filter((g) => g.items.length);
+    if (!groups.length) return;
+    renderPaginatedSection("Skills", groups, (g) => {
       if (g.label) drawBoldInline(g.label, g.items.join(", "), padX, maxW, 9.3, 13.2);
       else drawLines(g.items.join(", "), padX, maxW, 9.3, 13.2, false);
     });
   };
   const renderAdditional = (s) => {
-    heading(s.title);
-    if (s.kind === "languages" || /language/i.test(s.title || "")) {
-      parseLanguages(s).forEach((l) => {
-        const text = l.level ? `${l.language} (${l.level})` : l.language;
-        drawLines(`• ${text}`, padX + 8 * scale, maxW - 8 * scale, 9.1, 13);
-      });
+    if (!Array.isArray(s.fields) && (s.kind === "languages" || (!s.custom && /language/i.test(s.title || "")))) {
+      const langLine = formatLanguagesLine(s);
+      renderPaginatedSection(s.title, langLine ? [langLine] : [], (line) => drawLines(line, padX, maxW, 9.1, 13));
     } else if (s.kind === "chips") {
-      s.groups.forEach((g) => {
-        if (g.label) drawBoldInline(g.label, g.items.join(", "), padX, maxW, 9.1, 13);
-        else drawLines(g.items.join(", "), padX, maxW, 9.1, 13, false);
-      });
+      renderPaginatedSection(
+        s.title,
+        (s.groups || []).filter((g) => g.items.length),
+        (g) => {
+          if (g.label) drawBoldInline(g.label, g.items.join(", "), padX, maxW, 9.1, 13);
+          else drawLines(g.items.join(", "), padX, maxW, 9.1, 13, false);
+        }
+      );
     } else if (s.kind === "text") {
-      s.paragraphs.forEach((para) => drawLines(para, padX, maxW, 9.1, 13));
-    } else if (s.kind === "certificates" || /certif/i.test(s.title || "")) {
-      parseCertificates(s).forEach((c) => {
+      renderPaginatedSection(s.title, s.paragraphs || [], (para) => drawLines(para, padX, maxW, 9.1, 13));
+    } else if (!Array.isArray(s.fields) && (s.kind === "certificates" || (!s.custom && /certif/i.test(s.title || "")))) {
+      renderPaginatedSection(s.title, parseCertificates(s), (c) => {
         const line = [c.name, c.provider, c.issueDate].filter(Boolean).join(" | ");
         drawLines(`• ${line}`, padX + 8 * scale, maxW - 8 * scale, 9, 12.5);
       });
     } else {
-      s.entries.forEach((e) => {
-        const { title, links: elinks, lines } = prepareEntryLinksAndLines(e);
+      renderPaginatedSection(s.title, s.entries || [], (e) => {
+        const { title, provider, links: elinks, lines } = prepareEntryLinksAndLines(e);
         if (title || e.date) drawLines([title, prettyDate(e.date)].filter(Boolean).join(" | "), padX, maxW, 9.5, 13, true);
+        if (provider) drawLines(provider, padX, maxW, 9, 13);
         if (elinks.length) drawLines(`URL: ${elinks.map(formatUrlDisplay).join(" | ")}`, padX, maxW, 8.6, 12.5);
         lines.forEach((ln) => drawLines(`• ${ln}`, padX + 8 * scale, maxW - 8 * scale, 9, 12.5));
       });

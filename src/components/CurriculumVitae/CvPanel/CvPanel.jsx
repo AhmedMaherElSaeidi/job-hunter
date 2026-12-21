@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import Card from "../../Card/Card";
-import FilePick from "../FilePick/FilePick";
+import FilePick from "../shared/FilePick/FilePick";
 import Icon from "../../Icon/Icon";
 import { useCvStore } from "../../../hooks/useCvStore";
 import { buildCvSections, extractCvSkillList } from "../../../utils/cvSections";
