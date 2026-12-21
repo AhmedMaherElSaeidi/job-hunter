@@ -77,7 +77,7 @@ export async function searchJobs({ order, params, onLog = () => {}, onStep }) {
   const signal = params.signal;
   const startedAt = Date.now();
   const plan = planRequests(buildGroups(params), { coverage: params.coverage, windowKey, now: startedAt });
-  const counts = { skippedUrls: plan.skippedUrls, narrowedUrls: plan.narrowedUrls, totalUrls: plan.totalUrls };
+  const counts = { skippedUrls: plan.skippedUrls, narrowedUrls: plan.narrowedUrls, totalUrls: plan.totalUrls, urlSeconds: plan.urlSeconds };
   if (!Object.keys(plan.groups).length) {
     onLog("Everything was searched recently. Nothing new to fetch.");
     return { raw: {}, used: [], failed: [], costUsd: null, upToDate: true, ...counts };

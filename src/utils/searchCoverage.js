@@ -27,7 +27,7 @@ export function unionCoverage(a, b) {
  * - never searched (or its coverage does not reach back to the window): the whole window
  * - searched before: only postings newer than that search, plus a small overlap
  * - searched a moment ago: not at all
- * Returns { groups, tracking, skippedUrls, narrowedUrls, totalUrls }. `groups` has {TPR} already filled in;
+ * Returns { groups, tracking, skippedUrls, narrowedUrls, totalUrls, urlSeconds }. `groups` has {TPR} already filled in;
  * `tracking[group]` lists what each run will cover, for markCovered once the run has succeeded.
  */
 export function planRequests(groups, { coverage = {}, windowKey = "week", now = Date.now() } = {}) {
@@ -38,6 +38,7 @@ export function planRequests(groups, { coverage = {}, windowKey = "week", now = 
   let skippedUrls = 0;
   let narrowedUrls = 0;
   let totalUrls = 0;
+  const urlSeconds = []; // how far back each search that will run asks for
 
   for (const [name, group] of Object.entries(groups)) {
     const urls = [];
@@ -54,6 +55,7 @@ export function planRequests(groups, { coverage = {}, windowKey = "week", now = 
         ? Math.min(wantSeconds, Math.ceil((now - cov.to) / 1000) + INCREMENTAL_OVERLAP_SECONDS)
         : wantSeconds;
       if (seconds < wantSeconds) narrowedUrls++;
+      urlSeconds.push(seconds);
       urls.push(template.replace(TPR, `r${seconds}`));
       if (template.includes(TPR)) tracked.push({ template, from: now - seconds * 1000 });
     }
@@ -62,5 +64,5 @@ export function planRequests(groups, { coverage = {}, windowKey = "week", now = 
       tracking[name] = tracked;
     }
   }
-  return { groups: out, tracking, skippedUrls, narrowedUrls, totalUrls };
+  return { groups: out, tracking, skippedUrls, narrowedUrls, totalUrls, urlSeconds };
 }

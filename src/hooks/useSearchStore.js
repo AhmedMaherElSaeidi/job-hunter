@@ -5,6 +5,8 @@ import { buildPlanGroups, planStats } from "../services/jobSourceService";
 import { effectiveTitles } from "../utils/cvPositions";
 import { resolveTargets } from "../utils/searchPlan";
 import { useCvStore } from "./useCvStore";
+import { estimateSearch, urlDaysOf } from "../utils/searchCost";
+import { useCostStore } from "./useCostStore";
 import { useJobsStore } from "./useJobsStore";
 import { useProviderStore } from "./useProviderStore";
 
@@ -23,7 +25,7 @@ export const useSearchStore = create(
       stopping: false, // Stop was pressed and the runs are being ended
       stopped: false, // the last search was stopped before it finished
       error: "",
-      lastRun: null, // { titles, windowKey, used, failed, costUsd, urls, skippedUrls, narrowedUrls, upToDate, stopped, at }
+      lastRun: null, // { titles, windowKey, used, failed, costUsd, estimateUsd, urls, skippedUrls, narrowedUrls, upToDate, stopped, at }
 
       setWindow: (windowKey) => set({ windowKey }),
       setMode: (mode) => set({ mode }),
@@ -95,16 +97,22 @@ export const useSearchStore = create(
           const plan = { titles, targets, mode: s.mode, visa: s.visa };
           const groups = buildPlanGroups(providers.selectedId, plan);
           useJobsStore.getState().addTitles(titles);
+          const coverage = s.onlyNew ? useJobsStore.getState().coverage : {};
+          const estimateUsd = estimateSearch({ groups, coverage, windowKey: s.windowKey, samples: useCostStore.getState().samples }).likelyUsd;
           // Jobs go to the jobs store as they arrive and are added to the ones already there.
           const result = await providers.search({
             groups,
             windowKey: s.windowKey,
             signal,
-            coverage: s.onlyNew ? useJobsStore.getState().coverage : {},
+            coverage,
             onResults: (name, items) => useJobsStore.getState().addJobs(name, items),
             onCovered: (entries, at) => useJobsStore.getState().markCovered(entries, at),
           });
           if (!result) throw new Error(useProviderStore.getState().log.at(-1) || "Search failed.");
+          // A search that ran to the end shows what a search costs; stopped or failed ones would understate it.
+          if (typeof result.costUsd === "number" && !result.stopped && !result.failed.length) {
+            useCostStore.getState().record(result.costUsd, urlDaysOf(result.urlSeconds));
+          }
           set({
             running: false,
             stopping: false,
@@ -115,6 +123,7 @@ export const useSearchStore = create(
               used: result.used,
               failed: result.failed,
               costUsd: result.costUsd,
+              estimateUsd,
               urls: planStats(providers.selectedId, plan)?.urls ?? 0,
               skippedUrls: result.skippedUrls,
               narrowedUrls: result.narrowedUrls,

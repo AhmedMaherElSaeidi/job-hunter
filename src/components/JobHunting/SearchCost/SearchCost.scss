@@ -1,0 +1,100 @@
+.sp-cost {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--raised);
+
+  p {
+    margin: 0;
+    font-size: 0.8rem;
+    color: var(--muted);
+  }
+
+  &.over {
+    border-color: var(--warn);
+  }
+}
+
+.sp-cost-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--ink);
+
+  b {
+    font-size: 1rem;
+    color: var(--accent);
+  }
+
+  .over & b {
+    color: var(--warn);
+  }
+}
+
+// One bar for the whole monthly quota: what is already used, then what this search would add.
+.sp-cost-bar {
+  display: flex;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--soft);
+  overflow: hidden;
+
+  span {
+    display: block;
+    height: 100%;
+  }
+
+  .used {
+    background: var(--line);
+  }
+
+  .this {
+    background: var(--accent);
+  }
+
+  .over & .this {
+    background: var(--warn);
+  }
+}
+
+.sp-cost-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-size: 0.74rem;
+  color: var(--muted);
+
+  span {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  i {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--soft);
+    border: 1px solid var(--line);
+
+    &.used {
+      background: var(--line);
+    }
+
+    &.this {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+  }
+}
+
+.sp-cost .sp-cost-warn {
+  color: var(--warn);
+  font-weight: 600;
+}
