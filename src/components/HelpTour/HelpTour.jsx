@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import Icon from "../Icon/Icon";
 import { TOUR_STEPS } from "../../constants/tourSteps";
@@ -7,16 +7,21 @@ import { placeCard, TOUR_PAD } from "../../utils/tourPlacement";
 import "./HelpTour.scss";
 
 const LAST = TOUR_STEPS.length - 1;
-const GIVE_UP_MS = 1500; // a target that is still missing after this long (e.g. no CV yet) is skipped: the card is centred
-const WATCH_MS = 150; // how often the highlight re-reads the target's position (page changes, drawer sliding in, scrolling)
+const DRAWER_SETTLE_MS = 230; // matches .sidenav 0.2s slide transition
+const GIVE_UP_MS = 250;
 
-const toRect = (el) => {
-  const r = el.getBoundingClientRect();
-  return { x: r.left, y: r.top, w: r.width, h: r.height };
+const unionRect = (els) => {
+  const rects = els.map((el) => el.getBoundingClientRect()).filter((r) => r.width > 0 && r.height > 0);
+  if (!rects.length) return null;
+  const left = Math.min(...rects.map((r) => r.left));
+  const top = Math.min(...rects.map((r) => r.top));
+  const right = Math.max(...rects.map((r) => r.right));
+  const bottom = Math.max(...rects.map((r) => r.bottom));
+  return { x: Math.round(left), y: Math.round(top), w: Math.round(right - left), h: Math.round(bottom - top) };
 };
 const sameRect = (a, b) => a === b || (a && b && a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h);
 
-/** The guided tour: dims the page, highlights one part of it and explains it. Started from the ? button in the settings menu. */
+/** The guided tour: gently dims the page, highlights one section, and explains it. */
 export default function HelpTour({ openMenu, closeMenu }) {
   const open = useTourStore((s) => s.open);
   return open ? <Tour openMenu={openMenu} closeMenu={closeMenu} /> : null;
@@ -25,53 +30,121 @@ export default function HelpTour({ openMenu, closeMenu }) {
 function Tour({ openMenu, closeMenu }) {
   const index = useTourStore((s) => s.step);
   const { go, stop } = useTourStore.getState();
-  const step = TOUR_STEPS[index];
+  const step = TOUR_STEPS[index] || TOUR_STEPS[0];
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const titleId = useId();
   const cardRef = useRef(null);
-  const from = useRef(pathname); // the page the tour was started on, restored when it ends
+  const from = useRef(pathname);
+  const prevDrawer = useRef(false);
 
-  const [found, setFound] = useState({ id: "", rect: null }); // where the target of step `id` is; rect null = not on this page
-  const [card, setCard] = useState({ w: 360, h: 240 });
+  const [rect, setRect] = useState(null);
+  const [scrolling, setScrolling] = useState(false);
+  const [card, setCard] = useState({ w: 340, h: 190 });
   const [view, setView] = useState(() => ({ w: window.innerWidth, h: window.innerHeight }));
 
-  const rect = step.target && found.id === step.id ? found.rect : null;
-
-  const finish = () => {
+  const finish = useCallback(() => {
     closeMenu();
     if (from.current !== pathname) navigate(from.current);
     stop();
-  };
-  const next = () => (index >= LAST ? finish() : go(index + 1));
-  const back = () => index > 0 && go(index - 1);
+  }, [closeMenu, pathname, navigate, stop]);
 
-  // Go to the step's page, open or close the settings menu, then keep the highlight on the target.
+  const next = useCallback(() => (index >= LAST ? finish() : go(index + 1)), [index, finish, go]);
+  const back = useCallback(() => index > 0 && go(index - 1), [index, go]);
+
+  // Navigate and open/close the drawer as needed, then measure the target once layout/drawer settles.
   useEffect(() => {
-    if (pathname !== step.route) navigate(step.route);
-    if (step.drawer) openMenu(); else closeMenu();
-    if (!step.target) return undefined;
+    if (pathname !== step.route) {
+      navigate(step.route);
+      return undefined;
+    }
 
-    const started = Date.now();
-    let scrolled = false;
-    const look = () => {
-      const el = document.querySelector(step.target);
-      if (!el) {
-        if (Date.now() - started > GIVE_UP_MS) setFound((f) => (f.id === step.id && !f.rect ? f : { id: step.id, rect: null }));
+    const drawerChanging = Boolean(step.drawer) !== prevDrawer.current;
+    prevDrawer.current = Boolean(step.drawer);
+    if (step.drawer) openMenu();
+    else closeMenu();
+
+    if (!step.target) {
+      const id = requestAnimationFrame(() => setRect(null));
+      return () => cancelAnimationFrame(id);
+    }
+
+    let cancelled = false;
+    let rafId = 0;
+    let targetObs = null;
+    let scrollClear = 0;
+    let settlingScroll = false;
+    const started = performance.now();
+
+    const measure = () => {
+      if (cancelled) return;
+      const els = [...document.querySelectorAll(step.target)];
+      const nextRect = unionRect(els);
+      if (nextRect) {
+        setRect((prev) => (sameRect(prev, nextRect) ? prev : nextRect));
+      }
+    };
+
+    const onScrollOrResize = () => {
+      if (settlingScroll) return;
+      setScrolling(true);
+      clearTimeout(scrollClear);
+      scrollClear = setTimeout(() => setScrolling(false), 120);
+      cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(() => {
+        setView({ w: window.innerWidth, h: window.innerHeight });
+        measure();
+      });
+    };
+
+    const attach = () => {
+      if (cancelled) return;
+      const els = [...document.querySelectorAll(step.target)];
+      const initial = unionRect(els);
+      if (!initial) {
+        if (performance.now() - started > GIVE_UP_MS) {
+          setRect(null);
+          return;
+        }
+        rafId = requestAnimationFrame(attach);
         return;
       }
-      if (!scrolled) {
-        scrolled = true;
-        el.scrollIntoView({ block: "center", inline: "nearest" });
+
+      const inView = initial.y >= 16 && initial.y + initial.h <= window.innerHeight - 16;
+      if (!inView) {
+        settlingScroll = true;
+        if (els.length === 1) {
+          els[0].scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" });
+        } else {
+          const delta = initial.y + initial.h / 2 - window.innerHeight / 2;
+          window.scrollBy({ top: delta, behavior: "instant" });
+        }
+        requestAnimationFrame(() => { settlingScroll = false; });
       }
-      const next = toRect(el);
-      setFound((f) => (f.id === step.id && sameRect(f.rect, next) ? f : { id: step.id, rect: next }));
+
+      measure();
+      targetObs = new ResizeObserver(measure);
+      els.forEach((el) => targetObs.observe(el));
     };
-    const timer = setInterval(look, WATCH_MS);
-    return () => clearInterval(timer);
+
+    const delay = drawerChanging ? DRAWER_SETTLE_MS : 0;
+    const timer = setTimeout(attach, delay);
+
+    window.addEventListener("scroll", onScrollOrResize, { passive: true, capture: true });
+    window.addEventListener("resize", onScrollOrResize, { passive: true });
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+      clearTimeout(scrollClear);
+      cancelAnimationFrame(rafId);
+      targetObs?.disconnect();
+      window.removeEventListener("scroll", onScrollOrResize, true);
+      window.removeEventListener("resize", onScrollOrResize);
+    };
   }, [step, pathname, navigate, openMenu, closeMenu]);
 
-  // Keyboard: arrows move, Esc leaves. Focus moves to the card so screen readers read the new step.
+  // Keyboard navigation: arrows move, Esc closes.
   useEffect(() => {
     const onKey = (e) => {
       if (e.key === "Escape") finish();
@@ -80,33 +153,55 @@ function Tour({ openMenu, closeMenu }) {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  });
-  useEffect(() => { cardRef.current?.focus({ preventScroll: true }); }, [step.id]);
+  }, [finish, next, back]);
 
-  // Keep the card's size and the screen size up to date for placing it.
   useEffect(() => {
+    cardRef.current?.focus({ preventScroll: true });
+  }, [step.id]);
+
+  // Track card dimensions cleanly when text changes.
+  useLayoutEffect(() => {
     const el = cardRef.current;
-    const onResize = () => setView({ w: window.innerWidth, h: window.innerHeight });
-    const watch = new ResizeObserver(() => setCard({ w: el.offsetWidth, h: el.offsetHeight }));
+    if (!el) return undefined;
+    const update = () => {
+      const w = el.offsetWidth;
+      const h = el.offsetHeight;
+      setCard((prev) => (prev.w === w && prev.h === h ? prev : { w, h }));
+    };
+    update();
+    const watch = new ResizeObserver(update);
     watch.observe(el);
-    window.addEventListener("resize", onResize);
-    return () => { watch.disconnect(); window.removeEventListener("resize", onResize); };
-  }, []);
+    return () => watch.disconnect();
+  }, [step.id]);
 
   const pos = placeCard(rect, card, view);
+  const cardX = Math.round(pos.left);
+  const cardY = Math.round(pos.top);
 
   return (
-    <div className="tour">
+    <div className={`tour${scrolling ? " is-scrolling" : ""}`}>
       {rect ? (
         <div
           className="tour-spot"
-          style={{ left: rect.x - TOUR_PAD, top: rect.y - TOUR_PAD, width: rect.w + TOUR_PAD * 2, height: rect.h + TOUR_PAD * 2 }}
+          style={{
+            transform: `translate(${rect.x - TOUR_PAD}px, ${rect.y - TOUR_PAD}px)`,
+            width: rect.w + TOUR_PAD * 2,
+            height: rect.h + TOUR_PAD * 2,
+          }}
         />
       ) : (
         <div className="tour-dim" />
       )}
 
-      <section ref={cardRef} className="tour-card" role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} style={pos}>
+      <section
+        ref={cardRef}
+        className="tour-card"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        tabIndex={-1}
+        style={{ transform: `translate(${cardX}px, ${cardY}px)` }}
+      >
         <header>
           <span className="tour-count">Step {index + 1} of {TOUR_STEPS.length}</span>
           <button type="button" className="tour-x" onClick={finish} aria-label="Close tour"><Icon name="x" /></button>
@@ -115,18 +210,13 @@ function Tour({ openMenu, closeMenu }) {
 
         <h3 id={titleId}>{step.title}</h3>
         <p>{step.body}</p>
-        {step.tips && (
-          <ul className="tour-tips">
-            {step.tips.map((t) => <li key={t}><Icon name="check" />{t}</li>)}
-          </ul>
-        )}
 
         <footer>
-          {index < LAST ? <button type="button" className="btn ghost sm" onClick={finish}>Skip tour</button> : <span />}
+          {index < LAST ? <button type="button" className="btn ghost sm" onClick={finish}>Skip</button> : <span />}
           <div className="tour-nav">
             {index > 0 && <button type="button" className="btn soft sm" onClick={back}><Icon name="chevronLeft" />Back</button>}
             <button type="button" className="btn primary sm" onClick={next}>
-              {index >= LAST ? "Finish" : "Next"}{index < LAST && <Icon name="chevronRight" />}
+              {index >= LAST ? "Done" : "Next"}{index < LAST && <Icon name="chevronRight" />}
             </button>
           </div>
         </footer>
