@@ -8,45 +8,52 @@
 .tour-dim {
   position: absolute;
   inset: 0;
-  background: rgba(11, 18, 32, 0.62);
+  background: rgba(11, 18, 32, 0.5);
 }
 
-// The highlight: a hole in the dim layer made with a huge shadow around the target.
+// Highlight cutout around the active target.
 .tour-spot {
-  position: absolute;
+  position: fixed;
+  left: 0;
+  top: 0;
   border-radius: 16px;
   box-shadow:
     0 0 0 2px var(--accent),
-    0 0 0 9999px rgba(11, 18, 32, 0.62);
+    0 0 0 6px color-mix(in srgb, var(--accent) 18%, transparent),
+    0 0 0 9999px rgba(11, 18, 32, 0.5);
   pointer-events: none;
 }
 
 .tour-card {
-  position: absolute;
-  width: min(360px, calc(100vw - 24px));
-  max-height: calc(100dvh - 24px);
-  overflow-y: auto;
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: min(368px, calc(100vw - 24px));
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding: 16px 18px 14px;
+  padding: 20px 22px 18px;
   border: 1px solid var(--line);
   border-radius: 18px;
   background: var(--surface);
   color: var(--ink);
-  box-shadow: 0 24px 48px -16px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 20px 44px -16px rgba(0, 0, 0, 0.42);
   outline: none;
 
   h3 {
+    margin: 4px 0 0;
     font-size: 1.05rem;
-    font-weight: 800;
-    line-height: 1.3;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    line-height: 1.35;
+    color: var(--ink);
   }
 
   p {
-    font-size: 0.9rem;
-    line-height: 1.55;
-    color: var(--muted);
+    margin: 0;
+    font-size: 0.92rem;
+    line-height: 1.65;
+    color: color-mix(in srgb, var(--ink) 86%, var(--muted));
   }
 
   header,
@@ -58,12 +65,12 @@
   }
 
   footer {
-    margin-top: 4px;
+    margin-top: 8px;
   }
 }
 
 .tour-count {
-  font-size: 0.74rem;
+  font-size: 0.72rem;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -107,54 +114,26 @@
   }
 }
 
-.tour-tips {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin: 0;
-  padding: 10px 12px;
-  list-style: none;
-  border-radius: 12px;
-  background: var(--raised);
-  font-size: 0.82rem;
-  line-height: 1.45;
-  color: var(--ink);
-
-  li {
-    display: flex;
-    align-items: flex-start;
-    gap: 8px;
-  }
-
-  svg {
-    width: 14px;
-    height: 14px;
-    margin-top: 3px;
-    color: var(--good);
-  }
-}
-
 .tour-nav {
   display: flex;
   gap: 6px;
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .tour-spot {
-    transition:
-      left 0.25s ease,
-      top 0.25s ease,
-      width 0.25s ease,
-      height 0.25s ease;
-  }
+  .tour:not(.is-scrolling) {
+    .tour-spot {
+      transition:
+        transform 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+        width 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+        height 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    }
 
-  .tour-card {
-    transition:
-      left 0.25s ease,
-      top 0.25s ease;
+    .tour-card {
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    }
   }
 
   .tour-bar span {
-    transition: width 0.25s ease;
+    transition: width 0.28s cubic-bezier(0.22, 1, 0.36, 1);
   }
 }
