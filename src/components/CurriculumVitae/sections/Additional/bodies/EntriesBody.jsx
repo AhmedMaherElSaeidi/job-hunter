@@ -2,57 +2,96 @@
 import Icon from "../../../../Icon/Icon";
 import DateModeFields from "../../../shared/DateModeFields/DateModeFields";
 import LinksField from "../../../shared/LinksField/LinksField";
+import SortableGroups from "../../../shared/SortableGroups/SortableGroups";
 import { extractEntryLinks, formatUrlDisplay, normalizeUrl } from "../../../../../utils/cvSections";
 import { EMPTY_ENTRY } from "../../../../../utils/additionalDrafts";
 
-function Editor({ draft, setDraft, fields, labels }) {
+let nextUid = 0;
+const withUid = (entry) => ({ ...entry, _uid: entry._uid || `ent-${++nextUid}` });
+
+function EntryDraftCard({ ent, index, fields, labels, handle, onUpdate, onRemove }) {
+  return (
+    <div className="cv-edit-entry">
+      {handle && (
+        <div className="cv-edit-group-head">
+          {handle}
+          <span>{labels.noun ? `${labels.noun} ${index + 1}` : `Entry ${index + 1}`}</span>
+        </div>
+      )}
+      {fields.provider ? (
+        <div className="cv-edit-grid two">
+          <label className="cv-edit-field">
+            <span>{labels.title}</span>
+            <input type="text" value={ent.title} onChange={(e) => onUpdate({ title: e.target.value })} placeholder={labels.titlePlaceholder} />
+          </label>
+          <label className="cv-edit-field">
+            <span>{labels.provider || "Provider"}</span>
+            <input type="text" value={ent.provider || ""} onChange={(e) => onUpdate({ provider: e.target.value })} placeholder={labels.providerPlaceholder || "Provider"} />
+          </label>
+        </div>
+      ) : (
+        <label className="cv-edit-field">
+          <span>{labels.title}</span>
+          <input type="text" value={ent.title} onChange={(e) => onUpdate({ title: e.target.value })} placeholder={labels.titlePlaceholder} />
+        </label>
+      )}
+      {fields.date && <DateModeFields value={ent} onChange={onUpdate} />}
+      {fields.links && (
+        <LinksField links={ent.links} onChange={(next) => onUpdate({ links: next })} />
+      )}
+      {fields.details && (
+        <label className="cv-edit-field">
+          <span>Details (one per line)</span>
+          <textarea
+            className="cv-textarea"
+            rows={Math.min(5, Math.max(2, ent.linesText.split("\n").length))}
+            value={ent.linesText}
+            onChange={(e) => onUpdate({ linesText: e.target.value })}
+            placeholder="One item per line"
+          />
+        </label>
+      )}
+      <div className="cv-edit-foot">
+        <button type="button" className="cv-act-btn" onClick={onRemove}>{labels.remove}</button>
+      </div>
+    </div>
+  );
+}
+
+function Editor({ draft, setDraft, fields, labels, sortable }) {
   const update = (ei, patch) => setDraft({ ...draft, entriesDraft: draft.entriesDraft.map((x, k) => (k === ei ? { ...x, ...patch } : x)) });
   const remove = (ei) => setDraft({ ...draft, entriesDraft: draft.entriesDraft.filter((_, k) => k !== ei) });
+  const add = () => setDraft({ ...draft, entriesDraft: [...draft.entriesDraft, withUid({ ...EMPTY_ENTRY, links: [""] })] });
+
+  const renderCard = (ent, ei, handle = null) => (
+    <EntryDraftCard
+      key={sortable ? undefined : ei}
+      ent={ent}
+      index={ei}
+      fields={fields}
+      labels={labels}
+      handle={handle}
+      onUpdate={(patch) => update(ei, patch)}
+      onRemove={() => remove(ei)}
+    />
+  );
 
   return (
     <>
-      {draft.entriesDraft.map((ent, ei) => (
-        <div key={ei} className="cv-edit-entry">
-          {fields.provider ? (
-            <div className="cv-edit-grid two">
-              <label className="cv-edit-field">
-                <span>{labels.title}</span>
-                <input type="text" value={ent.title} onChange={(e) => update(ei, { title: e.target.value })} placeholder={labels.titlePlaceholder} />
-              </label>
-              <label className="cv-edit-field">
-                <span>{labels.provider || "Provider"}</span>
-                <input type="text" value={ent.provider || ""} onChange={(e) => update(ei, { provider: e.target.value })} placeholder={labels.providerPlaceholder || "Provider"} />
-              </label>
-            </div>
-          ) : (
-            <label className="cv-edit-field">
-              <span>{labels.title}</span>
-              <input type="text" value={ent.title} onChange={(e) => update(ei, { title: e.target.value })} placeholder={labels.titlePlaceholder} />
-            </label>
-          )}
-          {fields.date && <DateModeFields value={ent} onChange={(patch) => update(ei, patch)} />}
-          {fields.links && (
-            <LinksField links={ent.links} onChange={(next) => update(ei, { links: next })} />
-          )}
-          {fields.details && (
-            <label className="cv-edit-field">
-              <span>Details (one per line)</span>
-              <textarea
-                className="cv-textarea"
-                rows={Math.min(5, Math.max(2, ent.linesText.split("\n").length))}
-                value={ent.linesText}
-                onChange={(e) => update(ei, { linesText: e.target.value })}
-                placeholder="One item per line"
-              />
-            </label>
-          )}
-          <div className="cv-edit-foot">
-            <button type="button" className="cv-act-btn" onClick={() => remove(ei)}>{labels.remove}</button>
-          </div>
-        </div>
-      ))}
+      {sortable ? (
+        <SortableGroups
+          items={draft.entriesDraft}
+          label={labels.noun || "entry"}
+          getId={(ent, i) => ent._uid || `entry-${i}`}
+          onReorder={(next) => setDraft({ ...draft, entriesDraft: next })}
+        >
+          {(ent, ei, handle) => renderCard(ent, ei, handle)}
+        </SortableGroups>
+      ) : (
+        draft.entriesDraft.map((ent, ei) => renderCard(ent, ei))
+      )}
       <div>
-        <button type="button" className="cv-act-btn" onClick={() => setDraft({ ...draft, entriesDraft: [...draft.entriesDraft, { ...EMPTY_ENTRY, links: [""] }] })}>
+        <button type="button" className="cv-act-btn" onClick={add}>
           {labels.add}
         </button>
       </div>
@@ -60,45 +99,65 @@ function Editor({ draft, setDraft, fields, labels }) {
   );
 }
 
-function View({ section, labels, hl }) {
+function EntryItem({ entry, hl, handle = null }) {
+  const { title, links, lines } = extractEntryLinks(entry);
+  const bullets = lines.filter((l) => l.type === "li");
+  const notes = lines.filter((l) => l.type === "ln");
+  const hasHead = Boolean(title || entry.provider || entry.date || links.length > 0);
+
+  return (
+    <article className="cv-add-entry">
+      {(hasHead || handle) && (
+        <div className={handle ? "cv-add-entry-row" : undefined}>
+          {handle}
+          {hasHead && (
+            <div className="cv-exp-head">
+              <div className="cv-add-title-wrap">
+                {title && <h5>{hl(title)}</h5>}
+                {entry.provider && <p className="cv-cert-provider">{hl(entry.provider)}</p>}
+                {links.length > 0 && (
+                  <div className="cv-link-pills">
+                    <span className="cv-link-prefix">URL:</span>
+                    {links.map((u, li) => (
+                      <a key={li} className="cv-link-pill" href={normalizeUrl(u)} target="_blank" rel="noreferrer">
+                        <Icon name="link" />
+                        <span>{formatUrlDisplay(u)}</span>
+                      </a>
+                    ))}
+                  </div>
+                )}
+              </div>
+              {entry.date && <span className="cv-date-pill">{entry.date}</span>}
+            </div>
+          )}
+        </div>
+      )}
+      {notes.map((n, k) => <p key={k} className="cv-note-line">{hl(n.text)}</p>)}
+      {bullets.length > 0 && (
+        <ul className="cv-bullets">
+          {bullets.map((b, k) => <li key={k}>{hl(b.text)}</li>)}
+        </ul>
+      )}
+    </article>
+  );
+}
+
+function View({ section, labels, hl, sortable, onSave }) {
   if (section.entries.length === 0) return <p className="cv-empty">{labels.empty}</p>;
+
   return (
     <div className="cv-add-entries">
-      {section.entries.map((e, ei) => {
-        const { title, links, lines } = extractEntryLinks(e);
-        const bullets = lines.filter((l) => l.type === "li");
-        const notes = lines.filter((l) => l.type === "ln");
-        return (
-          <article key={ei} className="cv-add-entry">
-            {(title || e.provider || e.date || links.length > 0) && (
-              <div className="cv-exp-head">
-                <div className="cv-add-title-wrap">
-                  {title && <h5>{hl(title)}</h5>}
-                  {e.provider && <p className="cv-cert-provider">{hl(e.provider)}</p>}
-                  {links.length > 0 && (
-                    <div className="cv-link-pills">
-                      <span className="cv-link-prefix">URL:</span>
-                      {links.map((u, li) => (
-                        <a key={li} className="cv-link-pill" href={normalizeUrl(u)} target="_blank" rel="noreferrer">
-                          <Icon name="link" />
-                          <span>{formatUrlDisplay(u)}</span>
-                        </a>
-                      ))}
-                    </div>
-                  )}
-                </div>
-                {e.date && <span className="cv-date-pill">{e.date}</span>}
-              </div>
-            )}
-            {notes.map((n, k) => <p key={k} className="cv-note-line">{hl(n.text)}</p>)}
-            {bullets.length > 0 && (
-              <ul className="cv-bullets">
-                {bullets.map((b, k) => <li key={k}>{hl(b.text)}</li>)}
-              </ul>
-            )}
-          </article>
-        );
-      })}
+      {sortable ? (
+        <SortableGroups
+          items={section.entries}
+          label={labels.noun || "entry"}
+          onReorder={(next) => onSave({ ...section, entries: next })}
+        >
+          {(e, _ei, handle) => <EntryItem entry={e} hl={hl} handle={handle} />}
+        </SortableGroups>
+      ) : (
+        section.entries.map((e, ei) => <EntryItem key={ei} entry={e} hl={hl} />)
+      )}
     </div>
   );
 }
@@ -106,7 +165,8 @@ function View({ section, labels, hl }) {
 /** Body of any standard entries-based section, configured from additionalConfig.js. */
 export default function EntriesBody({ editing, config, section, ...props }) {
   const fields = { ...config.fields, ...(section?.fields && !Array.isArray(section.fields) ? section.fields : {}) };
+  const sortable = Boolean(config.sortable);
   return editing
-    ? <Editor {...props} fields={fields} labels={config.labels} />
-    : <View {...props} section={section} labels={config.labels} />;
+    ? <Editor {...props} fields={fields} labels={config.labels} sortable={sortable} />
+    : <View {...props} section={section} labels={config.labels} sortable={sortable} />;
 }

@@ -7,11 +7,11 @@ import { formatDateValue, inferDateFormat, toIsoDate } from "./dateFormat.js";
 export const EMPTY_ENTRY = { title: "", provider: "", dateMode: EDU_DATE_MODE.RANGE, from: "", to: "", present: false, gradYear: "", gradMonth: "", links: [""], linesText: "" };
 
 function entriesToDraft(s) {
-  const entries = (s.entries || []).map((e) => {
+  const entries = (s.entries || []).map((e, i) => {
     const { title, links, lines } = extractEntryLinks(e);
-    return { title, provider: e.provider || "", ...parseEducationDate(e.date), links: links.length ? links : [""], linesText: lines.map((l) => l.text).join("\n") };
+    return { _uid: `ent-${i}-${Date.now()}`, title, provider: e.provider || "", ...parseEducationDate(e.date), links: links.length ? links : [""], linesText: lines.map((l) => l.text).join("\n") };
   });
-  return { ...s, entriesDraft: entries.length ? entries : [{ ...EMPTY_ENTRY, links: [""] }] };
+  return { ...s, entriesDraft: entries.length ? entries : [{ ...EMPTY_ENTRY, _uid: `ent-0-${Date.now()}`, links: [""] }] };
 }
 
 function entriesFromDraft(d) {

@@ -7,8 +7,9 @@ import { ENTRY_FIELDS, entryLabels } from "../../../../constants/cvSectionTypes.
 export const ADDITIONAL_CONFIGS = {
   projects: {
     body: "entries",
+    sortable: true,
     fields: ENTRY_FIELDS,
-    labels: entryLabels("project", "Project Name", "Project name"),
+    labels: { ...entryLabels("project", "Project Name", "Project name"), noun: "project" },
   },
   courses: {
     body: "entries",
