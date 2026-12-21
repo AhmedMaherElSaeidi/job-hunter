@@ -695,8 +695,8 @@ export function sectionsToText(s) {
 export const additionalKey = (section, index) =>
   `${ADDITIONAL_PREFIX}${section.id ?? `${section.title}-${index}`}`;
 
-/** Saved drag order merged with the sections that exist now: unknown keys dropped, new sections appended. */
-export function resolveSectionOrder(saved, additional = []) {
+/** Saved drag order (or uploaded CV order) merged with the sections that exist now: unknown keys dropped, new sections appended. */
+export function resolveSectionOrder(saved, additional = [], fallbackOrder = null) {
   const valid = [...DEFAULT_CORE_ORDER, ...additional.map(additionalKey)];
   const source = Array.isArray(saved) && saved.length > 0 ? saved : fallbackOrder;
   const kept = (Array.isArray(source) ? source : []).filter(
