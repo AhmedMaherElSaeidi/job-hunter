@@ -68,7 +68,7 @@ function OutputPreview({ cv }) {
 }
 
 const NOTES = {
-  edit: "Edit your sections here. Drag them to reorder, or fold them up with the arrow. Entries with dates are listed newest first. Highlighted words are the skills listed in your CV.",
+  edit: "Edit your sections here. Drag them to reorder, or fold them up with the arrow. Highlighted words are the skills listed in your CV.",
   original: "The file you uploaded, unchanged.",
   preview: "This is how the downloaded PDF will look, with your edits and section order applied.",
 };
