@@ -5,8 +5,19 @@ import { DATE_FORMAT_OPTIONS } from "../../../constants/cvConstants";
 import { parseCertificates } from "../../../utils/cvSections";
 import { EMPTY_CERT } from "../../../utils/additionalDrafts";
 
-function Editor({ draft, setDraft, type }) {
-  const L = type.labels;
+// Certificates are the only section with a provider (issuer).
+const LABELS = {
+  name: "Certificate Name",
+  namePlaceholder: "Certificate name",
+  provider: "Provider",
+  providerPlaceholder: "Issuer / Organization",
+  add: "+ Add certificate",
+  remove: "Remove certificate",
+  empty: "No certificates added yet. Click Edit to add a certificate.",
+};
+
+function Editor({ draft, setDraft }) {
+  const L = LABELS;
   const update = (ci, patch) => setDraft({ ...draft, certsDraft: draft.certsDraft.map((x, k) => (k === ci ? { ...x, ...patch } : x)) });
   const remove = (ci) => setDraft({ ...draft, certsDraft: draft.certsDraft.filter((_, k) => k !== ci) });
   return (
@@ -42,9 +53,9 @@ function Editor({ draft, setDraft, type }) {
   );
 }
 
-function View({ section, type, hl }) {
+function View({ section, hl }) {
   const items = parseCertificates(section);
-  if (items.length === 0) return <p className="cv-empty">{type.labels.empty}</p>;
+  if (items.length === 0) return <p className="cv-empty">{LABELS.empty}</p>;
   return (
     <div className="cv-cert-list">
       {items.map((c, ci) => (
