@@ -105,10 +105,6 @@ export default function JobModal({ job, onClose }) {
             <h4>Job description</h4>
             {description ? <div className="jm-text">{description}</div> : <p className="note">This posting has no description. Open it on {source} to read it.</p>}
           </section>
-
-          {j.link && (
-            <p className="note jm-src">Source link: <a href={j.link} target="_blank" rel="noreferrer">{j.link}</a></p>
-          )}
         </div>
       )}
     </Modal>
