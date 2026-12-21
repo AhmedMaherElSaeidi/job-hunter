@@ -1,0 +1,60 @@
+.sp-quota-note {
+  margin: 0;
+}
+
+.sp-quota {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+
+  p {
+    margin: 0;
+    font-size: 0.82rem;
+    color: var(--muted);
+
+    b {
+      color: var(--good);
+    }
+  }
+
+  &.low p b,
+  &.out p b {
+    color: var(--warn);
+  }
+}
+
+// When the monthly quota starts again. Stands out in the warning colour once a token is empty.
+.sp-reset {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+
+  svg {
+    width: 13px;
+    height: 13px;
+  }
+
+  .out & {
+    color: var(--warn);
+    font-weight: 700;
+  }
+}
+
+.sp-quota-bar {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--soft);
+  overflow: hidden;
+
+  span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--good);
+  }
+
+  .low & span,
+  .out & span {
+    background: var(--warn);
+  }
+}

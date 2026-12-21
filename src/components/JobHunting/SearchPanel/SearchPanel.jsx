@@ -3,38 +3,42 @@ import { useOutletContext } from "react-router-dom";
 import Card from "../../Card/Card";
 import Icon from "../../Icon/Icon";
 import Toggle from "../../Toggle/Toggle";
+import QuotaMeter from "../QuotaMeter/QuotaMeter";
 import { WINDOW_LABELS } from "../../../constants/providerConstants";
 import { useCvStore } from "../../../hooks/useCvStore";
 import { useProviderStore } from "../../../hooks/useProviderStore";
 import { useSearchStore } from "../../../hooks/useSearchStore";
-import { PROVIDER_LIST, getProvider } from "../../../services/providers";
+import { getProvider } from "../../../services/providers";
 import { planStats } from "../../../services/jobSourceService";
 import { effectiveTitles } from "../../../utils/cvPositions";
-import { resetText } from "../../../utils/quotaFormat";
+import { earliestReset } from "../../../utils/quotaReset";
 import { countryCount, resolveTargets } from "../../../utils/searchPlan";
 import "./SearchPanel.scss";
 
 const NO_QUOTA = {};
-const money = (n) => `$${n.toFixed(2)}`;
-const mask = (token) => (token.length > 8 ? `${token.slice(0, 4)}••••${token.slice(-4)}` : "••••");
 
-function QuotaMeter({ q }) {
-  if (!q) return <p className="note sp-quota-note">Quota not checked yet.</p>;
-  if (q.state === "loading") return <p className="note sp-quota-note">Checking quota...</p>;
-  if (q.state === "error") return <p className="note warn-text sp-quota-note">{q.text}</p>;
-  const pct = q.limitUsd > 0 ? Math.min(100, Math.round((q.leftUsd / q.limitUsd) * 100)) : 0;
-  const level = q.leftUsd <= 0 ? "out" : pct < 15 ? "low" : "ok";
-  const reset = resetText(q.resetsAt);
-  return (
-    <div className={`sp-quota ${level}`}>
-      <div className="sp-quota-bar" aria-hidden="true"><span style={{ width: `${pct}%` }} /></div>
-      <p>
-        <b>{q.leftUsd <= 0 ? "No quota left" : `${money(q.leftUsd)} left`}</b> of {money(q.limitUsd)}
-        {q.leftUsd > 0 && <> · about {q.approxResults.toLocaleString()} results</>}
-      </p>
-      {reset && <p className="sp-reset"><Icon name="calendar" />{reset}</p>}
-    </div>
-  );
+function summarizeQuota(filled, quota) {
+  if (!filled.length) return null;
+  const entries = filled.map((t) => quota[t.id]).filter(Boolean);
+  const okItems = entries.filter((q) => q.state === "ok");
+  const loading = entries.some((q) => q.state === "loading");
+
+  if (okItems.length > 0) {
+    const leftUsd = okItems.reduce((sum, q) => sum + (q.leftUsd || 0), 0);
+    const limitUsd = okItems.reduce((sum, q) => sum + (q.limitUsd || 0), 0);
+    const approxResults = okItems.reduce((sum, q) => sum + (q.approxResults || 0), 0);
+    const tokenQuotaMap = Object.fromEntries(filled.map((t) => [t.id, quota[t.id]]));
+    return {
+      state: "ok",
+      leftUsd,
+      limitUsd,
+      approxResults,
+      resetsAt: leftUsd <= 0 ? earliestReset(tokenQuotaMap) : "",
+    };
+  }
+
+  if (loading) return { state: "loading" };
+  return entries.find((q) => q.state === "error") || null;
 }
 
 export default function SearchPanel() {
@@ -43,14 +47,14 @@ export default function SearchPanel() {
   const selectedId = useProviderStore((s) => s.selectedId);
   const account = useProviderStore((s) => s.accounts[s.selectedId]);
   const quota = useProviderStore((s) => s.quota[s.selectedId]) || NO_QUOTA;
-  const names = useProviderStore((s) => s.names[s.selectedId]) || NO_QUOTA; // "@username" per token, once known
   const steps = useProviderStore((s) => s.steps);
   const search = useSearchStore();
-  const { select, setAutoSwitch, refreshQuota } = useProviderStore.getState();
+  const { refreshQuota } = useProviderStore.getState();
 
   const provider = getProvider(selectedId);
   const filled = account.tokens.filter((t) => t.value.trim());
   const checking = filled.some((t) => quota[t.id]?.state === "loading");
+  const totalQuota = useMemo(() => summarizeQuota(filled, quota), [filled, quota]);
 
   // Read the quota when the panel opens or the provider changes (not on every keystroke in the token box).
   useEffect(() => {
@@ -74,35 +78,22 @@ export default function SearchPanel() {
         : "";
 
   return (
-    <Card icon="search" tour="search" title="Search jobs" collapsible subtitle={`${provider.label} · ${filled.length} token${filled.length === 1 ? "" : "s"}`}>
-      {PROVIDER_LIST.length > 0 && (
-        <div className="field">
-          <label htmlFor="sp-provider">Provider</label>
-          <span className="input-wrap">
-            <select id="sp-provider" value={selectedId} onChange={(e) => select(e.target.value)} disabled={search.running}>
-              {PROVIDER_LIST.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
-            </select>
-            <Icon name="chevron" className="trail" />
-          </span>
-        </div>
-      )}
-
+    <Card
+      icon="search"
+      tour="search"
+      title="Search jobs"
+      collapsible
+      defaultOpen
+      subtitle={`${provider.label} · ${filled.length} token${filled.length === 1 ? "" : "s"}`}
+    >
       <div className="field">
-        <span>Tokens and quota available</span>
         {filled.length ? (
-          <ul className="sp-tokens">
-            {filled.map((t, i) => (
-              <li key={t.id} className="sp-token">
-                <div className="sp-token-head">
-                  <span className="sp-token-name">{names[t.id] || `Token ${i + 1}`}{i === 0 && " (primary)"}</span>
-                  <code>{mask(t.value.trim())}</code>
-                </div>
-                <QuotaMeter q={quota[t.id]} />
-              </li>
-            ))}
-          </ul>
+          <div className="sp-token">
+            <span>Quota available ( {provider.label} )</span>
+            <QuotaMeter q={totalQuota} />
+          </div>
         ) : (
-          <p className="note">No token yet. Add one in the profile menu.</p>
+          <p className="note">No token yet. Add one in Manage tokens.</p>
         )}
         <div className="sp-actions">
           <button type="button" className="btn soft sm" disabled={!filled.length || checking} onClick={() => refreshQuota(selectedId)}>
@@ -117,12 +108,6 @@ export default function SearchPanel() {
       </div>
 
       <div className="toggles">
-        <Toggle
-          label="Switch tokens automatically"
-          hint="Use the next token when quota runs out"
-          checked={account.autoSwitch}
-          onChange={(v) => setAutoSwitch(selectedId, v)}
-        />
         <Toggle
           label="Only fetch new jobs"
           hint="Skip what earlier searches already covered, to save tokens"

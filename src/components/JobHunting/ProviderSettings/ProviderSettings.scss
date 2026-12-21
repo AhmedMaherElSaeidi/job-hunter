@@ -2,6 +2,24 @@
   width: 100%;
 }
 
+.provider-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 8px;
+
+  .btn {
+    width: 100%;
+    white-space: nowrap;
+  }
+}
+
+.token-quota {
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--raised);
+}
+
 .token-list {
   display: flex;
   flex-direction: column;
