@@ -1,6 +1,7 @@
 import { useState } from "react";
 import Icon from "../../../../Icon/Icon";
 import DateModeFields from "../../../shared/DateModeFields/DateModeFields";
+import LinksField from "../../../shared/LinksField/LinksField";
 import CustomFieldSchemaEditor from "../../../shared/CustomFieldSchemaEditor/CustomFieldSchemaEditor";
 import { formatUrlDisplay, normalizeUrl } from "../../../../../utils/cvSections";
 import { makeEmptyCustomEntry } from "../../../../../utils/additionalDrafts";
@@ -16,35 +17,7 @@ function FieldInput({ field, value, onChange }) {
   }
 
   if (field.type === "links") {
-    const links = Array.isArray(value) && value.length ? value : [""];
-    return (
-      <div className="cv-edit-links">
-        <span className="cv-field-label">{field.label}</span>
-        {links.map((link, li) => (
-          <div key={li} className="cv-edit-link-row">
-            <input
-              type="text"
-              value={link}
-              onChange={(e) => onChange(links.map((x, k) => (k === li ? e.target.value : x)))}
-              placeholder="https://..."
-            />
-            <button
-              type="button"
-              className="cv-act-btn"
-              onClick={() => {
-                const next = links.filter((_, k) => k !== li);
-                onChange(next.length ? next : [""]);
-              }}
-            >
-              Remove
-            </button>
-          </div>
-        ))}
-        <div>
-          <button type="button" className="cv-act-btn" onClick={() => onChange([...links, ""])}>+ Add URL</button>
-        </div>
-      </div>
-    );
+    return <LinksField label={field.label} links={value} onChange={onChange} />;
   }
 
   if (field.type === "bullets" || field.type === "textarea") {
@@ -74,6 +47,35 @@ function FieldInput({ field, value, onChange }) {
       />
     </label>
   );
+}
+
+function CustomFieldValue({ field, value, hl }) {
+  if (!value || (Array.isArray(value) && !value.length)) return null;
+
+  if (field.type === "bullets") {
+    return (
+      <ul className="cv-bullets">
+        {value.map((b, k) => <li key={k}>{hl(b)}</li>)}
+      </ul>
+    );
+  }
+
+  if (field.type === "tags") {
+    return (
+      <div className="cv-skill-group inline">
+        <span className="cv-skill-cat">{field.label}:</span>
+        <div className="cv-chips">
+          {value.map((tag, k) => <span key={k} className="cv-chip">{tag}</span>)}
+        </div>
+      </div>
+    );
+  }
+
+  if (field.type === "textarea") {
+    return <p className="cv-note-line">{hl(value)}</p>;
+  }
+
+  return <p className="cv-note-line"><b>{field.label}:</b> {hl(value)}</p>;
 }
 
 function Editor({ draft, setDraft, config }) {
@@ -147,7 +149,6 @@ function View({ section, config, hl }) {
         const primaryDate = fields.find((f) => f.type === "date" && values[f.id]);
         const linkFields = fields.filter((f) => f.type === "links" && Array.isArray(values[f.id]) && values[f.id].length > 0);
         const allLinks = linkFields.flatMap((f) => values[f.id]);
-
         const bodyFields = fields.filter((f) => f !== primaryText && f !== primaryDate && f.type !== "links");
 
         return (
@@ -171,31 +172,9 @@ function View({ section, config, hl }) {
                 {primaryDate && <span className="cv-date-pill">{values[primaryDate.id]}</span>}
               </div>
             )}
-            {bodyFields.map((f) => {
-              const val = values[f.id];
-              if (!val || (Array.isArray(val) && !val.length)) return null;
-              if (f.type === "bullets") {
-                return (
-                  <ul key={f.id} className="cv-bullets">
-                    {val.map((b, k) => <li key={k}>{hl(b)}</li>)}
-                  </ul>
-                );
-              }
-              if (f.type === "tags") {
-                return (
-                  <div key={f.id} className="cv-skill-group inline">
-                    <span className="cv-skill-cat">{f.label}:</span>
-                    <div className="cv-chips">
-                      {val.map((tag, k) => <span key={k} className="cv-chip">{tag}</span>)}
-                    </div>
-                  </div>
-                );
-              }
-              if (f.type === "textarea") {
-                return <p key={f.id} className="cv-note-line">{hl(val)}</p>;
-              }
-              return <p key={f.id} className="cv-note-line"><b>{f.label}:</b> {hl(val)}</p>;
-            })}
+            {bodyFields.map((f) => (
+              <CustomFieldValue key={f.id} field={f} value={values[f.id]} hl={hl} />
+            ))}
           </article>
         );
       })}

@@ -1,12 +1,10 @@
-import { useCallback, useMemo, useRef, useState } from "react";
-import { flushSync } from "react-dom";
-import { DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors } from "@dnd-kit/core";
-import { SortableContext, arrayMove, sortableKeyboardCoordinates, verticalListSortingStrategy } from "@dnd-kit/sortable";
+import { useMemo } from "react";
+import { DndContext, closestCenter } from "@dnd-kit/core";
+import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { useCvStore } from "../../../hooks/useCvStore";
 import { CORE_SECTION, EXTRA_PRESETS } from "../../../constants/cvConstants";
 import { additionalKey, buildCvSections, extractCvSkills, hasPersonalData, hasSkillsData } from "../../../utils/cvSections";
 import { useHighlight } from "../../../hooks/useHighlight";
-import { keepInPlace } from "../../../utils/scrollAnchor";
 import PersonalInfoCard from "../sections/PersonalInfo/PersonalInfoCard";
 import { PERSONAL_INFO_CONFIG } from "../sections/PersonalInfo/personalInfoConfig";
 import AdditionalCard from "../sections/Additional/AdditionalCard";
@@ -14,6 +12,7 @@ import { CORE_SECTION_REGISTRY } from "../sections/sectionRegistry";
 import SortableItem from "../shared/SortableItem/SortableItem";
 import AddSectionBar from "../AddSectionBar/AddSectionBar";
 import { createSection } from "../../../utils/additionalDrafts";
+import { useCvSectionBoard } from "../../../hooks/useCvSectionBoard";
 import "./CvBlocks.scss";
 
 export default function CvBlocks({ cv, skills }) {
@@ -22,32 +21,42 @@ export default function CvBlocks({ cv, skills }) {
   const setOrder = useCvStore((s) => s.setOrder);
   const sections = useMemo(() => buildCvSections(cv), [cv]);
   const { personal, summary, skills: cvSkills, experience, internships, education, additional, order } = sections;
+
   // Highlight the skills listed in this CV, plus any from a ranking profile.
   const highlightTerms = useMemo(() => ({ ...extractCvSkills(sections), ...skills }), [sections, skills]);
   const hl = useHighlight(highlightTerms);
+
   const scratch = Boolean(cv.scratch);
   const edits = cv.edits || {};
   const removed = new Set(edits.removed || []);
 
-  // Folding: the sections the user folded, and a drag in progress (which folds every section to its title).
-  const [folded, setFolded] = useState(() => new Set());
-  const [dragging, setDragging] = useState(false);
-  const [lockedHeight, setLockedHeight] = useState(null); // keeps the page as tall as it was while sections are folded
-  const listRef = useRef(null);
-  const dragStarted = useRef(false);
+  const showPersonal = !removed.has("personal") && (scratch || "personal" in edits || hasPersonalData(personal));
+  const show = {
+    [CORE_SECTION.SUMMARY]: !removed.has("summary") && (scratch || "summary" in edits || summary.paragraphs.length > 0),
+    [CORE_SECTION.EXPERIENCE]: !removed.has("experience") && (scratch || "experience" in edits || experience.length > 0),
+    [CORE_SECTION.INTERNSHIPS]: !removed.has("internships") && ("internships" in edits || internships.length > 0),
+    [CORE_SECTION.EDUCATION]: !removed.has("education") && (scratch || "education" in edits || education.length > 0),
+    [CORE_SECTION.SKILLS]: !removed.has("skills") && (scratch || "skills" in edits || hasSkillsData(cvSkills)),
+  };
 
-  const toggleFold = useCallback((key) => {
-    setFolded((prev) => {
-      const next = new Set(prev);
-      if (!next.delete(key)) next.add(key);
-      return next;
-    });
-  }, []);
+  // Sections on screen, in the order the user arranged them (or uploaded CV order). The PDF uses the same order.
+  const additionalByKey = new Map(additional.map((s, i) => [additionalKey(s, i), { section: s, index: i }]));
+  const visibleKeys = order.filter((k) => (k in show ? show[k] : additionalByKey.has(k)));
 
-  const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
-    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
-  );
+  const {
+    listRef,
+    sensors,
+    folded,
+    dragging,
+    lockedHeight,
+    toggleFold,
+    collapseAll,
+    expandAll,
+    foldAll,
+    handleDragStart,
+    handleDragCancel,
+    handleDragEnd,
+  } = useCvSectionBoard({ order, visibleKeys, setOrder });
 
   const saveAdditionalSection = (idx, updated) => {
     const next = updated
@@ -76,15 +85,6 @@ export default function CvBlocks({ cv, skills }) {
     }
   };
 
-  const showPersonal = !removed.has("personal") && (scratch || "personal" in edits || hasPersonalData(personal));
-  const show = {
-    [CORE_SECTION.SUMMARY]: !removed.has("summary") && (scratch || "summary" in edits || summary.paragraphs.length > 0),
-    [CORE_SECTION.EXPERIENCE]: !removed.has("experience") && (scratch || "experience" in edits || experience.length > 0),
-    [CORE_SECTION.INTERNSHIPS]: !removed.has("internships") && ("internships" in edits || internships.length > 0),
-    [CORE_SECTION.EDUCATION]: !removed.has("education") && (scratch || "education" in edits || education.length > 0),
-    [CORE_SECTION.SKILLS]: !removed.has("skills") && (scratch || "skills" in edits || hasSkillsData(cvSkills)),
-  };
-
   const missingCore = [
     !showPersonal && [PERSONAL_INFO_CONFIG.addTitle, () => restoreCoreSection("personal", personal)],
     ...Object.entries(CORE_SECTION_REGISTRY).map(([key, entry]) =>
@@ -94,59 +94,6 @@ export default function CvBlocks({ cv, skills }) {
 
   const existingTitles = new Set(additional.map((s) => s.title.toLowerCase()));
   const availablePresets = EXTRA_PRESETS.filter(([t]) => !existingTitles.has(t.toLowerCase()));
-
-  // Sections on screen, in the order the user arranged them. The PDF uses the same order.
-  const additionalByKey = new Map(additional.map((s, i) => [additionalKey(s, i), { section: s, index: i }]));
-  const visibleKeys = order.filter((k) => (k in show ? show[k] : additionalByKey.has(k)));
-
-  const cardOf = (key) => listRef.current?.querySelector(`[data-cv-key="${CSS.escape(key)}"]`);
-
-  // Fold every section at the moment a handle is pressed, before dnd-kit measures the list, so it measures
-  // the folded list. The pressed card is kept under the pointer. A press that never becomes a drag unfolds again.
-  const foldAll = (event, card) => {
-    if (dragging || !event.isPrimary || event.button !== 0 || !listRef.current) return;
-    dragStarted.current = false;
-    const height = listRef.current.offsetHeight;
-    keepInPlace(card, () =>
-      flushSync(() => {
-        setLockedHeight(height);
-        setDragging(true);
-      }),
-    );
-    const release = () => {
-      document.removeEventListener("pointerup", release);
-      document.removeEventListener("pointercancel", release);
-      if (!dragStarted.current) unfoldAll(card);
-    };
-    document.addEventListener("pointerup", release);
-    document.addEventListener("pointercancel", release);
-  };
-
-  const unfoldAll = (card, reorder) =>
-    keepInPlace(card, () =>
-      flushSync(() => {
-        reorder?.();
-        setDragging(false);
-        setLockedHeight(null);
-      }),
-    );
-
-  const handleDragStart = () => {
-    dragStarted.current = true;
-  };
-
-  const handleDragCancel = ({ active }) => unfoldAll(cardOf(active.id));
-
-  const handleDragEnd = ({ active, over }) => {
-    let reorder;
-    if (over && active.id !== over.id) {
-      const moved = arrayMove(visibleKeys, visibleKeys.indexOf(active.id), visibleKeys.indexOf(over.id));
-      let next = 0;
-      reorder = () => setOrder(order.map((k) => (visibleKeys.includes(k) ? moved[next++] : k)));
-    }
-    if (dragging) unfoldAll(cardOf(active.id), reorder);
-    else reorder?.();
-  };
 
   const labelFor = (key) => CORE_SECTION_REGISTRY[key]?.config.title ?? additionalByKey.get(key)?.section.title ?? "section";
 
@@ -189,12 +136,18 @@ export default function CvBlocks({ cv, skills }) {
             The downloaded PDF follows this order, and personal information always stays on top.
           </p>
           <span className="cv-fold-all">
-            <button type="button" className="link" onClick={() => setFolded(new Set(visibleKeys))}>Collapse all</button>
-            <button type="button" className="link" onClick={() => setFolded(new Set())}>Expand all</button>
+            <button type="button" className="link" onClick={collapseAll}>Collapse all</button>
+            <button type="button" className="link" onClick={expandAll}>Expand all</button>
           </span>
         </div>
       )}
-      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragStart={handleDragStart} onDragEnd={handleDragEnd} onDragCancel={handleDragCancel}>
+      <DndContext
+        sensors={sensors}
+        collisionDetection={closestCenter}
+        onDragStart={handleDragStart}
+        onDragEnd={handleDragEnd}
+        onDragCancel={handleDragCancel}
+      >
         <SortableContext items={visibleKeys} strategy={verticalListSortingStrategy}>
           <div ref={listRef} className="cv-sections" style={lockedHeight ? { minHeight: lockedHeight } : undefined}>
             {visibleKeys.map((key) => (

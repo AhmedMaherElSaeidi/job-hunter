@@ -47,20 +47,21 @@ function PdfPages({ dataUrl, bytes, errorText }) {
 
 /** The PDF exactly as Download PDF will produce it, using the current edits and section order. */
 function OutputPreview({ cv }) {
-  const [bytes, setBytes] = useState(null);
-  const [failed, setFailed] = useState(false);
+  const [state, setState] = useState({ forCv: null, bytes: null, failed: false });
 
   useEffect(() => {
     let stop = false;
-    setFailed(false);
     renderCvPdf(cv)
       .then(async ({ blob }) => {
         const buf = new Uint8Array(await blob.arrayBuffer());
-        if (!stop) setBytes(buf);
+        if (!stop) setState({ forCv: cv, bytes: buf, failed: false });
       })
-      .catch(() => !stop && setFailed(true));
+      .catch(() => !stop && setState({ forCv: cv, bytes: null, failed: true }));
     return () => { stop = true; };
   }, [cv]);
+
+  const failed = state.forCv === cv && state.failed;
+  const bytes = state.forCv === cv ? state.bytes : null;
 
   if (failed) return <p className="note warn-text">Could not build the PDF preview.</p>;
   if (!bytes) return <p className="note">Building preview...</p>;
@@ -83,8 +84,6 @@ export default function CvPreview({ skills = NO_SKILLS }) {
 
   if (!cv) return null;
 
-  const hasOriginal = Boolean(cv.dataUrl || cv.html);
-  // const tabs = [["edit", "Edit"], ...(hasOriginal ? [["original", "Original"]] : []), ["preview", "Preview"]];
   const tabs = [["edit", "Edit"], ["preview", "Preview"]];
   const view = tabs.some(([v]) => v === tab) ? tab : "edit";
   const hasEdits = Boolean(cv.edits && Object.keys(cv.edits).length > 0);
