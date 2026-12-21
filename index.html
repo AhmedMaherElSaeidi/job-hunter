@@ -62,8 +62,9 @@
     </script>
   </head>
   <body>
-    <div id="root">
-      <!-- Plain content for crawlers and link previews that do not run JavaScript. React replaces it when the app loads. -->
+    <div id="root"></div>
+    <!-- Plain content for crawlers and visitors without JavaScript. Visitors with JavaScript never see it. -->
+    <noscript>
       <main style="max-width:720px;margin:48px auto;padding:0 20px;font-family:system-ui,sans-serif;line-height:1.55">
         <h1>Huntly: CV-driven job search</h1>
         <p>Huntly searches LinkedIn jobs for you and ranks every result against your own CV, so the best matches come first.</p>
@@ -76,9 +77,9 @@
           <li>Check the estimated cost of a search before you run it.</li>
         </ul>
         <p><a href="/jobs">Find jobs</a> · <a href="/cv">Build your CV</a></p>
-        <p>Huntly is free and open source. Your CV and results stay in your browser. Enable JavaScript to use the app.</p>
+        <p>Huntly is free and open source. Your CV and results stay in your browser. Turn on JavaScript to use the app.</p>
       </main>
-    </div>
+    </noscript>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>
