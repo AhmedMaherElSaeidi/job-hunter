@@ -2,12 +2,83 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/huntly-logo.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Huntly</title>
+
+    <title>Huntly | CV-driven job search, ranked by your skills</title>
+    <meta name="description" content="Huntly searches LinkedIn jobs by continent, country, remote or visa sponsorship and ranks every posting against your CV. Build an ATS-friendly CV and download it as PDF or Word. Free and runs in your browser." />
+    <meta name="keywords" content="job search, LinkedIn jobs, CV ranking, ATS CV builder, resume builder, remote jobs, visa sponsorship jobs, job matching, Apify" />
+    <meta name="author" content="Ahmed Maher El Saeidi" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <link rel="canonical" href="https://job-hunter.pharaoh-app.workers.dev/jobs" />
+
+    <meta name="theme-color" content="#3d6fa3" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0c1017" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" type="image/svg+xml" href="/huntly-logo.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Huntly" />
+    <meta property="og:title" content="Huntly | CV-driven job search, ranked by your skills" />
+    <meta property="og:description" content="Search LinkedIn jobs worldwide and see every posting ranked against your CV. Includes an ATS-friendly CV builder with PDF and Word export. Free and runs in your browser." />
+    <meta property="og:url" content="https://job-hunter.pharaoh-app.workers.dev/jobs" />
+    <meta property="og:image" content="https://job-hunter.pharaoh-app.workers.dev/og-image.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Huntly: job search that ranks every posting against your CV" />
+    <meta property="og:locale" content="en_US" />
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Huntly | CV-driven job search, ranked by your skills" />
+    <meta name="twitter:description" content="Search LinkedIn jobs worldwide and see every posting ranked against your CV. ATS-friendly CV builder included." />
+    <meta name="twitter:image" content="https://job-hunter.pharaoh-app.workers.dev/og-image.png" />
+    <meta name="twitter:image:alt" content="Huntly: job search that ranks every posting against your CV" />
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "Huntly",
+        "url": "https://job-hunter.pharaoh-app.workers.dev/",
+        "image": "https://job-hunter.pharaoh-app.workers.dev/og-image.png",
+        "description": "Search LinkedIn jobs by continent, country, remote or visa sponsorship and rank every posting against your CV. Includes an ATS-friendly CV builder with PDF and Word export.",
+        "applicationCategory": "BusinessApplication",
+        "operatingSystem": "Any (web browser)",
+        "browserRequirements": "Requires JavaScript",
+        "inLanguage": "en",
+        "isAccessibleForFree": true,
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+        "author": { "@type": "Person", "name": "Ahmed Maher El Saeidi", "url": "https://github.com/AhmedMaherElSaeidi" },
+        "codeRepository": "https://github.com/AhmedMaherElSaeidi/job-hunter",
+        "featureList": [
+          "Build an ATS-friendly CV and download it as PDF or Word",
+          "Search LinkedIn jobs by continent, country, remote or visa sponsorship",
+          "Rank every job by how well it matches the skills in your CV",
+          "See the estimated cost of a search before running it",
+          "Skip what earlier searches already covered"
+        ]
+      }
+    </script>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <!-- Plain content for crawlers and link previews that do not run JavaScript. React replaces it when the app loads. -->
+      <main style="max-width:720px;margin:48px auto;padding:0 20px;font-family:system-ui,sans-serif;line-height:1.55">
+        <h1>Huntly: CV-driven job search</h1>
+        <p>Huntly searches LinkedIn jobs for you and ranks every result against your own CV, so the best matches come first.</p>
+        <h2>What you can do</h2>
+        <ul>
+          <li>Build an ATS-friendly CV and download it as PDF or Word.</li>
+          <li>Pull your job titles and skills straight from your CV.</li>
+          <li>Search by continent, country, remote work, or visa and relocation roles.</li>
+          <li>See each job scored by how many of your skills it mentions.</li>
+          <li>Check the estimated cost of a search before you run it.</li>
+        </ul>
+        <p><a href="/jobs">Find jobs</a> · <a href="/cv">Build your CV</a></p>
+        <p>Huntly is free and open source. Your CV and results stay in your browser. Enable JavaScript to use the app.</p>
+      </main>
+    </div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

@@ -1,0 +1,15 @@
+{
+  "name": "Huntly - CV-driven job search",
+  "short_name": "Huntly",
+  "description": "Search LinkedIn jobs and rank every posting against your own CV. Build an ATS-friendly CV and download it as PDF or Word.",
+  "start_url": "/jobs",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#eef1f4",
+  "theme_color": "#3d6fa3",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/huntly-logo.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

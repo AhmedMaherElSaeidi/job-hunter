@@ -9,6 +9,7 @@ import { useCvStore } from "../hooks/useCvStore";
 import { useJobRanking } from "../hooks/useJobRanking";
 import { useJobsStore } from "../hooks/useJobsStore";
 import { useProviderStore } from "../hooks/useProviderStore";
+import { useSeo } from "../hooks/useSeo";
 import "./Layout.scss";
 
 const HEROES = {
@@ -18,6 +19,7 @@ const HEROES = {
 
 export default function Layout() {
     const { pathname } = useLocation();
+    useSeo(pathname);
     const [cvReady, setCvReady] = useState(useCvStore.persist.hasHydrated());
     const [providersReady, setProvidersReady] = useState(useProviderStore.persist.hasHydrated());
     const [jobsReady, setJobsReady] = useState(useJobsStore.persist.hasHydrated());
