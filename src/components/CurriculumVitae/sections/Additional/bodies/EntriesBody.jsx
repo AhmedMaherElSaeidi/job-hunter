@@ -1,6 +1,7 @@
-// "entries" sections: a title, and (depending on the section config's `fields`) a date, URLs and detail lines.
+// "entries" sections: a title, and (depending on the section config's `fields`) a provider, date, URLs and detail lines.
 import Icon from "../../../../Icon/Icon";
 import DateModeFields from "../../../shared/DateModeFields/DateModeFields";
+import LinksField from "../../../shared/LinksField/LinksField";
 import { extractEntryLinks, formatUrlDisplay, normalizeUrl } from "../../../../../utils/cvSections";
 import { EMPTY_ENTRY } from "../../../../../utils/additionalDrafts";
 
@@ -31,27 +32,7 @@ function Editor({ draft, setDraft, fields, labels }) {
           )}
           {fields.date && <DateModeFields value={ent} onChange={(patch) => update(ei, patch)} />}
           {fields.links && (
-            <div className="cv-edit-links">
-              <span className="cv-field-label">URLs</span>
-              {ent.links.map((link, li) => (
-                <div key={li} className="cv-edit-link-row">
-                  <input type="text" value={link} onChange={(e) => update(ei, { links: ent.links.map((x, k) => (k === li ? e.target.value : x)) })} placeholder="https://..." />
-                  <button
-                    type="button"
-                    className="cv-act-btn"
-                    onClick={() => {
-                      const next = ent.links.filter((_, k) => k !== li);
-                      update(ei, { links: next.length ? next : [""] });
-                    }}
-                  >
-                    Remove
-                  </button>
-                </div>
-              ))}
-              <div>
-                <button type="button" className="cv-act-btn" onClick={() => update(ei, { links: [...ent.links, ""] })}>+ Add URL</button>
-              </div>
-            </div>
+            <LinksField links={ent.links} onChange={(next) => update(ei, { links: next })} />
           )}
           {fields.details && (
             <label className="cv-edit-field">
