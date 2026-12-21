@@ -14,6 +14,8 @@ import ExperienceCard from "../ExperienceCard/ExperienceCard";
 import EducationCard from "../EducationCard/EducationCard";
 import AdditionalCard from "../AdditionalCard/AdditionalCard";
 import SortableItem from "../SortableItem/SortableItem";
+import AddSectionBar from "../AddSectionBar/AddSectionBar";
+import { createSection } from "../../../utils/additionalDrafts";
 import "./CvBlocks.scss";
 
 const CORE_TITLES = {
@@ -36,7 +38,6 @@ export default function CvBlocks({ cv, skills }) {
   const scratch = Boolean(cv.scratch);
   const edits = cv.edits || {};
   const removed = new Set(edits.removed || []);
-  const [customTitle, setCustomTitle] = useState("");
 
   // Folding: the sections the user folded, and a drag in progress (which folds every section to its title).
   const [folded, setFolded] = useState(() => new Set());
@@ -69,20 +70,9 @@ export default function CvBlocks({ cv, skills }) {
     updateSection("additional", additional.filter((_, i) => i !== idx));
   };
 
-  const addCustomSection = (title, kind = "entries") => {
-    const clean = title.trim();
-    if (!clean) return;
-    const id = `custom-${Date.now()}`;
-    const base =
-      kind === "chips"
-        ? { id, title: clean, kind: "chips", groups: [] }
-        : kind === "certificates"
-          ? { id, title: clean, kind: "certificates", items: [] }
-          : kind === "languages"
-            ? { id, title: clean, kind: "languages", items: [] }
-            : { id, title: clean, kind: "entries", entries: [] };
-    updateSection("additional", [...additional, base]);
-    setCustomTitle("");
+  const addSection = (spec) => {
+    if (!spec.title.trim()) return;
+    updateSection("additional", [...additional, createSection(spec)]);
   };
 
   const showPersonal = !removed.has("personal") && (scratch || "personal" in edits || hasPersonalData(personal));
@@ -236,27 +226,7 @@ export default function CvBlocks({ cv, skills }) {
           </div>
         </SortableContext>
       </DndContext>
-      <div className="panel cv-add-sec-bar">
-        <div className="cv-add-sec-presets">
-          <span className="note">Add another section:</span>
-          {missingCore.map(([t, addFn]) => (
-            <button key={t} type="button" className="cv-act-btn" onClick={addFn}>+ {t}</button>
-          ))}
-          {availablePresets.map(([t, k]) => (
-            <button key={t} type="button" className="cv-act-btn" onClick={() => addCustomSection(t, k)}>+ {t}</button>
-          ))}
-        </div>
-        <div className="row add">
-          <input
-            type="text"
-            value={customTitle}
-            onChange={(e) => setCustomTitle(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && addCustomSection(customTitle)}
-            placeholder="Custom section title (e.g. Research)"
-          />
-          <button type="button" className="btn" onClick={() => addCustomSection(customTitle)}>Add section</button>
-        </div>
-      </div>
+      <AddSectionBar presets={availablePresets} missingCore={missingCore} onAdd={addSection} />
     </div>
   );
 }
