@@ -219,7 +219,3 @@ Coverage lives next to the jobs on purpose: if the jobs are cleared, the memory 
 - Save job status (saved, applied, rejected) and notes per posting.
 - Add a small serverless proxy so tokens never reach the browser.
 - Let the CV tailor a cover letter per job.
-
-## License
-
-Add a license of your choice (MIT is a common default for portfolio projects).
