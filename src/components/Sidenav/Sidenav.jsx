@@ -48,8 +48,8 @@ export default function Sidenav({ open, onClose, initial = "J", name = "" }) {
                 <div className="sidenav-section">
                     <h4>Settings</h4>
                     <ThemeToggle />
-                    <ProviderSettings />
                     <DataTransfer />
+                    <ProviderSettings />
                 </div>
             </aside>
         </>

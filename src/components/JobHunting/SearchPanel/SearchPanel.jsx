@@ -82,7 +82,6 @@ export default function SearchPanel() {
       icon="search"
       tour="search"
       title="Search jobs"
-      collapsible
       defaultOpen
       subtitle={`${provider.label} · ${filled.length} token${filled.length === 1 ? "" : "s"}`}
     >
