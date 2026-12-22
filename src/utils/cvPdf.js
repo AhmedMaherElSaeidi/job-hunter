@@ -112,10 +112,22 @@ function wrapText(text, maxWidth, size, bold = false) {
   if (!words.length) return [];
   const lines = [];
   let cur = "";
+  const pushOversized = (word) => {
+    let chunk = "";
+    for (const ch of word) {
+      if (textWidth(chunk + ch, size, bold) <= maxWidth || !chunk) chunk += ch;
+      else { lines.push(chunk); chunk = ch; }
+    }
+    if (chunk) cur = chunk;
+  };
   for (const w of words) {
     const next = cur ? `${cur} ${w}` : w;
-    if (textWidth(next, size, bold) <= maxWidth || !cur) cur = next;
-    else { lines.push(cur); cur = w; }
+    if (textWidth(next, size, bold) <= maxWidth) cur = next;
+    else {
+      if (cur) { lines.push(cur); cur = ""; }
+      if (textWidth(w, size, bold) <= maxWidth) cur = w;
+      else pushOversized(w);
+    }
   }
   if (cur) lines.push(cur);
   return lines;
@@ -298,6 +310,8 @@ function buildVectorPdf(sections) {
   };
 
   const drawRichBullet = (text, x, maxW, size = 9.2, lineH = 13) => {
+    const indent = 10;
+    const textMaxW = Math.max(40, maxW - indent);
     const tokens = splitUrlTokens(text);
     const wordChunks = [];
     for (const tok of tokens) {
@@ -310,12 +324,30 @@ function buildVectorPdf(sections) {
       }
     }
 
+    // Break any single token wider than the available bullet column so nothing overflows the right margin.
+    const fittedChunks = [];
+    for (const ch of wordChunks) {
+      if (/^\s+$/.test(ch.text) || textWidth(ch.text, size, false) <= textMaxW) {
+        fittedChunks.push(ch);
+      } else {
+        let piece = "";
+        for (const c of ch.text) {
+          if (textWidth(piece + c, size, false) <= textMaxW || !piece) piece += c;
+          else {
+            fittedChunks.push({ text: piece, uri: ch.uri });
+            piece = c;
+          }
+        }
+        if (piece) fittedChunks.push({ text: piece, uri: ch.uri });
+      }
+    }
+
     const visualLines = [];
     let cur = [];
     let curW = 0;
-    for (const ch of wordChunks) {
+    for (const ch of fittedChunks) {
       const w = textWidth(ch.text, size, false);
-      if (cur.length && !/^\s+$/.test(ch.text) && curW + w > maxW) {
+      if (cur.length && !/^\s+$/.test(ch.text) && curW + w > textMaxW) {
         while (cur.length && /^\s+$/.test(cur[cur.length - 1].text)) cur.pop();
         visualLines.push(cur);
         cur = [ch];
@@ -334,7 +366,7 @@ function buildVectorPdf(sections) {
     visualLines.forEach((vLine, idx) => {
       ensureSpace(lineH);
       if (idx === 0) drawText("•", x, y, { size });
-      let cx = x + 10;
+      let cx = x + indent;
       for (const seg of vLine) {
         cx += drawText(seg.text, cx, y, { size, uri: seg.uri });
       }
@@ -477,11 +509,7 @@ function buildVectorPdf(sections) {
         y -= 13;
 
         const sub = [e.company, e.location].filter(Boolean).join(" | ");
-        if (sub) {
-          ensureSpace(13);
-          drawText(sub, MARGIN_X, y, { size: 9 });
-          y -= 13;
-        }
+        if (sub) drawWrapped(sub, MARGIN_X, CONTENT_W, { size: 9, lineH: 13 });
         for (const n of e.notes || []) drawRichBullet(n, MARGIN_X + 2, CONTENT_W - 2, 9.1, 13);
         for (const b of e.bullets || []) drawRichBullet(b, MARGIN_X + 2, CONTENT_W - 2, 9.2, 13);
       },
@@ -503,11 +531,7 @@ function buildVectorPdf(sections) {
         y -= 13;
 
         const inst = [e.institution, e.location].filter(Boolean).join(" | ");
-        if (inst) {
-          ensureSpace(13);
-          drawText(inst, MARGIN_X, y, { size: 9 });
-          y -= 13;
-        }
+        if (inst) drawWrapped(inst, MARGIN_X, CONTENT_W, { size: 9, lineH: 13 });
         for (const d of e.details || []) drawRichBullet(d, MARGIN_X + 2, CONTENT_W - 2, 9.0, 12.5);
       },
       { afterItem: 5 }
