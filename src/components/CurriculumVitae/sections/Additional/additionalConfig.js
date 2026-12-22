@@ -84,7 +84,7 @@ export const ADDITIONAL_CONFIGS = {
     body: "chips",
     labels: {
       sortLabel: "group",
-      placeholder: "Comma-separated items",
+      placeholder: "Add item...",
       empty: "No items added yet. Click Edit to add items.",
     },
   },
@@ -92,7 +92,7 @@ export const ADDITIONAL_CONFIGS = {
     body: "chips",
     labels: {
       sortLabel: "group",
-      placeholder: "Comma-separated items",
+      placeholder: "Add item...",
       empty: "No items added yet. Click Edit to add items.",
     },
   },

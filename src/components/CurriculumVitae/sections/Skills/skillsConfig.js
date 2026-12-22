@@ -3,7 +3,7 @@ export const SKILLS_CONFIG = {
   title: "Skills",
   sortLabel: "skill group",
   categoryPlaceholder: "Category (optional)",
-  itemsPlaceholder: "Comma-separated skills (e.g. React, TypeScript, Node.js)",
+  itemsPlaceholder: "Add skill...",
   addLabel: "+ Add skill group",
   emptyText: "No skills added yet. Click Edit to add skill categories and skills.",
   emptyValue: { groups: [] },

@@ -8,8 +8,8 @@ export default function SkillsCard({ skillsSection, profileSkills, onSave, onRem
   const [groups, setGroups] = useState([]);
 
   const startEdit = () => {
-    const existing = (skillsSection.groups || []).map((g) => ({ label: g.label || "", raw: g.items.join(", ") }));
-    setGroups(existing.length ? existing : [{ label: "", raw: "" }]);
+    const existing = (skillsSection.groups || []).map((g) => ({ label: g.label || "", items: [...g.items, ""] }));
+    setGroups(existing.length ? existing : [{ label: "", items: [""] }]);
     setEditing(true);
   };
 
@@ -17,7 +17,7 @@ export default function SkillsCard({ skillsSection, profileSkills, onSave, onRem
     const cleaned = groups
       .map((g) => ({
         label: g.label.trim(),
-        items: g.raw.split(",").map((s) => s.trim()).filter(Boolean),
+        items: (g.items || []).map((s) => s.trim()).filter(Boolean),
       }))
       .filter((g) => g.items.length > 0);
     onSave({ groups: cleaned });

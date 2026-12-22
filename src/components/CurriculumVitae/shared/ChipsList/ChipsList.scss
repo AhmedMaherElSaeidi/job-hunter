@@ -13,7 +13,12 @@
     flex-direction: row;
     flex-wrap: wrap;
     align-items: center;
-    gap: 6px 10px;
+    gap: 7px;
+
+    // Let chips flow directly on the same line after the category label and wrap naturally.
+    .cv-chips {
+      display: contents;
+    }
   }
 }
 
@@ -22,6 +27,7 @@
   font-weight: 700;
   letter-spacing: 0.02em;
   color: var(--ink);
+  margin-right: 3px;
 }
 
 .cv-chips {
@@ -45,5 +51,78 @@
   &.hit {
     font-weight: 700;
     border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  }
+}
+
+.cv-chip-inputs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  align-items: center;
+}
+
+.cv-chip-input-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 6px 2px 10px;
+  border-radius: 999px;
+  border: 1px dashed var(--line);
+  background: var(--raised);
+  max-width: 100%;
+
+  &.filled {
+    border-style: solid;
+    background: var(--surface);
+  }
+
+  &:focus-within {
+    border-style: solid;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px var(--soft);
+  }
+}
+
+.cv-card input.cv-chip-input {
+  width: auto;
+  min-width: 88px;
+  max-width: 240px;
+  field-sizing: content;
+  padding: 3px 2px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  font-size: 0.83rem;
+  font-weight: 500;
+  color: var(--ink);
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: none;
+  }
+}
+
+.cv-chip-del {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+
+  svg {
+    width: 12px;
+    height: 12px;
+  }
+
+  &:hover {
+    color: var(--warn);
+    background: var(--warn-bg);
   }
 }

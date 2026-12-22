@@ -207,13 +207,13 @@ function languagesFromDraft(d) {
 
 // ---- chips ----
 const chipsToDraft = (s) => {
-  const groups = (s.groups || []).map((g) => ({ label: g.label || "", raw: g.items.join(", ") }));
-  return { ...s, groupsDraft: groups.length ? groups : [{ label: "", raw: "" }] };
+  const groups = (s.groups || []).map((g) => ({ label: g.label || "", items: [...g.items, ""] }));
+  return { ...s, groupsDraft: groups.length ? groups : [{ label: "", items: [""] }] };
 };
 
 function chipsFromDraft(d) {
   const groups = d.groupsDraft
-    .map((g) => ({ label: g.label.trim(), items: g.raw.split(",").map((x) => x.trim()).filter(Boolean) }))
+    .map((g) => ({ label: g.label.trim(), items: (g.items || []).map((x) => x.trim()).filter(Boolean) }))
     .filter((g) => g.items.length > 0);
   return groups.length ? { id: d.id, title: d.title, kind: "chips", groups, ...(d.custom ? { custom: true } : {}) } : null;
 }
