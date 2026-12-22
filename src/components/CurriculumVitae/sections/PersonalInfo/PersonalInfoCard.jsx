@@ -170,7 +170,13 @@ export default function PersonalInfoCard({ personal, onSave, onRemove }) {
             <div key={i} className="cv-field">
               <span className="cv-field-label">{f.label}</span>
               {f.href ? (
-                <a className="cv-field-link" href={f.href} title={f.title} target={/^(mailto|tel):/.test(f.href) ? undefined : "_blank"} rel="noreferrer">
+                <a
+                  className="cv-field-link"
+                  href={f.href}
+                  title={f.title || f.value}
+                  target={/^(mailto|tel):/.test(f.href) ? undefined : "_blank"}
+                  rel="noreferrer"
+                >
                   {f.value}
                 </a>
               ) : (
