@@ -9,7 +9,7 @@ import { applyEnv, buildEnv, hasEnvTokens, parseEnv } from "../../../utils/envEx
 import { countJobs, csvToRaw, rawToCsv } from "../../../utils/jobsCsv";
 import "./DataTransfer.scss";
 
-const MAX_CSV_BYTES = 25 * 1024 * 1024;
+const MAX_CSV_BYTES = 50 * 1024 * 1024;
 const MAX_ENV_BYTES = 1024 * 1024;
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
