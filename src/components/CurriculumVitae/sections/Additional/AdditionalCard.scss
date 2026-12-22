@@ -12,6 +12,10 @@
   }
 }
 
+.cv-add-entries > .cv-sort-row.is-sorting + .cv-sort-row {
+  border-top-color: transparent;
+}
+
 .cv-add-entry {
   &.has-handle {
     display: flex;
@@ -110,6 +114,10 @@
 .cv-cert-list > .cv-sort-row + .cv-sort-row {
   padding-top: 10px;
   border-top: 1px solid var(--line);
+}
+
+.cv-cert-list > .cv-sort-row.is-sorting + .cv-sort-row {
+  border-top-color: transparent;
 }
 
 .cv-cert-item {

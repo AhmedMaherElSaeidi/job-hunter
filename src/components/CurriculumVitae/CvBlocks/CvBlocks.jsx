@@ -10,6 +10,7 @@ import { PERSONAL_INFO_CONFIG } from "../sections/PersonalInfo/personalInfoConfi
 import AdditionalCard from "../sections/Additional/AdditionalCard";
 import { CORE_SECTION_REGISTRY } from "../sections/sectionRegistry";
 import SortableItem from "../shared/SortableItem/SortableItem";
+import { restrictToVerticalAxis } from "../shared/SortableGroups/dndConfig";
 import AddSectionBar from "../AddSectionBar/AddSectionBar";
 import { createSection } from "../../../utils/additionalDrafts";
 import { useCvSectionBoard } from "../../../hooks/useCvSectionBoard";
@@ -144,12 +145,13 @@ export default function CvBlocks({ cv, skills }) {
       <DndContext
         sensors={sensors}
         collisionDetection={closestCenter}
+        modifiers={[restrictToVerticalAxis]}
         onDragStart={handleDragStart}
         onDragEnd={handleDragEnd}
         onDragCancel={handleDragCancel}
       >
         <SortableContext items={visibleKeys} strategy={verticalListSortingStrategy}>
-          <div ref={listRef} className="cv-sections" style={lockedHeight ? { minHeight: lockedHeight } : undefined}>
+          <div ref={listRef} className={`cv-sections${dragging ? " is-sorting" : ""}`} style={lockedHeight ? { minHeight: lockedHeight } : undefined}>
             {visibleKeys.map((key) => (
               <SortableItem
                 key={key}

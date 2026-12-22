@@ -7,7 +7,9 @@
   &.is-editing {
     border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
   }
+}
 
+:is(.cv-card, .cv-sort-overlay) {
   input:not([type="checkbox"]),
   select {
     padding: 8px 11px;
@@ -209,6 +211,11 @@
 }
 
 /* Drag-and-drop ordering of sections */
+.cv-sections.is-sorting .cv-sortable:not(.is-dragging) .cv-card {
+  opacity: 0.72;
+  transition: opacity 0.15s ease;
+}
+
 .cv-sortable {
   position: relative;
 
@@ -217,7 +224,7 @@
 
     .cv-card {
       border-color: var(--accent);
-      box-shadow: var(--shadow);
+      box-shadow: 0 14px 32px -10px rgba(0, 0, 0, 0.22), 0 0 0 3px var(--soft);
     }
   }
 }
@@ -249,7 +256,10 @@
     background: var(--soft);
   }
 
-  &:active {
+  &:active,
+  &.is-grabbing {
+    color: var(--accent);
+    background: var(--soft);
     cursor: grabbing;
   }
 }
@@ -298,15 +308,43 @@
   cursor: grabbing;
 }
 
-/* Rows that can be dragged into another order (skill groups) */
+/* Rows that can be dragged into another order (experience, education, skills, projects, certificates, etc.) */
 .cv-sort-row {
   position: relative;
-  border-radius: 10px;
+  border-radius: 12px;
+  transition: opacity 0.16s ease;
+
+  &.is-sorting:not(.is-dragging) {
+    opacity: 0.65;
+  }
 
   &.is-dragging {
-    z-index: 5;
-    background: var(--surface);
-    box-shadow: var(--shadow);
+    z-index: 1;
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--soft) 70%, transparent);
+    outline: 1.5px dashed color-mix(in srgb, var(--accent) 65%, transparent);
+    outline-offset: -2px;
+
+    > * {
+      opacity: 0.16;
+      pointer-events: none;
+    }
+  }
+}
+
+.cv-sort-overlay {
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1.5px solid var(--accent);
+  background: var(--surface);
+  box-shadow: 0 16px 36px -8px rgba(0, 0, 0, 0.22), 0 0 0 3px var(--soft);
+  cursor: grabbing;
+  pointer-events: none;
+
+  > .cv-edit-entry {
+    padding: 2px;
+    border-color: transparent;
+    background: transparent;
   }
 }
 
