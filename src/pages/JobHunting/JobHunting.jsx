@@ -8,9 +8,9 @@ const JobHunting = () => {
   return (
     <div className="jh-page">
       <div className="col jh-side">
-        <SearchPanel />
-        <LocationCard />
         <TitlesCard />
+        <LocationCard />
+        <SearchPanel />
       </div>
       <div className="col jh-main">
         <ResultsPanel />
