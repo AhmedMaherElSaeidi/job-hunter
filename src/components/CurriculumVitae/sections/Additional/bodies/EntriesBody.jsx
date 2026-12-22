@@ -106,38 +106,36 @@ function EntryItem({ entry, hl, handle = null }) {
   const hasHead = Boolean(title || entry.provider || entry.date || links.length > 0);
 
   return (
-    <article className="cv-add-entry">
-      {(hasHead || handle) && (
-        <div className={handle ? "cv-add-entry-row" : undefined}>
-          {handle}
-          {hasHead && (
-            <div className="cv-exp-head">
-              <div className="cv-add-title-wrap">
-                {title && <h5>{hl(title)}</h5>}
-                {entry.provider && <p className="cv-cert-provider">{hl(entry.provider)}</p>}
-                {links.length > 0 && (
-                  <div className="cv-link-pills">
-                    <span className="cv-link-prefix">URL:</span>
-                    {links.map((u, li) => (
-                      <a key={li} className="cv-link-pill" href={normalizeUrl(u)} target="_blank" rel="noreferrer">
-                        <Icon name="link" />
-                        <span>{formatUrlDisplay(u)}</span>
-                      </a>
-                    ))}
-                  </div>
-                )}
-              </div>
-              {entry.date && <span className="cv-date-pill">{entry.date}</span>}
+    <article className={`cv-add-entry${handle ? " has-handle" : ""}`}>
+      {handle}
+      <div className="cv-add-entry-main">
+        {hasHead && (
+          <div className="cv-exp-head">
+            <div className="cv-add-title-wrap">
+              {title && <h5>{hl(title)}</h5>}
+              {entry.provider && <p className="cv-cert-provider">{hl(entry.provider)}</p>}
+              {links.length > 0 && (
+                <div className="cv-link-pills">
+                  <span className="cv-link-prefix">URL:</span>
+                  {links.map((u, li) => (
+                    <a key={li} className="cv-link-pill" href={normalizeUrl(u)} target="_blank" rel="noreferrer">
+                      <Icon name="link" />
+                      <span>{formatUrlDisplay(u)}</span>
+                    </a>
+                  ))}
+                </div>
+              )}
             </div>
-          )}
-        </div>
-      )}
-      {notes.map((n, k) => <p key={k} className="cv-note-line">{hl(n.text)}</p>)}
-      {bullets.length > 0 && (
-        <ul className="cv-bullets">
-          {bullets.map((b, k) => <li key={k}>{hl(b.text)}</li>)}
-        </ul>
-      )}
+            {entry.date && <span className="cv-date-pill">{entry.date}</span>}
+          </div>
+        )}
+        {notes.map((n, k) => <p key={k} className="cv-note-line">{hl(n.text)}</p>)}
+        {bullets.length > 0 && (
+          <ul className="cv-bullets">
+            {bullets.map((b, k) => <li key={k}>{hl(b.text)}</li>)}
+          </ul>
+        )}
+      </div>
     </article>
   );
 }
