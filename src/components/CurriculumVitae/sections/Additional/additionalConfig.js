@@ -13,9 +13,11 @@ export const ADDITIONAL_CONFIGS = {
   },
   courses: {
     body: "entries",
+    sortable: true,
     fields: { provider: true, date: true, links: false, details: true },
     labels: {
       ...entryLabels("course", "Course title", "Course title"),
+      noun: "course",
       provider: "Provider",
       providerPlaceholder: "Platform / Institution (e.g. Coursera, Udemy)",
     },
