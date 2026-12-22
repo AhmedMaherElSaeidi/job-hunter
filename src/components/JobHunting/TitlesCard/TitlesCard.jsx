@@ -28,6 +28,25 @@ export default function TitlesCard() {
     return (
         <Card icon="briefcase" tour="titles" title="Job titles" collapsible subtitle={`${active} selected · suggested from your CV, plus your own`}>
             <div className="field">
+                <div className="field">
+                    <label htmlFor="tt-add">Add your own title</label>
+                    <div className="tt-add">
+                        <Icon name="briefcase" className="tt-add-icon" />
+                        <input
+                            id="tt-add"
+                            type="text"
+                            value={draft}
+                            onChange={(e) => setDraft(e.target.value)}
+                            onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), add())}
+                            placeholder="e.g. Solutions Engineer"
+                            autoComplete="off"
+                        />
+                        <button type="button" className="btn primary sm tt-add-btn" disabled={!draft.trim()} onClick={add}>
+                            <Icon name="plusCircle" />Add
+                        </button>
+                    </div>
+                </div>
+
                 <span>From your CV</span>
                 {fromCv.length ? (
                     <ul className="chips tt-chips">
@@ -63,24 +82,6 @@ export default function TitlesCard() {
                 </div>
             )}
 
-            <div className="field">
-                <label htmlFor="tt-add">Add your own title</label>
-                <div className="tt-add">
-                    <Icon name="briefcase" className="tt-add-icon" />
-                    <input
-                        id="tt-add"
-                        type="text"
-                        value={draft}
-                        onChange={(e) => setDraft(e.target.value)}
-                        onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), add())}
-                        placeholder="e.g. Solutions Engineer"
-                        autoComplete="off"
-                    />
-                    <button type="button" className="btn primary sm tt-add-btn" disabled={!draft.trim()} onClick={add}>
-                        <Icon name="plusCircle" />Add
-                    </button>
-                </div>
-            </div>
 
             {presets.length > 0 && (
                 <div className="field">
