@@ -164,6 +164,11 @@ export default function ProviderSettings() {
         setToken(selectedId, tokenId, value);
     };
 
+    const handleTestConnection = () => {
+        setOpenTokens((o) => ({ ...o, ...Object.fromEntries(filled.map((t) => [t.id, true])) }));
+        testConnection(selectedId);
+    };
+
     return (
         <Card
             icon="lock"
@@ -251,7 +256,7 @@ export default function ProviderSettings() {
                     type="button"
                     className="btn soft sm"
                     disabled={testing || !filled.length}
-                    onClick={() => testConnection(selectedId)}
+                    onClick={handleTestConnection}
                 >
                     <Icon name={testing ? "bolt" : "check"} />
                     {testing ? "Testing..." : filled.length > 1 ? `Test all (${filled.length})` : "Test connection"}
