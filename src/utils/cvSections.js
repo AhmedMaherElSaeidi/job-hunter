@@ -1,4 +1,5 @@
 import { parseCv } from "./cvParse.js";
+import { sortByRecency } from "./cvRecency.js";
 import {
   ADDITIONAL_PREFIX,
   CORE_SECTION,
@@ -739,20 +740,32 @@ function parseSections(cv, edits) {
       .filter((g) => g.items.length > 0),
   };
 
-  // Internships use the exact same entry template as work experience.
+  // Internships use the exact same entry template as work experience. Ordered newest `to` date first by default.
   const internSections = parsed.sections.filter((s) => INTERN_RE.test(s.title));
   const internships =
-    edits.internships ?? internSections.flatMap((s) => (s.entries || []).map(parseExperienceEntry));
+    edits.internships ??
+    sortByRecency(
+      internSections.flatMap((s) => (s.entries || []).map(parseExperienceEntry)),
+      (e) => e.date,
+    );
 
   const expSections = parsed.sections.filter(
     (s) => EXP_RE.test(s.title) && !internSections.includes(s),
   );
   const experience =
-    edits.experience ?? expSections.flatMap((s) => (s.entries || []).map(parseExperienceEntry));
+    edits.experience ??
+    sortByRecency(
+      expSections.flatMap((s) => (s.entries || []).map(parseExperienceEntry)),
+      (e) => e.date,
+    );
 
   const eduSections = parsed.sections.filter((s) => EDU_RE.test(s.title));
   const education =
-    edits.education ?? eduSections.flatMap((s) => (s.entries || []).map(parseEducationEntry));
+    edits.education ??
+    sortByRecency(
+      eduSections.flatMap((s) => (s.entries || []).map(parseEducationEntry)),
+      (e) => e.date,
+    );
 
   const summarySet = new Set(summarySections);
   const skillSet = new Set(skillSections);

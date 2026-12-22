@@ -332,3 +332,11 @@
     color: var(--muted);
   }
 }
+
+.cv-exp-title-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+}

@@ -4,7 +4,8 @@
   gap: 14px;
 }
 
-.cv-edu-item + .cv-edu-item {
+.cv-edu-item + .cv-edu-item,
+.cv-edu-list > .cv-sort-row + .cv-sort-row {
   padding-top: 14px;
   border-top: 1px solid var(--line);
 }
