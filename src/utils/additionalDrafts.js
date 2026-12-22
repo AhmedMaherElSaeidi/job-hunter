@@ -160,8 +160,14 @@ function customFromDraft(d) {
 export const EMPTY_CERT = { name: "", provider: "", issueDate: "", dateFormat: DEFAULT_DATE_FORMAT };
 
 function certificatesToDraft(s) {
-  const list = parseCertificates(s).map((c) => ({ name: c.name || "", provider: c.provider || "", issueDate: toIsoDate(c.issueDate), dateFormat: inferDateFormat(c.issueDate) }));
-  return { ...s, kind: "certificates", certsDraft: list.length ? list : [{ ...EMPTY_CERT }] };
+  const list = parseCertificates(s).map((c, i) => ({
+    _uid: `cert-${i}-${Date.now()}`,
+    name: c.name || "",
+    provider: c.provider || "",
+    issueDate: toIsoDate(c.issueDate),
+    dateFormat: inferDateFormat(c.issueDate),
+  }));
+  return { ...s, kind: "certificates", certsDraft: list.length ? list : [{ ...EMPTY_CERT, _uid: `cert-0-${Date.now()}` }] };
 }
 
 function certificatesFromDraft(d) {

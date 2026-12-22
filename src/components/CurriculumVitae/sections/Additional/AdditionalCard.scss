@@ -106,12 +106,13 @@
   gap: 10px;
 }
 
-.cv-cert-item {
-  & + & {
-    padding-top: 10px;
-    border-top: 1px solid var(--line);
-  }
+.cv-cert-item + .cv-cert-item,
+.cv-cert-list > .cv-sort-row + .cv-sort-row {
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
 
+.cv-cert-item {
   h5 {
     margin: 0;
     font-size: 0.92rem;
