@@ -89,8 +89,9 @@ export default function JobModal({ job, onClose }) {
           </dl>
 
           {j.visa.tier !== "none" && j.visa.evidence && (
-            <p className={`note ${j.visa.tier === "blocked" ? "warn-text" : "info"}`}>
-              <Icon name="info" />{j.visa.label}: "{j.visa.evidence}"
+            <p className={`jm-visa-note ${j.visa.tier === "blocked" ? "warn" : "ok"}`}>
+              <Icon name="info" />
+              <span><b>{j.visa.label}:</b> "{j.visa.evidence}"</span>
             </p>
           )}
 

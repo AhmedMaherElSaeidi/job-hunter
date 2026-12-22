@@ -55,9 +55,14 @@ export default function ResultsPanel() {
     listRef.current?.scrollIntoView({ block: "start" });
   };
 
+  const isFiltered = filtered.length !== jobs.length || view.activeCount > 0;
+  const countLabel = isFiltered
+    ? `${filtered.length} of ${jobs.length} job${jobs.length === 1 ? "" : "s"}`
+    : `${jobs.length} job${jobs.length === 1 ? "" : "s"}`;
+
   const subtitle = jobs.length
     ? [
-        `${jobs.length} job${jobs.length === 1 ? "" : "s"}`,
+        countLabel,
         lastRun?.used?.length && lastRun.used.join(", "),
         typeof lastRun?.costUsd === "number" && `$${lastRun.costUsd.toFixed(3)} last search`,
       ].filter(Boolean).join(" · ")

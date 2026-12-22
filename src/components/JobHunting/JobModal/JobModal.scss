@@ -97,3 +97,32 @@
   margin: 0;
   overflow-wrap: anywhere;
 }
+
+.jm-visa-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  padding: 9px 12px;
+  border-radius: 10px;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+
+  svg {
+    flex: none;
+    width: 15px;
+    height: 15px;
+    margin-top: 2px;
+  }
+
+  &.warn {
+    background: var(--warn-bg);
+    color: var(--warn);
+  }
+
+  &.ok {
+    background: var(--good-bg);
+    color: var(--good);
+  }
+}
