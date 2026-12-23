@@ -8,10 +8,9 @@ const router = createBrowserRouter([
     path: "/",
     element: <Layout />,
     children: [
-      { index: true, element: <Navigate to="/jobs" replace /> },
       { path: "jobs", element: <JobHunting /> },
       { path: "cv", element: <CurriculumVitae /> },
-      { path: "*", element: <Navigate to="/jobs" replace /> },
+      { path: "*", element: <JobHunting /> },
     ],
   },
 ]);
