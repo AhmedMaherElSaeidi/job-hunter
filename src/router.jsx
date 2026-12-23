@@ -1,4 +1,4 @@
-import { createBrowserRouter, Navigate } from "react-router-dom";
+import { createBrowserRouter } from "react-router-dom";
 import Layout from "./Layout/Layout";
 import CurriculumVitae from "./pages/CurriculumVitae/CurriculumVitae";
 import JobHunting from "./pages/JobHunting/JobHunting";
