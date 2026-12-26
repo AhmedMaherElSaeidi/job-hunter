@@ -4,18 +4,14 @@ import Card from "../../Card/Card";
 import Icon from "../../Icon/Icon";
 import Toggle from "../../Toggle/Toggle";
 import QuotaMeter from "../QuotaMeter/QuotaMeter";
-import SearchCost from "../SearchCost/SearchCost";
 import { WINDOW_LABELS } from "../../../constants/providerConstants";
 import { useCvStore } from "../../../hooks/useCvStore";
-import { useCostStore } from "../../../hooks/useCostStore";
-import { useJobsStore } from "../../../hooks/useJobsStore";
 import { useProviderStore } from "../../../hooks/useProviderStore";
 import { useSearchStore } from "../../../hooks/useSearchStore";
 import { getProvider } from "../../../services/providers";
-import { buildPlanGroups, planStats } from "../../../services/jobSourceService";
+import { planStats } from "../../../services/jobSourceService";
 import { effectiveTitles } from "../../../utils/cvPositions";
 import { earliestReset } from "../../../utils/quotaReset";
-import { estimateSearch } from "../../../utils/searchCost";
 import { countryCount, resolveTargets } from "../../../utils/searchPlan";
 import "./SearchPanel.scss";
 
@@ -53,8 +49,6 @@ export default function SearchPanel() {
   const quota = useProviderStore((s) => s.quota[s.selectedId]) || NO_QUOTA;
   const steps = useProviderStore((s) => s.steps);
   const search = useSearchStore();
-  const coverage = useJobsStore((s) => s.coverage);
-  const samples = useCostStore((s) => s.samples);
   const { refreshQuota } = useProviderStore.getState();
 
   const provider = getProvider(selectedId);
@@ -74,16 +68,6 @@ export default function SearchPanel() {
     () => planStats(selectedId, { titles, targets, mode: search.mode, visa: false }),
     [selectedId, titles, targets, search.mode],
   );
-
-  // What the search would cost with these filters. It follows the same plan the search will, skipped parts included.
-  const estimate = useMemo(() => {
-    try {
-      const groups = buildPlanGroups(selectedId, { titles, targets, mode: search.mode, visa: false });
-      return estimateSearch({ groups, coverage: search.onlyNew ? coverage : {}, windowKey: search.windowKey, samples });
-    } catch {
-      return null; // nothing to search yet
-    }
-  }, [selectedId, titles, targets, search.mode, search.onlyNew, search.windowKey, coverage, samples]);
 
   const blocker = !filled.length
     ? `Add a ${provider.label} token`
@@ -148,8 +132,6 @@ export default function SearchPanel() {
           ))}
         </div>
       </div>
-
-      {filled.length > 0 && !blocker && !search.running && <SearchCost estimate={estimate} quota={totalQuota} last={search.lastRun} />}
 
       <div className="sp-run">
         <button type="button" data-tour="search-btn" className={`btn primary sm sp-go${search.running ? " busy" : ""}`} disabled={search.running || !!blocker} onClick={search.run}>
