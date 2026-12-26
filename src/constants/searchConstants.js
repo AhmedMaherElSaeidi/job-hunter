@@ -83,6 +83,12 @@ export const REGIONS = Object.freeze([
 /** Every country above, A-Z, for the single-country picker. */
 export const ALL_COUNTRIES = Object.freeze([...new Set(REGIONS.flatMap((r) => r.countries))].sort((a, b) => a.localeCompare(b)));
 
+/** Every country paired with its continent/region id & label, sorted A-Z for country lookup. */
+export const COUNTRY_OPTIONS = Object.freeze(
+  REGIONS.flatMap((r) => r.countries.map((country) => ({ country, regionId: r.id, regionLabel: r.label })))
+    .sort((a, b) => a.country.localeCompare(b.country)),
+);
+
 /** Where a posting may be done from. The value decides LinkedIn's work-type filter (f_WT: 1 on-site, 2 remote, 3 hybrid). */
 export const WORK_MODE = Object.freeze({ ANY: "any", REMOTE: "remote", ONSITE: "onsite" });
 export const WORK_MODE_OPTIONS = Object.freeze([

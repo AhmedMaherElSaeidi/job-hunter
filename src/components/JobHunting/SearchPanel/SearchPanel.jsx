@@ -71,19 +71,19 @@ export default function SearchPanel() {
   const titles = useMemo(() => effectiveTitles(search, cv), [search.customTitles, search.cvOff, cv]); // eslint-disable-line react-hooks/exhaustive-deps
   const targets = useMemo(() => resolveTargets(search), [search.regions, search.regionCountries, search.extraCountries]); // eslint-disable-line react-hooks/exhaustive-deps
   const stats = useMemo(
-    () => planStats(selectedId, { titles, targets, mode: search.mode, visa: search.visa }),
-    [selectedId, titles, targets, search.mode, search.visa],
+    () => planStats(selectedId, { titles, targets, mode: search.mode, visa: false }),
+    [selectedId, titles, targets, search.mode],
   );
 
   // What the search would cost with these filters. It follows the same plan the search will, skipped parts included.
   const estimate = useMemo(() => {
     try {
-      const groups = buildPlanGroups(selectedId, { titles, targets, mode: search.mode, visa: search.visa });
+      const groups = buildPlanGroups(selectedId, { titles, targets, mode: search.mode, visa: false });
       return estimateSearch({ groups, coverage: search.onlyNew ? coverage : {}, windowKey: search.windowKey, samples });
     } catch {
       return null; // nothing to search yet
     }
-  }, [selectedId, titles, targets, search.mode, search.visa, search.onlyNew, search.windowKey, coverage, samples]);
+  }, [selectedId, titles, targets, search.mode, search.onlyNew, search.windowKey, coverage, samples]);
 
   const blocker = !filled.length
     ? `Add a ${provider.label} token`

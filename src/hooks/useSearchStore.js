@@ -47,10 +47,18 @@ export const useSearchStore = create(
 
       // ---- places
       toggleRegion: (id) => {
-        const { regions } = get();
-        set({ regions: regions.includes(id) ? regions.filter((r) => r !== id) : [...regions, id] });
+        const { regions, regionCountries } = get();
+        const off = regions.includes(id);
+        const nextRegions = off ? regions.filter((r) => r !== id) : [...regions, id];
+        if (!off && Array.isArray(regionCountries[id]) && regionCountries[id].length === 0) {
+          const nextCountries = { ...regionCountries };
+          delete nextCountries[id];
+          set({ regions: nextRegions, regionCountries: nextCountries });
+          return;
+        }
+        set({ regions: nextRegions });
       },
-      /** Ticks or unticks one country of a region. */
+      /** Ticks or unticks one country of a region. Deselects the region if no countries remain. */
       toggleRegionCountry: (regionId, country) => {
         const region = REGIONS.find((r) => r.id === regionId);
         if (!region) return;
@@ -59,15 +67,46 @@ export const useSearchStore = create(
         const next = current.includes(country)
           ? current.filter((c) => c !== country)
           : [...current, country];
-        set({ regionCountries: { ...s.regionCountries, [regionId]: next } });
+        const nextCountries = { ...s.regionCountries };
+        if (next.length === 0) {
+          delete nextCountries[regionId];
+          set({ regions: s.regions.filter((r) => r !== regionId), regionCountries: nextCountries });
+          return;
+        }
+        nextCountries[regionId] = next;
+        set({ regionCountries: nextCountries });
       },
-      /** Ticks all (undefined) or none ([]) of a region's countries. */
+      /** Ticks all (undefined) or none ([]) of a region's countries. None also deselects the region. */
       setRegionCountries: (regionId, list) => {
-        const { regionCountries } = get();
-        const next = { ...regionCountries };
-        if (list === undefined) delete next[regionId];
-        else next[regionId] = list;
-        set({ regionCountries: next });
+        const { regions, regionCountries } = get();
+        const nextCountries = { ...regionCountries };
+        if (Array.isArray(list) && list.length === 0) {
+          delete nextCountries[regionId];
+          set({ regions: regions.filter((r) => r !== regionId), regionCountries: nextCountries });
+          return;
+        }
+        if (list === undefined) delete nextCountries[regionId];
+        else nextCountries[regionId] = list;
+        set({ regionCountries: nextCountries });
+      },
+      /** Selects the country's continent/region if needed and keeps that country ticked inside it. Returns the region id. */
+      selectCountry: (country) => {
+        const c = String(country || "").trim();
+        const region = REGIONS.find((r) => r.countries.some((x) => sameText(x, c)));
+        if (!region) return null;
+        const canonical = region.countries.find((x) => sameText(x, c));
+        const s = get();
+        const regionActive = s.regions.includes(region.id);
+        const nextRegions = regionActive ? s.regions : [...s.regions, region.id];
+        const prevList = s.regionCountries[region.id];
+        const nextRegionCountries = { ...s.regionCountries };
+        if (!regionActive) {
+          nextRegionCountries[region.id] = [canonical];
+        } else if (Array.isArray(prevList) && !prevList.includes(canonical)) {
+          nextRegionCountries[region.id] = [...prevList, canonical];
+        }
+        set({ regions: nextRegions, regionCountries: nextRegionCountries });
+        return region.id;
       },
       addCountry: (country) => {
         const c = String(country || "").trim();
@@ -94,7 +133,7 @@ export const useSearchStore = create(
         const { signal } = controller;
         set({ running: true, stopping: false, stopped: false, error: "" });
         try {
-          const plan = { titles, targets, mode: s.mode, visa: s.visa };
+          const plan = { titles, targets, mode: s.mode, visa: false };
           const groups = buildPlanGroups(providers.selectedId, plan);
           useJobsStore.getState().addTitles(titles);
           const coverage = s.onlyNew ? useJobsStore.getState().coverage : {};
