@@ -34,6 +34,7 @@ function Tour({ openMenu, closeMenu }) {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const titleId = useId();
+  const maskId = useId();
   const cardRef = useRef(null);
   const from = useRef(pathname);
   const prevDrawer = useRef(false);
@@ -55,8 +56,9 @@ function Tour({ openMenu, closeMenu }) {
   // Navigate and open/close the drawer as needed, then measure the target once layout/drawer settles.
   useEffect(() => {
     if (pathname !== step.route) {
+      const id = requestAnimationFrame(() => setRect(null));
       navigate(step.route);
-      return undefined;
+      return () => cancelAnimationFrame(id);
     }
 
     const drawerChanging = Boolean(step.drawer) !== prevDrawer.current;
@@ -71,6 +73,7 @@ function Tour({ openMenu, closeMenu }) {
 
     let cancelled = false;
     let rafId = 0;
+    let scrollRafId = 0;
     let targetObs = null;
     let scrollClear = 0;
     let settlingScroll = false;
@@ -119,15 +122,22 @@ function Tour({ openMenu, closeMenu }) {
           const delta = initial.y + initial.h / 2 - window.innerHeight / 2;
           window.scrollBy({ top: delta, behavior: "instant" });
         }
-        requestAnimationFrame(() => { settlingScroll = false; });
+        scrollRafId = requestAnimationFrame(() => {
+          settlingScroll = false;
+          measure();
+        });
+      } else {
+        measure();
       }
 
-      measure();
       targetObs = new ResizeObserver(measure);
       els.forEach((el) => targetObs.observe(el));
     };
 
     const delay = drawerChanging ? DRAWER_SETTLE_MS : 0;
+    if (drawerChanging) {
+      rafId = requestAnimationFrame(() => setRect(null));
+    }
     const timer = setTimeout(attach, delay);
 
     window.addEventListener("scroll", onScrollOrResize, { passive: true, capture: true });
@@ -138,6 +148,7 @@ function Tour({ openMenu, closeMenu }) {
       clearTimeout(timer);
       clearTimeout(scrollClear);
       cancelAnimationFrame(rafId);
+      cancelAnimationFrame(scrollRafId);
       targetObs?.disconnect();
       window.removeEventListener("scroll", onScrollOrResize, true);
       window.removeEventListener("resize", onScrollOrResize);
@@ -177,20 +188,43 @@ function Tour({ openMenu, closeMenu }) {
   const pos = placeCard(rect, card, view);
   const cardX = Math.round(pos.left);
   const cardY = Math.round(pos.top);
+  const spotX = rect ? rect.x - TOUR_PAD : 0;
+  const spotY = rect ? rect.y - TOUR_PAD : 0;
+  const spotW = rect ? rect.w + TOUR_PAD * 2 : 0;
+  const spotH = rect ? rect.h + TOUR_PAD * 2 : 0;
 
   return (
     <div className={`tour${scrolling ? " is-scrolling" : ""}`}>
-      {rect ? (
+      <svg className="tour-backdrop" width="100%" height="100%" aria-hidden="true">
+        <defs>
+          <mask id={maskId}>
+            <rect width="100%" height="100%" fill="#fff" />
+            {rect && (
+              <rect
+                className="tour-cutout"
+                x={spotX}
+                y={spotY}
+                width={spotW}
+                height={spotH}
+                rx={16}
+                ry={16}
+                fill="#000"
+              />
+            )}
+          </mask>
+        </defs>
+        <rect width="100%" height="100%" fill="rgba(11, 18, 32, 0.52)" mask={`url(#${maskId})`} />
+      </svg>
+
+      {rect && (
         <div
           className="tour-spot"
           style={{
-            transform: `translate(${rect.x - TOUR_PAD}px, ${rect.y - TOUR_PAD}px)`,
-            width: rect.w + TOUR_PAD * 2,
-            height: rect.h + TOUR_PAD * 2,
+            transform: `translate3d(${spotX}px, ${spotY}px, 0)`,
+            width: spotW,
+            height: spotH,
           }}
         />
-      ) : (
-        <div className="tour-dim" />
       )}
 
       <section
@@ -200,7 +234,7 @@ function Tour({ openMenu, closeMenu }) {
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        style={{ transform: `translate(${cardX}px, ${cardY}px)` }}
+        style={{ transform: `translate3d(${cardX}px, ${cardY}px, 0)` }}
       >
         <header>
           <span className="tour-count">Step {index + 1} of {TOUR_STEPS.length}</span>
