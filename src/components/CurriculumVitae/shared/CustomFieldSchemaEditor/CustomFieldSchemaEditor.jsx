@@ -38,8 +38,8 @@ export default function CustomFieldSchemaEditor({ fields, onChange, title = "Ent
                 type="text"
                 value={field.label}
                 onChange={(e) => updateField(idx, { label: e.target.value })}
-                placeholder={`Field ${idx + 1} name (e.g. Title, Role, Provider...)`}
-                aria-label={`Field ${idx + 1} name`}
+                placeholder={`Label ${idx + 1} (e.g. Title, Role, Provider...)`}
+                aria-label={`Label ${idx + 1}`}
               />
               <select
                 value={field.type}
