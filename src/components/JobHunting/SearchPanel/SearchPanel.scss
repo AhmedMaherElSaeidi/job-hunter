@@ -268,16 +268,6 @@
   display: flex;
   align-items: center;
   gap: 5px;
-
-  input[type="number"] {
-    width: 68px;
-    padding: 5px 8px;
-    border-radius: 9px;
-    font-size: 0.78rem;
-    font-weight: 600;
-    text-align: center;
-    font-variant-numeric: tabular-nums;
-  }
 }
 
 .sp-limit-chip {

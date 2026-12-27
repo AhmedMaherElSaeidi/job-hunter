@@ -176,28 +176,20 @@ export default function SearchPanel() {
 
       {provider.hasCustomEndpoint && (
         <div className="sp-limit-row">
-          <label htmlFor="sp-limit-input" className="sp-label">Jobs per query</label>
-          <div className="sp-limit-controls">
-            {[25, 50, 100, 250].map((n) => (
+          <span className="sp-label">Jobs per query</span>
+          <div className="sp-limit-controls" role="radiogroup" aria-label="Jobs per query">
+            {[250, 500, 750, 1000].map((n) => (
               <button
                 key={n}
                 type="button"
+                role="radio"
+                aria-checked={Number(search.limitPerQuery) === n}
                 className={Number(search.limitPerQuery) === n ? "sp-limit-chip on" : "sp-limit-chip"}
                 onClick={() => search.setLimitPerQuery(n)}
               >
                 {n}
               </button>
             ))}
-            <input
-              id="sp-limit-input"
-              type="number"
-              min={1}
-              max={1000}
-              value={search.limitPerQuery ?? 50}
-              onChange={(e) => search.setLimitPerQuery(e.target.value)}
-              onBlur={() => search.setLimitPerQuery(Math.min(1000, Math.max(1, Number(search.limitPerQuery) || 50)))}
-              aria-label="Jobs per query"
-            />
           </div>
         </div>
       )}
