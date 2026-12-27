@@ -1,3 +1,7 @@
+.tt-lookup {
+  position: relative;
+}
+
 .tt-add {
   display: flex;
   align-items: center;
@@ -17,6 +21,11 @@
     box-shadow: 0 0 0 3px var(--soft);
   }
 
+  &.is-dup {
+    border-color: var(--warn);
+    box-shadow: 0 0 0 3px var(--warn-bg);
+  }
+
   .tt-add-icon {
     width: 17px;
     height: 17px;
@@ -28,10 +37,38 @@
   }
 
   // The text box has no border of its own here, the group draws it.
-  input[type="text"],
-  input[type="text"]:focus-visible {
+  .tt-input-stack {
+    position: relative;
     flex: 1;
     min-width: 0;
+    display: flex;
+    align-items: center;
+  }
+
+  .tt-ghost {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    padding: 8px 4px;
+    font-size: 0.88rem;
+    white-space: pre;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  .tt-ghost-typed {
+    color: transparent;
+  }
+
+  .tt-ghost-rest {
+    color: color-mix(in srgb, var(--muted) 65%, transparent);
+  }
+
+  input[type="text"],
+  input[type="text"]:focus-visible {
+    position: relative;
+    width: 100%;
     padding: 8px 4px;
     border: 0;
     border-radius: 0;
@@ -47,6 +84,81 @@
     border-radius: 10px;
     box-shadow: none;
   }
+}
+
+.tt-dup-note {
+  margin: 5px 4px 0;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--warn);
+}
+
+.tt-dropdown {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  z-index: 25;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  max-height: 220px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.tt-opt {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.85rem;
+  text-align: left;
+  cursor: pointer;
+
+  &.hi,
+  &:hover:not(:disabled) {
+    background: var(--soft);
+  }
+
+  &.on {
+    color: var(--muted);
+    cursor: default;
+  }
+}
+
+.tt-opt-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-weight: 600;
+
+  svg {
+    width: 14px;
+    height: 14px;
+    color: var(--accent);
+  }
+}
+
+.tt-opt-tag {
+  flex: none;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--muted);
 }
 
 .tt-panel {

@@ -36,7 +36,10 @@ export const useSearchStore = create(
         const t = String(title || "").trim();
         if (!t) return;
         const s = get();
-        set({ customTitles: [...without(s.customTitles, t), t], cvOff: without(s.cvOff, t) });
+        const customTitles = s.customTitles.some((x) => sameText(x, t))
+          ? s.customTitles
+          : [...s.customTitles, t];
+        set({ customTitles, cvOff: without(s.cvOff, t) });
       },
       removeTitle: (title) => set({ customTitles: without(get().customTitles, title) }),
       toggleCvTitle: (title) => {
