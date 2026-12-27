@@ -3,6 +3,7 @@ import {
   cleanUrlToken,
   extractEntryLinks,
   findUrlMatches,
+  formatCvFilename,
   formatLanguagesLine,
   formatUrlDisplay,
   normalizeUrl,
@@ -451,9 +452,5 @@ export function buildCvDocxBlob(sections, margins) {
 }
 
 export function cvDocxFilename(sections, originalName = "") {
-  const base = (sections.personal?.fullName || originalName.replace(/\.[^.]+$/, "") || "cv")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
-  return `${base || "cv"}-cv.docx`;
+  return formatCvFilename(sections, originalName, "docx");
 }

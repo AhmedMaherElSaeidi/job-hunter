@@ -1,4 +1,4 @@
-import { additionalKey, cleanUrlToken, extractEntryLinks, findUrlMatches, formatLanguagesLine, formatUrlDisplay, normalizeUrl, parseCertificates, prettyDate, resolveSectionOrder } from "./cvSections.js";
+import { additionalKey, cleanUrlToken, extractEntryLinks, findUrlMatches, formatCvFilename, formatLanguagesLine, formatUrlDisplay, normalizeUrl, parseCertificates, prettyDate, resolveSectionOrder } from "./cvSections.js";
 import { CORE_SECTION, LINK_KEYS, LINK_LABELS, resolveCvMargins } from "../constants/cvConstants.js";
 
 const PAGE_W = 595.28;
@@ -668,9 +668,5 @@ export async function buildCvPdf(sections, margins) {
 }
 
 export function cvPdfFilename(sections, originalName = "") {
-  const base = (sections.personal?.fullName || originalName.replace(/\.[^.]+$/, "") || "cv")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
-  return `${base || "cv"}-cv.pdf`;
+  return formatCvFilename(sections, originalName, "pdf");
 }

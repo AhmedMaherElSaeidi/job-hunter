@@ -897,3 +897,14 @@ export function extractCvSkills(sections) {
 }
 
 export const hasSkillsData = (sk) => Boolean(sk?.groups?.some((g) => g.items?.length > 0));
+
+/** Builds an export filename like "Ahmed Maher_CV.pdf" while stripping illegal filename characters. */
+export function formatCvFilename(sections, originalName = "", ext = "pdf") {
+  const raw = sections.personal?.fullName || originalName.replace(/\.[^.]+$/, "");
+  const clean = String(raw || "")
+    .replace(/[\\/:*?"<>|]/g, " ")
+    .replace(/\s+/g, " ")
+    .replace(/(?:[_\s-]+cv)+$/i, "")
+    .trim();
+  return `${clean ? `${clean}_CV` : "CV"}.${ext}`;
+}
