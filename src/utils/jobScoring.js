@@ -135,6 +135,7 @@ function analyse(j) {
       fields: {
         title: j.title || "",
         company: j.companyName || "",
+        companyLogo: j.companyLogo || j.company_logo || j.logo || "",
         location: j.location || "",
         postedAt: j.postedAt || "",
         seniority: j.seniorityLevel || "",

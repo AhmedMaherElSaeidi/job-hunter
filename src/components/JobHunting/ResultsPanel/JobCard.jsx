@@ -1,12 +1,29 @@
+import { useState } from "react";
 import Icon from "../../Icon/Icon";
 
 const MAX_SKILLS = 10;
 
-function ScoreBadge({ score }) {
+function ScoreBadge({ score, company, companyLogo }) {
+  const [brokenSrc, setBrokenSrc] = useState("");
+
   if (score === null) {
+    const showLogo = Boolean(companyLogo && brokenSrc !== companyLogo);
     return (
-      <span className="rp-score none" title="Add skills to your CV to rank jobs">
-        <b>–</b>
+      <span
+        className={`rp-score none${showLogo ? " has-logo" : ""}`}
+        title="Add skills to your CV to rank jobs"
+      >
+        {showLogo ? (
+          <img
+            className="rp-company-logo"
+            src={companyLogo}
+            alt={company ? `${company} logo` : ""}
+            loading="lazy"
+            onError={() => setBrokenSrc(companyLogo)}
+          />
+        ) : (
+          <Icon name="building" />
+        )}
       </span>
     );
   }
@@ -38,7 +55,7 @@ export default function JobCard({ job, onOpen }) {
         }
       }}
     >
-      <ScoreBadge score={job.score} />
+      <ScoreBadge score={job.score} company={job.company} companyLogo={job.companyLogo} />
       <div className="rp-body">
         <div className="rp-job-head">
           <h4>{job.title}</h4>
