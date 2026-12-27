@@ -10,18 +10,17 @@ import {
   prettyDate,
   resolveSectionOrder,
 } from "./cvSections.js";
-import { CORE_SECTION, LINK_KEYS, LINK_LABELS } from "../constants/cvConstants.js";
+import { CORE_SECTION, LINK_KEYS, LINK_LABELS, resolveCvMargins } from "../constants/cvConstants.js";
 
-// Page: A4, 0.62" margins. Sizes below are in twips (1/20 pt) and half-points.
+// Page: A4. Sizes below are in twips (1/20 pt) and half-points.
 const PAGE_W = 11906;
 const PAGE_H = 16838;
-const MARGIN = 900;
-const CONTENT_W = PAGE_W - MARGIN * 2;
 const FONT = "Arial";
 const RTL_RE = /[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]/;
 
 const esc = (s) =>
   String(s ?? "")
+    // eslint-disable-next-line no-control-regex
     .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "")
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
@@ -170,7 +169,7 @@ function zip(files) {
 
 // ---------- WordprocessingML helpers ----------
 // Word is strict about the order of child elements, so properties are written in schema order.
-function createBuilder() {
+function createBuilder(contentW) {
   const links = []; // { id, url }
   const linkId = (url) => {
     let l = links.find((x) => x.url === url);
@@ -215,7 +214,7 @@ function createBuilder() {
       (border
         ? '<w:pBdr><w:bottom w:val="single" w:sz="6" w:space="2" w:color="000000"/></w:pBdr>'
         : "") +
-      (rightTab ? `<w:tabs><w:tab w:val="right" w:pos="${CONTENT_W}"/></w:tabs>` : "") +
+      (rightTab ? `<w:tabs><w:tab w:val="right" w:pos="${contentW}"/></w:tabs>` : "") +
       (rtl ? "<w:bidi/>" : "") +
       `<w:spacing w:before="${before}" w:after="${after}" w:line="259" w:lineRule="auto"/>` +
       `<w:jc w:val="${rtl && align === "left" ? "start" : align}"/>`;
@@ -230,8 +229,13 @@ function richRuns(b, text, opts) {
   return splitUrlTokens(text).map((t) => b.run(t.text, { ...opts, uri: t.uri }));
 }
 
-export function buildCvDocxBlob(sections) {
-  const b = createBuilder();
+export function buildCvDocxBlob(sections, margins) {
+  const { x: mxPt, top: topPt, bottom: botPt } = resolveCvMargins(margins);
+  const marginX = Math.round(mxPt * 20);
+  const marginTop = Math.round(topPt * 20);
+  const marginBot = Math.round(botPt * 20);
+  const contentW = PAGE_W - marginX * 2;
+  const b = createBuilder(contentW);
   const { run, tab, para } = b;
   const body = [];
   const isRtl = (s) => RTL_RE.test(String(s || ""));
@@ -398,7 +402,7 @@ export function buildCvDocxBlob(sections) {
     'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"';
   const documentXml =
     `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ${NS}><w:body>${body.join("")}` +
-    `<w:sectPr><w:pgSz w:w="${PAGE_W}" w:h="${PAGE_H}"/><w:pgMar w:top="${MARGIN}" w:right="${MARGIN}" w:bottom="${MARGIN}" w:left="${MARGIN}" w:header="500" w:footer="500" w:gutter="0"/></w:sectPr></w:body></w:document>`;
+    `<w:sectPr><w:pgSz w:w="${PAGE_W}" w:h="${PAGE_H}"/><w:pgMar w:top="${marginTop}" w:right="${marginX}" w:bottom="${marginBot}" w:left="${marginX}" w:header="500" w:footer="500" w:gutter="0"/></w:sectPr></w:body></w:document>`;
 
   const stylesXml =
     `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles ${NS}><w:docDefaults><w:rPrDefault><w:rPr>` +

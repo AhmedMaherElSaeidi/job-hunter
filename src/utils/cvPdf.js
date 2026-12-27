@@ -227,9 +227,7 @@ function layoutPipeLines(items, maxW, size) {
 }
 
 function buildVectorPdf(sections, margins) {
-  const { x: MARGIN_X, y: marginY } = resolveCvMargins(margins);
-  const MARGIN_TOP = marginY;
-  const MARGIN_BOT = marginY;
+  const { x: MARGIN_X, top: MARGIN_TOP, bottom: MARGIN_BOT } = resolveCvMargins(margins);
   const CONTENT_W = PAGE_W - MARGIN_X * 2;
   const CONTENT_H = PAGE_H - MARGIN_TOP - MARGIN_BOT;
   const pages = [];

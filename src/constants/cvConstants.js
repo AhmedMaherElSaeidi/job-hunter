@@ -116,14 +116,8 @@ export const LANGUAGE_LEVELS = Object.freeze([
   "Basic",
 ]);
 
-export const DEFAULT_CV_MARGINS = Object.freeze({ x: 44, y: 45 });
+export const DEFAULT_CV_MARGINS = Object.freeze({ x: 44, top: 46, bottom: 44 });
 export const CV_MARGIN_BOUNDS = Object.freeze({ min: 14, max: 72 });
-export const CV_MARGIN_PRESETS = Object.freeze([
-  { id: "tight", label: "Tight", x: 24, y: 24 },
-  { id: "compact", label: "Compact", x: 34, y: 34 },
-  { id: "normal", label: "Normal", x: 44, y: 45 },
-  { id: "wide", label: "Wide", x: 56, y: 56 },
-]);
 
 export function resolveCvMargins(margins) {
   const clamp = (v, fallback) => {
@@ -133,6 +127,7 @@ export function resolveCvMargins(margins) {
   };
   return {
     x: clamp(margins?.x, DEFAULT_CV_MARGINS.x),
-    y: clamp(margins?.y, DEFAULT_CV_MARGINS.y),
+    top: clamp(margins?.top ?? margins?.y, DEFAULT_CV_MARGINS.top),
+    bottom: clamp(margins?.bottom ?? margins?.y, DEFAULT_CV_MARGINS.bottom),
   };
 }

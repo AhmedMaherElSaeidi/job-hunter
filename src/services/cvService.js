@@ -103,15 +103,19 @@ export function applySectionRemoval(cv, key) {
 /** Saves the drag-and-drop order of the sections. The PDF and Word files follow it. */
 export const applySectionOrder = (cv, order) => ({ ...cv, order });
 
+/** Saves page margins ({ x, y } in pt). Preview, PDF, and Word exports all use them. */
+export const applyPageMargins = (cv, margins) => ({ ...cv, margins });
+
 export function clearCvEdits(cv) {
-  const { edits: _gone, ...rest } = cv;
+  const rest = { ...cv };
+  delete rest.edits;
   return cv.scratch ? { ...rest, text: "" } : rest;
 }
 
 /** Builds the output PDF (same file the Download button saves) without downloading it. */
 export async function renderCvPdf(cv) {
   const sections = buildCvSections(cv);
-  return { blob: await buildCvPdf(sections), filename: cvPdfFilename(sections, cv.name) };
+  return { blob: await buildCvPdf(sections, cv?.margins), filename: cvPdfFilename(sections, cv.name) };
 }
 
 export async function exportCvPdf(cv) {
@@ -123,7 +127,7 @@ export async function exportCvPdf(cv) {
 /** Builds the Word (.docx) version of the CV without downloading it. */
 export function renderCvDocx(cv) {
   const sections = buildCvSections(cv);
-  return { blob: buildCvDocxBlob(sections), filename: cvDocxFilename(sections, cv.name) };
+  return { blob: buildCvDocxBlob(sections, cv?.margins), filename: cvDocxFilename(sections, cv.name) };
 }
 
 export async function exportCvDocx(cv) {
