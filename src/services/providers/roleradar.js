@@ -53,10 +53,14 @@ async function api(baseUrl, token, path, options = {}) {
   return res.json();
 }
 
-async function testConnection(token, account) {
+async function getSources(token, account) {
   const baseUrl = normalizeBaseUrl(account?.apiUrl);
   const sources = await api(baseUrl, token, "/v1/sources");
-  const list = Array.isArray(sources) ? sources.map((s) => s?.label || s?.name).filter(Boolean) : [];
+  return Array.isArray(sources) ? sources.map((s) => s?.label || s?.name).filter(Boolean) : [];
+}
+
+async function testConnection(token, account) {
+  const list = await getSources(token, account);
   return {
     label: "",
     detail: list.length ? `Connected (${list.join(", ")})` : "Connected",
@@ -290,6 +294,7 @@ export default {
   hasCustomEndpoint: true,
   tokenPlaceholder: "RoleRadar API key",
   testConnection,
+  getSources,
   buildGroups,
   runGroups,
 };

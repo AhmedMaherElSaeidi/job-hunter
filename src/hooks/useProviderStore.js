@@ -42,6 +42,7 @@ export const useProviderStore = create(
         results: {}, // { [providerId]: { [tokenId]: { ok, text } | null } } - last connection test
         testing: {}, // { [providerId]: boolean }
         quota: {}, // { [providerId]: { [tokenId]: { state: "loading" | "ok" | "error", leftUsd, limitUsd, resetsAt, ... } } }
+        sources: {}, // { [providerId]: { state: "loading" | "ok" | "error", items: string[], error?: string } }
         names: {}, // { [providerId]: { [tokenId]: "@username" } } - account behind each token, learned from a test or a quota read
         searching: false,
         steps: [],
@@ -56,6 +57,7 @@ export const useProviderStore = create(
             results: {},
             testing: {},
             quota: {},
+            sources: {},
             names: {},
             steps: [],
             log: [],
@@ -64,7 +66,7 @@ export const useProviderStore = create(
         setName: (id, name) => patchAccount(id, { name }),
         setApiUrl: (id, apiUrl) => {
           patchAccount(id, { apiUrl });
-          set((s) => ({ results: { ...s.results, [id]: {} } }));
+          set((s) => ({ results: { ...s.results, [id]: {} }, sources: { ...s.sources, [id]: undefined } }));
         },
         setRemember: (id, remember) => patchAccount(id, { remember }),
         setAutoSwitch: (id, autoSwitch) => patchAccount(id, { autoSwitch }),
@@ -141,6 +143,29 @@ export const useProviderStore = create(
               }
             }),
           );
+        },
+
+        /** Fetches enabled source names from providers that expose a live source list (e.g. RoleRadar). */
+        refreshSources: async (id) => {
+          const provider = getProvider(id);
+          if (!provider.getSources) return;
+          const account = get().accounts[id];
+          const token = account?.tokens?.find((t) => t.value.trim())?.value.trim() || "";
+          if (!account?.apiUrl?.trim() || !token) {
+            set((s) => ({ sources: { ...s.sources, [id]: undefined } }));
+            return;
+          }
+          set((s) => ({
+            sources: { ...s.sources, [id]: { ...(s.sources[id] || {}), state: "loading" } },
+          }));
+          try {
+            const items = await provider.getSources(token, account);
+            set((s) => ({ sources: { ...s.sources, [id]: { state: "ok", items } } }));
+          } catch (e) {
+            set((s) => ({
+              sources: { ...s.sources, [id]: { state: "error", items: [], error: e?.message || "Could not load sources." } },
+            }));
+          }
         },
 
         /** params: { urls, limit, windowKey, name } or { groups, windowKey }. Returns { raw, used, failed, costUsd } or null. */

@@ -46,22 +46,32 @@ export default function SearchPanel() {
   const selectedId = useProviderStore((s) => s.selectedId);
   const account = useProviderStore((s) => s.accounts[s.selectedId]);
   const quota = useProviderStore((s) => s.quota[s.selectedId]) || NO_QUOTA;
+  const sourcesInfo = useProviderStore((s) => s.sources[s.selectedId]);
   const steps = useProviderStore((s) => s.steps);
   const search = useSearchStore();
-  const { refreshQuota } = useProviderStore.getState();
+  const { refreshQuota, refreshSources } = useProviderStore.getState();
 
   const provider = getProvider(selectedId);
   const providerLabel = provider.label;
   const hasQuota = Boolean(provider.getQuota);
+  const hasSources = Boolean(provider.getSources);
   const filled = account.tokens.filter((t) => t.value.trim());
-  const checking = hasQuota && filled.some((t) => quota[t.id]?.state === "loading");
+  const firstToken = filled[0]?.value.trim() || "";
+  const checking =
+    (hasQuota && filled.some((t) => quota[t.id]?.state === "loading")) ||
+    (hasSources && sourcesInfo?.state === "loading");
   const totalQuota = useMemo(() => summarizeQuota(filled, quota), [filled, quota]);
 
-  // Read the quota when the panel opens or the provider changes (not on every keystroke in the token box).
+  // Read quota or live sources when the panel opens, provider changes, or endpoint/key is configured.
   useEffect(() => {
     if (hasQuota) refreshQuota(selectedId);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedId, hasQuota]);
+
+  useEffect(() => {
+    if (hasSources && account.apiUrl?.trim() && firstToken) refreshSources(selectedId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedId, hasSources, account.apiUrl, firstToken]);
 
   const titles = useMemo(() => effectiveTitles(search, cv), [search.customTitles, search.cvOff, cv]); // eslint-disable-line react-hooks/exhaustive-deps
   const targets = useMemo(() => resolveTargets(search), [search.regions, search.regionCountries, search.extraCountries]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -98,14 +108,14 @@ export default function SearchPanel() {
             </span>
           </div>
           <div className="sp-token-acts">
-            {hasQuota && (
+            {(hasQuota || hasSources) && (
               <button
                 type="button"
                 className={`sp-icon-btn${checking ? " spinning" : ""}`}
-                disabled={!filled.length || checking}
-                onClick={() => refreshQuota(selectedId)}
-                aria-label="Refresh quota"
-                title="Refresh quota"
+                disabled={!filled.length || (hasSources && !account.apiUrl?.trim()) || checking}
+                onClick={() => (hasQuota ? refreshQuota(selectedId) : refreshSources(selectedId))}
+                aria-label={hasQuota ? "Refresh quota" : "Refresh sources"}
+                title={hasQuota ? "Refresh quota" : "Refresh sources"}
               >
                 <Icon name="reset" />
               </button>
@@ -131,11 +141,19 @@ export default function SearchPanel() {
           )
         ) : account.apiUrl?.trim() && filled.length ? (
           <div className="sp-agent-status">
-            <span className="sp-agent-ready">
+            <span className={`sp-agent-ready${sourcesInfo?.state === "error" ? " err" : ""}`}>
               <span className="sp-agent-dot" aria-hidden="true" />
-              Agent ready
+              {sourcesInfo?.state === "error" ? "Agent unreachable" : "Agent ready"}
             </span>
-            <span className="sp-agent-sources">LinkedIn · Remotive · Remote OK</span>
+            <span className="sp-agent-sources">
+              {sourcesInfo?.state === "loading" && !sourcesInfo.items?.length
+                ? "Checking sources..."
+                : sourcesInfo?.state === "ok" && sourcesInfo.items?.length
+                  ? sourcesInfo.items.join(" · ")
+                  : sourcesInfo?.state === "ok"
+                    ? "No sources enabled"
+                    : "Sources unavailable"}
+            </span>
           </div>
         ) : (
           <p className="note sp-no-token">Configure your RoleRadar URL and key using the edit button.</p>
