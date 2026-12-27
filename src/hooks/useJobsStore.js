@@ -59,6 +59,8 @@ export const useJobsStore = create(
         if (titles.length !== get().titles.length) set({ titles });
       },
 
+      clearCoverage: () => set({ coverage: {} }),
+
       clear: () => set({ raw: {}, coverage: {}, titles: [] }),
     }),
     {

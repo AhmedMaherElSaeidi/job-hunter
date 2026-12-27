@@ -1,24 +1,147 @@
+.data-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--raised);
+}
+
+.data-group-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 24px;
+}
+
+.data-group-title {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  min-width: 0;
+
+  span {
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: var(--ink);
+  }
+
+  small {
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.data-clear-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+
+  svg {
+    width: 13px;
+    height: 13px;
+  }
+
+  &:hover:not(:disabled) {
+    color: var(--warn);
+    border-color: color-mix(in srgb, var(--warn) 45%, transparent);
+    background: var(--warn-bg);
+  }
+
+  &:disabled {
+    opacity: 0.38;
+    cursor: default;
+  }
+}
+
+.data-confirm {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.73rem;
+  font-weight: 600;
+  color: var(--warn);
+
+  button {
+    padding: 2px 8px;
+    border-radius: 7px;
+    border: 1px solid var(--line);
+    font: inherit;
+    font-size: 0.72rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+}
+
+.data-confirm-yes {
+  background: var(--warn-bg);
+  border-color: color-mix(in srgb, var(--warn) 50%, transparent) !important;
+  color: var(--warn);
+
+  &:hover {
+    filter: brightness(1.06);
+  }
+}
+
+.data-confirm-no {
+  background: var(--surface);
+  color: var(--muted);
+
+  &:hover {
+    color: var(--ink);
+  }
+}
+
 .data-actions {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 8px;
 }
 
+.data-note {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 0.73rem;
+  color: var(--muted);
+
+  svg {
+    flex: none;
+    width: 13px;
+    height: 13px;
+  }
+}
+
 .data-status {
   display: flex;
   align-items: flex-start;
   gap: 8px;
-  padding: 10px 12px;
-  border-radius: 12px;
-  font-size: 0.85rem;
+  padding: 9px 11px;
+  border-radius: 10px;
+  font-size: 0.81rem;
   font-weight: 600;
   line-height: 1.4;
   word-break: break-word;
 
   svg {
     flex: none;
-    width: 16px;
-    height: 16px;
+    width: 15px;
+    height: 15px;
     margin-top: 2px;
   }
 

@@ -49,6 +49,18 @@ export const useProviderStore = create(
         lastSearch: null,
 
         select: (selectedId) => set({ selectedId }),
+        clear: () =>
+          set({
+            selectedId: DEFAULT_PROVIDER_ID,
+            accounts: emptyAccounts(),
+            results: {},
+            testing: {},
+            quota: {},
+            names: {},
+            steps: [],
+            log: [],
+            lastSearch: null,
+          }),
         setName: (id, name) => patchAccount(id, { name }),
         setApiUrl: (id, apiUrl) => {
           patchAccount(id, { apiUrl });

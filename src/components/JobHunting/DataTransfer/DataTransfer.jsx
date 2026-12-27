@@ -47,28 +47,54 @@ function loadEnv(text) {
     return `${parts.join(". ")}.`;
 }
 
-/** Sidenav card: save/load job results as CSV, and save/load the tokens as a JSON env file. */
+function ClearButton({ label, disabled, confirming, onAsk, onConfirm, onCancel }) {
+    if (confirming) {
+        return (
+            <span className="data-confirm" role="group" aria-label={`Confirm clear ${label}`}>
+                <span>Clear?</span>
+                <button type="button" className="data-confirm-yes" onClick={onConfirm}>Yes</button>
+                <button type="button" className="data-confirm-no" onClick={onCancel}>No</button>
+            </span>
+        );
+    }
+    return (
+        <button
+            type="button"
+            className="data-clear-btn"
+            disabled={disabled}
+            onClick={onAsk}
+            aria-label={`Clear ${label}`}
+            title={`Clear ${label}`}
+        >
+            <Icon name="trash" />
+            <span>Clear</span>
+        </button>
+    );
+}
+
+/** Sidenav card: save/load/clear job results and environment configuration. */
 export default function DataTransfer() {
     const raw = useJobsStore((s) => s.raw);
-    const searches = useJobsStore((s) => Object.keys(s.coverage).length); // searches already run, saved with the tokens
+    const searches = useJobsStore((s) => Object.keys(s.coverage).length);
     const running = useSearchStore((s) => s.running);
     const accounts = useProviderStore((s) => s.accounts);
     const selectedId = useProviderStore((s) => s.selectedId);
     const jobsRef = useRef(null);
     const envRef = useRef(null);
     const [message, setMessage] = useState(null); // { ok, text }
+    const [confirming, setConfirming] = useState(null); // "jobs" | "env" | null
 
     const jobs = countJobs(raw);
+    const hasEnv = hasEnvTokens(accounts) || searches > 0;
 
     const downloadCsv = () => {
         downloadBlob(new Blob([rawToCsv(raw)], { type: "text/csv;charset=utf-8" }), `huntly-jobs-${now()}.csv`);
         setMessage({ ok: true, text: `Downloaded ${plural(jobs, "job")}.` });
     };
 
-    /** Reads the picked file, hands its text to `load`, and reports the outcome. */
     const readFile = (maxBytes, load) => async (e) => {
         const file = e.target.files?.[0];
-        e.target.value = ""; // lets the same file be picked again
+        e.target.value = "";
         if (!file) return;
         try {
             if (file.size > maxBytes) throw new Error(`This file is larger than ${Math.round(maxBytes / 1048576)} MB.`);
@@ -84,16 +110,42 @@ export default function DataTransfer() {
         setMessage({ ok: true, text: searches ? `Env file downloaded, with ${plural(searches, "searched URL")}.` : "Env file downloaded." });
     };
 
+    const clearJobs = () => {
+        useJobsStore.getState().clear();
+        setConfirming(null);
+        setMessage({ ok: true, text: "Cleared all job results." });
+    };
+
+    const clearEnv = () => {
+        useProviderStore.getState().clear();
+        useJobsStore.getState().clearCoverage();
+        setConfirming(null);
+        setMessage({ ok: true, text: "Cleared environment tokens, endpoints, and search history." });
+    };
+
     return (
         <Card icon="database" tour="data" title="Data" subtitle={jobs ? `${plural(jobs, "job")} in results` : "No results yet"}>
-            <div className="field">
-                <span>Job results (CSV / JSON)</span>
+            <div className="data-group">
+                <div className="data-group-head">
+                    <div className="data-group-title">
+                        <span>Job results</span>
+                        <small>{jobs ? `${jobs.toLocaleString()} saved` : "CSV / JSON"}</small>
+                    </div>
+                    <ClearButton
+                        label="job results"
+                        disabled={running || !jobs}
+                        confirming={confirming === "jobs"}
+                        onAsk={() => setConfirming("jobs")}
+                        onConfirm={clearJobs}
+                        onCancel={() => setConfirming(null)}
+                    />
+                </div>
                 <div className="data-actions">
-                    <button type="button" className="btn soft" disabled={!jobs} onClick={downloadCsv}>
+                    <button type="button" className="btn soft sm" disabled={!jobs} onClick={downloadCsv}>
                         <Icon name="download" />
                         Download
                     </button>
-                    <button type="button" className="btn soft" disabled={running} onClick={() => jobsRef.current?.click()} title="Upload jobs from a CSV or JSON file">
+                    <button type="button" className="btn soft sm" disabled={running} onClick={() => jobsRef.current?.click()} title="Upload jobs from a CSV or JSON file">
                         <Icon name="upload" />
                         Upload
                     </button>
@@ -101,20 +153,36 @@ export default function DataTransfer() {
                 <input ref={jobsRef} type="file" accept=".csv,.json,text/csv,application/json" hidden onChange={readFile(MAX_JOBS_BYTES, loadJobsFile)} />
             </div>
 
-            <div className="field">
-                <span>Environment (JSON)</span>
+            <div className="data-group">
+                <div className="data-group-head">
+                    <div className="data-group-title">
+                        <span>Environment</span>
+                        <small>{searches ? `${searches} searches` : "JSON"}</small>
+                    </div>
+                    <ClearButton
+                        label="environment"
+                        disabled={running || !hasEnv}
+                        confirming={confirming === "env"}
+                        onAsk={() => setConfirming("env")}
+                        onConfirm={clearEnv}
+                        onCancel={() => setConfirming(null)}
+                    />
+                </div>
                 <div className="data-actions">
-                    <button type="button" className="btn soft" disabled={!hasEnvTokens(accounts) && !searches} onClick={downloadEnv}>
+                    <button type="button" className="btn soft sm" disabled={!hasEnv} onClick={downloadEnv}>
                         <Icon name="download" />
                         Download
                     </button>
-                    <button type="button" className="btn soft" onClick={() => envRef.current?.click()}>
+                    <button type="button" className="btn soft sm" disabled={running} onClick={() => envRef.current?.click()}>
                         <Icon name="upload" />
                         Upload
                     </button>
                 </div>
                 <input ref={envRef} type="file" accept=".json,application/json" hidden onChange={readFile(MAX_ENV_BYTES, loadEnv)} />
-                <p className="note info"><Icon name="lock" />The file holds your tokens in plain text, plus which searches you already ran. Keep it private.</p>
+                <p className="data-note">
+                    <Icon name="lock" />
+                    <span>Holds tokens &amp; searched URLs in plain text. Keep private.</span>
+                </p>
             </div>
 
             {message && (
