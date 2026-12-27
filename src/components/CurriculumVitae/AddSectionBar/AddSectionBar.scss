@@ -39,6 +39,13 @@
   }
 }
 
+.add-sec-label {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--muted);
+  margin-bottom: -6px;
+}
+
 // One rounded field: icon, text box and the Add button inside the same border.
 .add-sec-field {
   display: flex;

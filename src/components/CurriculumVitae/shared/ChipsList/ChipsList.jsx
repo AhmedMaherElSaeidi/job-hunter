@@ -14,7 +14,7 @@ function ensureTrailingEmpty(items) {
   return list;
 }
 
-function GroupChipsEditor({ items, placeholder, onChange }) {
+export function GroupChipsEditor({ items, placeholder, itemPlaceholder = "Skill", onChange }) {
   const inputRefs = useRef([]);
   const list = ensureTrailingEmpty(items);
 
@@ -66,7 +66,7 @@ function GroupChipsEditor({ items, placeholder, onChange }) {
               value={value}
               onChange={(e) => updateChip(ci, e.target.value)}
               onKeyDown={(e) => handleKeyDown(ci, e)}
-              placeholder={isLast ? placeholder : "Skill"}
+              placeholder={isLast ? placeholder : itemPlaceholder}
               aria-label={isLast ? placeholder : `Chip ${ci + 1}`}
             />
             {canRemove && (

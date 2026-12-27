@@ -37,6 +37,8 @@ export default function ExperienceCard({
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState([]);
   const [draggedInEdit, setDraggedInEdit] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
+  const [error, setError] = useState("");
 
   const startEdit = () => {
     const list = entries.map((e) =>
@@ -48,10 +50,17 @@ export default function ExperienceCard({
     );
     setDraft(list.length ? list : [withUid({ ...EMPTY_EXP })]);
     setDraggedInEdit(false);
+    setSubmitted(false);
+    setError("");
     setEditing(true);
   };
 
   const save = () => {
+    if (draft.length > 0 && draft.some((e) => !e.jobTitle.trim())) {
+      setSubmitted(true);
+      setError(`${cfg.jobTitleLabel} is required.`);
+      return;
+    }
     const cleaned = draft
       .map((e) => {
         const date = formatEducationDate(e);
@@ -73,12 +82,16 @@ export default function ExperienceCard({
     setEditing(false);
   };
 
-  const update = (idx, patch) => setDraft(draft.map((e, i) => (i === idx ? { ...e, ...patch } : e)));
+  const update = (idx, patch) => {
+    if (error) setError("");
+    setDraft(draft.map((e, i) => (i === idx ? { ...e, ...patch } : e)));
+  };
 
   return (
     <SectionCard handle={handle} icon={cfg.icon} title={cfg.title} editing={editing} onEdit={startEdit} onRemove={onRemove} onSave={save} onCancel={() => setEditing(false)}>
       {editing ? (
         <div className="cv-edit-stack">
+          {error && <p className="cv-form-err" role="alert">{error}</p>}
           <SortableGroups
             items={draft}
             label="entry"
@@ -97,9 +110,16 @@ export default function ExperienceCard({
                   </div>
                 )}
                 <div className="cv-edit-grid two">
-                  <label className="cv-edit-field">
-                    <span>{cfg.jobTitleLabel}</span>
-                    <input type="text" value={e.jobTitle} onChange={(ev) => update(idx, { jobTitle: ev.target.value })} placeholder={cfg.jobTitlePlaceholder} />
+                  <label className={`cv-edit-field${submitted && !e.jobTitle.trim() ? " is-invalid" : ""}`}>
+                    <span>{cfg.jobTitleLabel}<span className="cv-req" aria-hidden="true">*</span></span>
+                    <input
+                      type="text"
+                      required
+                      aria-invalid={(submitted && !e.jobTitle.trim()) || undefined}
+                      value={e.jobTitle}
+                      onChange={(ev) => update(idx, { jobTitle: ev.target.value })}
+                      placeholder={cfg.jobTitlePlaceholder}
+                    />
                   </label>
                   <label className="cv-edit-field">
                     <span>{cfg.companyLabel}</span>

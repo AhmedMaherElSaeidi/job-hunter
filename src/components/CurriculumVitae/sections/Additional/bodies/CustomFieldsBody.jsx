@@ -3,10 +3,13 @@ import Icon from "../../../../Icon/Icon";
 import DateModeFields from "../../../shared/DateModeFields/DateModeFields";
 import LinksField from "../../../shared/LinksField/LinksField";
 import CustomFieldSchemaEditor from "../../../shared/CustomFieldSchemaEditor/CustomFieldSchemaEditor";
+import { GroupChipsEditor } from "../../../shared/ChipsList/ChipsList";
 import { formatUrlDisplay, normalizeUrl } from "../../../../../utils/cvSections";
 import { makeEmptyCustomEntry } from "../../../../../utils/additionalDrafts";
 
-function FieldInput({ field, value, onChange }) {
+const isTitleField = (f) => f.type === "text" && /\btitle\b/i.test(f.label || "");
+
+function FieldInput({ field, value, submitted, onChange }) {
   if (field.type === "date") {
     return (
       <div className="cv-edit-field">
@@ -18,6 +21,23 @@ function FieldInput({ field, value, onChange }) {
 
   if (field.type === "links") {
     return <LinksField label={field.label} links={value} onChange={onChange} />;
+  }
+
+  if (field.type === "tags") {
+    const items = Array.isArray(value)
+      ? value
+      : String(value || "").split(",").map((s) => s.trim()).filter(Boolean);
+    return (
+      <div className="cv-edit-field">
+        <span>{field.label}</span>
+        <GroupChipsEditor
+          items={items}
+          placeholder={`Add ${field.label.toLowerCase()}...`}
+          itemPlaceholder={field.label || "Keyword"}
+          onChange={onChange}
+        />
+      </div>
+    );
   }
 
   if (field.type === "bullets" || field.type === "textarea") {
@@ -36,20 +56,25 @@ function FieldInput({ field, value, onChange }) {
     );
   }
 
+  const req = isTitleField(field);
+  const invalid = req && submitted && !String(value || "").trim();
+
   return (
-    <label className="cv-edit-field">
-      <span>{field.label}</span>
+    <label className={`cv-edit-field${invalid ? " is-invalid" : ""}`}>
+      <span>{field.label}{req && <span className="cv-req" aria-hidden="true">*</span>}</span>
       <input
         type="text"
+        required={req}
+        aria-invalid={invalid || undefined}
         value={String(value || "")}
         onChange={(e) => onChange(e.target.value)}
-        placeholder={field.type === "tags" ? "Comma-separated items" : field.label}
+        placeholder={field.label}
       />
     </label>
   );
 }
 
-function CustomFieldValue({ field, value, hl }) {
+function CustomFieldValue({ field, value, hl, profileSkills = {} }) {
   if (!value || (Array.isArray(value) && !value.length)) return null;
 
   if (field.type === "bullets") {
@@ -62,10 +87,12 @@ function CustomFieldValue({ field, value, hl }) {
 
   if (field.type === "tags") {
     return (
-      <div className="cv-skill-group inline">
-        <span className="cv-skill-cat">{field.label}:</span>
+      <div className="cv-skill-group inline cv-custom-chips">
+        {field.label && <span className="cv-skill-cat">{field.label}:</span>}
         <div className="cv-chips">
-          {value.map((tag, k) => <span key={k} className="cv-chip">{tag}</span>)}
+          {value.map((tag, k) => (
+            <span key={k} className={tag.toLowerCase() in profileSkills ? "cv-chip hit" : "cv-chip"}>{tag}</span>
+          ))}
         </div>
       </div>
     );
@@ -78,7 +105,7 @@ function CustomFieldValue({ field, value, hl }) {
   return <p className="cv-note-line"><b>{field.label}:</b> {hl(value)}</p>;
 }
 
-function Editor({ draft, setDraft, config }) {
+function Editor({ draft, setDraft, config, submitted }) {
   const [editingFields, setEditingFields] = useState(false);
   const fields = draft.fieldsDraft || [];
 
@@ -115,6 +142,7 @@ function Editor({ draft, setDraft, config }) {
               key={field.id}
               field={field}
               value={entry.values?.[field.id]}
+              submitted={submitted}
               onChange={(val) => updateValue(ei, field.id, val)}
             />
           ))}
@@ -136,7 +164,7 @@ function Editor({ draft, setDraft, config }) {
   );
 }
 
-function View({ section, config, hl }) {
+function View({ section, config, hl, profileSkills = {} }) {
   const entries = section.entries || [];
   if (entries.length === 0) return <p className="cv-empty">{config.emptyText}</p>;
   const fields = section.fields || [];
@@ -173,7 +201,7 @@ function View({ section, config, hl }) {
               </div>
             )}
             {bodyFields.map((f) => (
-              <CustomFieldValue key={f.id} field={f} value={values[f.id]} hl={hl} />
+              <CustomFieldValue key={f.id} field={f} value={values[f.id]} hl={hl} profileSkills={profileSkills} />
             ))}
           </article>
         );

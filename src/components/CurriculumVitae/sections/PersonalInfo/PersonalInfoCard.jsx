@@ -35,6 +35,8 @@ function ListField({ label, type, values, placeholder, addLabel, onChange, onAdd
 export default function PersonalInfoCard({ personal, onSave, onRemove }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(personal);
+  const [submitted, setSubmitted] = useState(false);
+  const [error, setError] = useState("");
 
   const startEdit = () => {
     setDraft({
@@ -43,10 +45,17 @@ export default function PersonalInfoCard({ personal, onSave, onRemove }) {
       phones: withOneRow(personal.phones),
       linkDisplay: Object.fromEntries(LINK_KEYS.map((k) => [k, { ...personal.linkDisplay[k] }])),
     });
+    setSubmitted(false);
+    setError("");
     setEditing(true);
   };
 
   const save = () => {
+    if (!draft.title.trim()) {
+      setSubmitted(true);
+      setError("Title is required.");
+      return;
+    }
     onSave({
       fullName: draft.fullName.trim(),
       title: draft.title.trim(),
@@ -97,13 +106,28 @@ export default function PersonalInfoCard({ personal, onSave, onRemove }) {
     <SectionCard icon={CFG.icon} title={CFG.title} editing={editing} onEdit={startEdit} onRemove={onRemove} onSave={save} onCancel={() => setEditing(false)}>
       {editing ? (
         <div className="cv-edit-stack">
+          {error && <p className="cv-form-err" role="alert">{error}</p>}
           <div className="cv-edit-grid">
-            {CFG.textFields.map(([key, label]) => (
-              <label key={key} className="cv-edit-field">
-                <span>{label}</span>
-                <input type="text" value={draft[key] || ""} onChange={(e) => setDraft({ ...draft, [key]: e.target.value })} placeholder={label} />
-              </label>
-            ))}
+            {CFG.textFields.map(([key, label]) => {
+              const req = key === "title";
+              const invalid = req && submitted && !(draft[key] || "").trim();
+              return (
+                <label key={key} className={`cv-edit-field${invalid ? " is-invalid" : ""}`}>
+                  <span>{label}{req && <span className="cv-req" aria-hidden="true">*</span>}</span>
+                  <input
+                    type="text"
+                    required={req}
+                    aria-invalid={invalid || undefined}
+                    value={draft[key] || ""}
+                    onChange={(e) => {
+                      if (req && error) setError("");
+                      setDraft({ ...draft, [key]: e.target.value });
+                    }}
+                    placeholder={label}
+                  />
+                </label>
+              );
+            })}
           </div>
 
           <div className="cv-edit-grid two">

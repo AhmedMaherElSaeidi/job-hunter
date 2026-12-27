@@ -151,7 +151,7 @@ export default function CvBlocks({ cv, skills }) {
         onDragCancel={handleDragCancel}
       >
         <SortableContext items={visibleKeys} strategy={verticalListSortingStrategy}>
-          <div ref={listRef} className={`cv-sections${dragging ? " is-sorting" : ""}`} style={lockedHeight ? { minHeight: lockedHeight } : undefined}>
+          <div ref={listRef} className="cv-sections" style={lockedHeight ? { minHeight: lockedHeight } : undefined}>
             {visibleKeys.map((key) => (
               <SortableItem
                 key={key}

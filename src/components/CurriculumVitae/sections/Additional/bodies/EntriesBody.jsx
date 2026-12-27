@@ -9,7 +9,22 @@ import { EMPTY_ENTRY } from "../../../../../utils/additionalDrafts";
 let nextUid = 0;
 const withUid = (entry) => ({ ...entry, _uid: entry._uid || `ent-${++nextUid}` });
 
-function EntryDraftCard({ ent, index, fields, labels, handle, onUpdate, onRemove }) {
+function EntryDraftCard({ ent, index, fields, labels, handle, submitted, onUpdate, onRemove }) {
+  const missingTitle = submitted && !ent.title.trim();
+  const titleField = (
+    <label className={`cv-edit-field${missingTitle ? " is-invalid" : ""}`}>
+      <span>{labels.title}<span className="cv-req" aria-hidden="true">*</span></span>
+      <input
+        type="text"
+        required
+        aria-invalid={missingTitle || undefined}
+        value={ent.title}
+        onChange={(e) => onUpdate({ title: e.target.value })}
+        placeholder={labels.titlePlaceholder}
+      />
+    </label>
+  );
+
   return (
     <div className="cv-edit-entry">
       {handle && (
@@ -20,20 +35,14 @@ function EntryDraftCard({ ent, index, fields, labels, handle, onUpdate, onRemove
       )}
       {fields.provider ? (
         <div className="cv-edit-grid two">
-          <label className="cv-edit-field">
-            <span>{labels.title}</span>
-            <input type="text" value={ent.title} onChange={(e) => onUpdate({ title: e.target.value })} placeholder={labels.titlePlaceholder} />
-          </label>
+          {titleField}
           <label className="cv-edit-field">
             <span>{labels.provider || "Provider"}</span>
             <input type="text" value={ent.provider || ""} onChange={(e) => onUpdate({ provider: e.target.value })} placeholder={labels.providerPlaceholder || "Provider"} />
           </label>
         </div>
       ) : (
-        <label className="cv-edit-field">
-          <span>{labels.title}</span>
-          <input type="text" value={ent.title} onChange={(e) => onUpdate({ title: e.target.value })} placeholder={labels.titlePlaceholder} />
-        </label>
+        titleField
       )}
       {fields.date && <DateModeFields value={ent} onChange={onUpdate} />}
       {fields.links && (
@@ -58,7 +67,7 @@ function EntryDraftCard({ ent, index, fields, labels, handle, onUpdate, onRemove
   );
 }
 
-function Editor({ draft, setDraft, fields, labels, sortable }) {
+function Editor({ draft, setDraft, fields, labels, sortable, submitted }) {
   const update = (ei, patch) => setDraft({ ...draft, entriesDraft: draft.entriesDraft.map((x, k) => (k === ei ? { ...x, ...patch } : x)) });
   const remove = (ei) => setDraft({ ...draft, entriesDraft: draft.entriesDraft.filter((_, k) => k !== ei) });
   const add = () => setDraft({ ...draft, entriesDraft: [...draft.entriesDraft, withUid({ ...EMPTY_ENTRY, links: [""] })] });
@@ -71,6 +80,7 @@ function Editor({ draft, setDraft, fields, labels, sortable }) {
       fields={fields}
       labels={labels}
       handle={handle}
+      submitted={submitted}
       onUpdate={(patch) => update(ei, patch)}
       onRemove={() => remove(ei)}
     />

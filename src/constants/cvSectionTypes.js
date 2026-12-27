@@ -27,7 +27,7 @@ export const resolveSectionType = (section) => SECTION_TYPES.find((t) => t.match
 export const ENTRY_FIELDS = Object.freeze({ date: true, links: true, details: true });
 
 /** Words a standard entries section uses, for one entry called `noun` ("project", "course"...). */
-export const entryLabels = (noun, titleLabel = "Title (optional)", titlePlaceholder = "Title") => ({
+export const entryLabels = (noun, titleLabel = "Title", titlePlaceholder = "Title") => ({
   title: titleLabel,
   titlePlaceholder,
   add: `+ Add ${noun}`,
@@ -37,10 +37,10 @@ export const entryLabels = (noun, titleLabel = "Title (optional)", titlePlacehol
 
 /** What a new custom section can hold. */
 export const NEW_SECTION_KINDS = Object.freeze([
-  { value: "entries", label: "Custom fields", hint: "Define your own fields (text, dates, URLs, bullets, paragraphs, tags)" },
+  { value: "entries", label: "Custom fields", hint: "Define your own fields (text, date, URL, details, paragraph, keywords)" },
   { value: "certificates", label: "Certificates", hint: "Name, provider and issue date" },
   { value: "languages", label: "Languages", hint: "A language and its level" },
-  { value: "chips", label: "Tags", hint: "Short comma-separated items (interests, tools...)" },
+  { value: "chips", label: "Keywords", hint: "Short comma-separated items (interests, tools...)" },
   { value: "text", label: "Text", hint: "Free paragraphs" },
 ]);
 
@@ -48,10 +48,10 @@ export const NEW_SECTION_KINDS = Object.freeze([
 export const CUSTOM_FIELD_TYPES = Object.freeze([
   { value: "text", label: "Text" },
   { value: "date", label: "Date" },
-  { value: "links", label: "URLs" },
-  { value: "bullets", label: "Bullets" },
+  { value: "links", label: "URL" },
+  { value: "bullets", label: "Details" },
   { value: "textarea", label: "Paragraph" },
-  { value: "tags", label: "Tags" },
+  { value: "tags", label: "Keywords" },
 ]);
 
 /** Starter editable fields for a new custom-fields section (every field can be renamed, changed, or removed). */

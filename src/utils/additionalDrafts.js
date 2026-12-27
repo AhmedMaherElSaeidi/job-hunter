@@ -34,7 +34,7 @@ export function makeEmptyCustomEntry(fields = []) {
   const values = {};
   for (const f of fields) {
     if (f.type === "date") values[f.id] = { ...EMPTY_DATE_DRAFT };
-    else if (f.type === "links") values[f.id] = [""];
+    else if (f.type === "links" || f.type === "tags") values[f.id] = [""];
     else values[f.id] = "";
   }
   return { values };
@@ -75,7 +75,10 @@ function customToDraft(s) {
       if (f.type === "date") values[f.id] = typeof raw === "string" ? parseEducationDate(raw) : { ...EMPTY_DATE_DRAFT, ...(raw || {}) };
       else if (f.type === "links") values[f.id] = Array.isArray(raw) && raw.length ? [...raw] : [""];
       else if (f.type === "bullets") values[f.id] = Array.isArray(raw) ? raw.join("\n") : String(raw || "");
-      else if (f.type === "tags") values[f.id] = Array.isArray(raw) ? raw.join(", ") : String(raw || "");
+      else if (f.type === "tags") {
+        const items = Array.isArray(raw) ? raw.filter(Boolean) : String(raw || "").split(",").map((t) => t.trim()).filter(Boolean);
+        values[f.id] = items.length ? [...items, ""] : [""];
+      }
       else values[f.id] = String(raw || "");
     }
     return { values };
@@ -126,7 +129,7 @@ function customFromDraft(d) {
             list.forEach((text) => lines.push({ type: "li", text }));
           }
         } else if (f.type === "tags") {
-          const list = String(raw || "").split(",").map((x) => x.trim()).filter(Boolean);
+          const list = (Array.isArray(raw) ? raw : String(raw || "").split(",")).map((x) => String(x || "").trim()).filter(Boolean);
           values[f.id] = list;
           if (list.length) {
             hasAny = true;

@@ -9,7 +9,7 @@ import { EMPTY_CERT } from "../../../../../utils/additionalDrafts";
 let nextCertUid = 0;
 const withUid = (c) => ({ ...c, _uid: c._uid || `cert-${++nextCertUid}` });
 
-function Editor({ draft, setDraft, labels }) {
+function Editor({ draft, setDraft, labels, submitted }) {
   const update = (ci, patch) => setDraft({ ...draft, certsDraft: draft.certsDraft.map((x, k) => (k === ci ? { ...x, ...patch } : x)) });
   const remove = (ci) => setDraft({ ...draft, certsDraft: draft.certsDraft.filter((_, k) => k !== ci) });
 
@@ -30,9 +30,16 @@ function Editor({ draft, setDraft, labels }) {
               </div>
             )}
             <div className="cv-edit-grid">
-              <label className="cv-edit-field">
-                <span>{labels.name}</span>
-                <input type="text" value={cert.name} onChange={(e) => update(ci, { name: e.target.value })} placeholder={labels.namePlaceholder} />
+              <label className={`cv-edit-field${submitted && !cert.name.trim() ? " is-invalid" : ""}`}>
+                <span>{labels.name}<span className="cv-req" aria-hidden="true">*</span></span>
+                <input
+                  type="text"
+                  required
+                  aria-invalid={(submitted && !cert.name.trim()) || undefined}
+                  value={cert.name}
+                  onChange={(e) => update(ci, { name: e.target.value })}
+                  placeholder={labels.namePlaceholder}
+                />
               </label>
               <label className="cv-edit-field">
                 <span>{labels.provider}</span>

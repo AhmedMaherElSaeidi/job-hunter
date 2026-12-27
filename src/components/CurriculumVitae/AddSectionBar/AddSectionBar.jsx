@@ -47,10 +47,15 @@ export default function AddSectionBar({ presets, missingCore, onAdd }) {
         </div>
       )}
 
+      <label htmlFor="add-sec-title" className="add-sec-label">
+        Section title<span className="cv-req" aria-hidden="true">*</span>
+      </label>
       <div className="add-sec-field">
         <Icon name="layers" />
         <input
+          id="add-sec-title"
           type="text"
+          required
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && submit()}

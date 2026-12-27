@@ -83,7 +83,7 @@
   }
 }
 
-:is(.cv-card, .cv-sort-overlay) input.cv-chip-input {
+.cv-card input.cv-chip-input {
   width: auto;
   min-width: 88px;
   max-width: 240px;

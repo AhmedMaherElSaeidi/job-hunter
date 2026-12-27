@@ -1,16 +1,27 @@
-import { useState } from "react";
-import { DndContext, DragOverlay, KeyboardSensor, PointerSensor, useSensor, useSensors } from "@dnd-kit/core";
+import { DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors } from "@dnd-kit/core";
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import Icon from "../../../Icon/Icon";
-import { SORT_MEASURING, SORT_TRANSITION, restrictToVerticalAxis, verticalCollision } from "./dndConfig";
+import { restrictToVerticalAxis } from "./dndConfig";
 
-function Row({ id, label, canDrag, isSorting, children }) {
-  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({
-    id,
-    disabled: !canDrag,
-    transition: SORT_TRANSITION,
-  });
+const ROW_IDS = new WeakMap();
+let nextRowUid = 0;
+
+/** Keeps a stable id on each object across reorders so React and dnd-kit never swap DOM nodes on drop. */
+function stableRowId(item, index) {
+  if (item && typeof item === "object") {
+    let id = ROW_IDS.get(item);
+    if (!id) {
+      id = `sg-${++nextRowUid}`;
+      ROW_IDS.set(item, id);
+    }
+    return id;
+  }
+  return `row-${index}`;
+}
+
+function Row({ id, label, canDrag, children }) {
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id, disabled: !canDrag });
 
   const handle = canDrag ? (
     <button
@@ -29,7 +40,7 @@ function Row({ id, label, canDrag, isSorting, children }) {
   return (
     <div
       ref={setNodeRef}
-      className={`cv-sort-row${isDragging ? " is-dragging" : ""}${isSorting ? " is-sorting" : ""}`}
+      className={`cv-sort-row${isDragging ? " is-dragging" : ""}`}
       style={{ transform: CSS.Translate.toString(transform), transition }}
     >
       {children(handle)}
@@ -39,53 +50,30 @@ function Row({ id, label, canDrag, isSorting, children }) {
 
 /**
  * A list whose rows can be dragged into another order (experience, education, skills, projects, certificates, etc.).
- * Renders a floating DragOverlay and dashed drop placeholder so reordering tall or compact items stays smooth and clear.
+ * Uses the same direct-translate sorting model as ProviderSettings token reordering so dragging stays smooth with zero flicker.
  */
 export default function SortableGroups({ items, onReorder, label = "group", getId, children }) {
-  const [activeId, setActiveId] = useState(null);
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
-  const ids = items.map((item, i) => (getId ? getId(item, i) : `row-${i}`));
+  const ids = items.map((item, i) => (getId ? getId(item, i) : stableRowId(item, i)));
   const canDrag = items.length > 1;
-  const activeIndex = activeId != null ? ids.indexOf(activeId) : -1;
-  const isSorting = activeIndex >= 0;
 
   const handleDragEnd = ({ active, over }) => {
-    setActiveId(null);
     if (!over || active.id === over.id) return;
     onReorder(arrayMove(items, ids.indexOf(active.id), ids.indexOf(over.id)));
   };
 
   return (
-    <DndContext
-      sensors={sensors}
-      collisionDetection={verticalCollision}
-      modifiers={[restrictToVerticalAxis]}
-      measuring={SORT_MEASURING}
-      onDragStart={({ active }) => setActiveId(active.id)}
-      onDragCancel={() => setActiveId(null)}
-      onDragEnd={handleDragEnd}
-    >
+    <DndContext sensors={sensors} collisionDetection={closestCenter} modifiers={[restrictToVerticalAxis]} onDragEnd={handleDragEnd}>
       <SortableContext items={ids} strategy={verticalListSortingStrategy}>
         {items.map((item, i) => (
-          <Row key={ids[i]} id={ids[i]} label={`${label} ${i + 1}`} canDrag={canDrag} isSorting={isSorting}>
+          <Row key={ids[i]} id={ids[i]} label={`${label} ${i + 1}`} canDrag={canDrag}>
             {(handle) => children(item, i, handle)}
           </Row>
         ))}
       </SortableContext>
-      <DragOverlay modifiers={[restrictToVerticalAxis]} dropAnimation={null}>
-        {isSorting && (
-          <div className="cv-sort-overlay">
-            {children(items[activeIndex], activeIndex, (
-              <span className="cv-drag-handle sm is-grabbing" aria-hidden="true">
-                <Icon name="grip" />
-              </span>
-            ))}
-          </div>
-        )}
-      </DragOverlay>
     </DndContext>
   );
 }
