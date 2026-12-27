@@ -6,7 +6,7 @@ import { useSearchStore } from "../../../hooks/useSearchStore";
 import { countryCount, regionCountries, resolveTargets } from "../../../utils/searchPlan";
 import "./LocationCard.scss";
 
-export default function LocationCard() {
+export default function LocationCard({ embedded = false }) {
     const search = useSearchStore();
     const { toggleRegion, toggleRegionCountry, setRegionCountries, selectCountry, setMode } = useSearchStore.getState();
     const [open, setOpen] = useState({}); // { [regionId]: true } while a region's country list is expanded
@@ -81,8 +81,8 @@ export default function LocationCard() {
         }
     };
 
-    return (
-        <Card icon="globe" tour="location" title="Where to search" collapsible subtitle={total ? `${total} countr${total === 1 ? "y" : "ies"} selected` : "Pick a continent or a country"}>
+    const content = (
+        <>
             <div className="field">
                 <label htmlFor="lc-country-search">Find a country</label>
                 <div className="lc-lookup" ref={lookupRef}>
@@ -228,6 +228,16 @@ export default function LocationCard() {
                     </section>
                 );
             })}
+        </>
+    );
+
+    if (embedded) {
+        return <section className="sc-section" data-tour="location">{content}</section>;
+    }
+
+    return (
+        <Card icon="globe" tour="location" title="Where to search" collapsible subtitle={total ? `${total} countr${total === 1 ? "y" : "ies"} selected` : "Pick a continent or a country"}>
+            {content}
         </Card>
     );
 }

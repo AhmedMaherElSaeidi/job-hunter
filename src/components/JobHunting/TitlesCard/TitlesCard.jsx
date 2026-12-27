@@ -8,7 +8,7 @@ import "./TitlesCard.scss";
 
 const has = (list, value) => list.some((x) => x.toLowerCase() === value.toLowerCase());
 
-export default function TitlesCard() {
+export default function TitlesCard({ embedded = false }) {
     const cv = useCvStore((s) => s.cv);
     const customTitles = useSearchStore((s) => s.customTitles);
     const cvOff = useSearchStore((s) => s.cvOff);
@@ -35,16 +35,10 @@ export default function TitlesCard() {
         for (const t of pausedCv) toggleCvTitle(t);
     };
 
-    return (
-        <Card
-            icon="briefcase"
-            tour="titles"
-            title="Job titles"
-            collapsible
-            subtitle={selected.length ? `${selected.length} title${selected.length === 1 ? "" : "s"} selected` : "Add titles to look for"}
-        >
+    const content = (
+        <>
             <div className="field">
-                <label htmlFor="tt-add">Add a title</label>
+                <label htmlFor="tt-add">Job title</label>
                 <div className="tt-add">
                     <Icon name="briefcase" className="tt-add-icon" />
                     <input
@@ -121,6 +115,22 @@ export default function TitlesCard() {
                     </div>
                 )}
             </div>
+        </>
+    );
+
+    if (embedded) {
+        return <section className="sc-section" data-tour="titles">{content}</section>;
+    }
+
+    return (
+        <Card
+            icon="briefcase"
+            tour="titles"
+            title="Job titles"
+            collapsible
+            subtitle={selected.length ? `${selected.length} title${selected.length === 1 ? "" : "s"} selected` : "Add titles to look for"}
+        >
+            {content}
         </Card>
     );
 }

@@ -1,15 +1,13 @@
-import LocationCard from "../../components/JobHunting/LocationCard/LocationCard";
 import ResultsPanel from "../../components/JobHunting/ResultsPanel/ResultsPanel";
+import SearchCriteriaCard from "../../components/JobHunting/SearchCriteriaCard/SearchCriteriaCard";
 import SearchPanel from "../../components/JobHunting/SearchPanel/SearchPanel";
-import TitlesCard from "../../components/JobHunting/TitlesCard/TitlesCard";
 import "./JobHunting.scss";
 
 const JobHunting = () => {
   return (
     <div className="jh-page">
       <div className="col jh-side">
-        <LocationCard />
-        <TitlesCard />
+        <SearchCriteriaCard />
         <SearchPanel />
       </div>
       <div className="col jh-main">

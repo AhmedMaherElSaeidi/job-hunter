@@ -29,7 +29,7 @@ export const TOUR_STEPS = Object.freeze([
   {
     id: "titles",
     route: "/jobs",
-    target: '[data-tour="location"], [data-tour="titles"]',
+    target: '[data-tour="criteria"]',
     title: "4. Pick locations & titles",
     body: "Choose work type and countries in Where to search, then select CV-suggested titles or add your own.",
   },
