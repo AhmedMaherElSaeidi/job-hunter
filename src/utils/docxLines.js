@@ -15,6 +15,17 @@ function textWithLinks(el) {
   return text;
 }
 
+function isWholeBoldHeading(el, text) {
+  if (!text || text.length > 45 || /[.!?@]$/.test(text)) return false;
+  const words = text.split(/\s+/).length;
+  if (words > 5) return false;
+  const boldText = [...el.querySelectorAll("strong, b")]
+    .map((b) => b.textContent.replace(/\s+/g, " ").trim())
+    .filter(Boolean)
+    .join(" ");
+  return boldText === text && text === text.toUpperCase() && /\p{L}{3}/u.test(text);
+}
+
 export function htmlToLines(html) {
   const doc = new DOMParser().parseFromString(html, "text/html"), out = [];
   const push = (text, size = 1, x = 0) => { const t = text.replace(/\s+/g, " ").trim(); if (t) out.push({ t, size, x }); };
@@ -23,7 +34,15 @@ export function htmlToLines(html) {
       const tag = n.tagName.toLowerCase();
       if (HEADING_SIZE[tag]) { out.push({ t: "", size: 0, x: 0 }); push(textWithLinks(n), HEADING_SIZE[tag]); }
       else if (tag === "ul" || tag === "ol") n.querySelectorAll("li").forEach((li) => push("• " + textWithLinks(li), 1, 1));
-      else if (tag === "p") push(textWithLinks(n));
+      else if (tag === "p") {
+        const text = textWithLinks(n);
+        if (isWholeBoldHeading(n, text)) {
+          out.push({ t: "", size: 0, x: 0 });
+          push(text, 1.3);
+        } else {
+          push(text);
+        }
+      }
       else if (n.children.length) walk(n); // tables, divs: keep reading order
       else push(textWithLinks(n));
     }

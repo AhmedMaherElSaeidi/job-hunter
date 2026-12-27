@@ -21,7 +21,7 @@ const findUrls = (text) => {
   return matches.sort((a, b) => a.index - b.index).map((m) => cleanUrlToken(m[0])).filter(Boolean);
 };
 const hasUrl = (text) => findUrls(text).length > 0;
-const LABELLED_LINK = /^(portfolio(?:\s+url)?|website|web|site|blog|homepage|url|link|personal\s+site|linkedin|github|gitlab|behance|dribbble|medium|kaggle|twitter|x|youtube|stackoverflow)\s*[:\-]\s*(.+)$/i;
+const LABELLED_LINK = /^(portfolio(?:\s+url)?|website|web|site|blog|homepage|url|link|personal\s+site|linkedin|github|gitlab|behance|dribbble|medium|kaggle|twitter|x|youtube|stackoverflow)\s*[:-]\s*(.+)$/i;
 const MON = "(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\\.?";
 const YEAR = "(?:19|20)\\d{2}";
 const RANGE = new RegExp(`(?:${MON}\\s+|\\d{1,2}/)?${YEAR}\\s*(?:-|–|—|to)\\s*(?:(?:${MON}\\s+|\\d{1,2}/)?${YEAR}|present|current|now|ongoing)`, "i");
@@ -34,8 +34,8 @@ const SKIP_LABEL = /^(email|e-mail|phone|mobile|tel|telephone|cell|whatsapp|addr
 
 const words = (s) => s.split(" ").length;
 const titleCase = (s) => s.toLowerCase().replace(/\b\p{L}/gu, (c) => c.toUpperCase());
-const isCaps = (l) => l.length <= 40 && /\p{L}{3}/u.test(l) && l === l.toUpperCase() && !/\d/.test(l) && words(l) <= 5;
-const splitItems = (s) => s.split(/\s*[,;|•·]\s*|\s{2,}/).map((x) => x.trim()).filter((x) => x && x.length <= 40);
+const isCaps = (l) => l.length <= 45 && /\p{L}{3}/u.test(l) && l === l.toUpperCase() && !RANGE.test(l) && !YEAR_ONLY.test(l) && !contactLike(l) && !/[@.,;!?]/.test(l) && words(l) <= 5;
+const splitItems = (s) => s.split(/\s*[,;|•·]\s*|\s{2,}/).map((x) => x.trim()).filter((x) => x && x.length <= 45);
 const cleanPhone = (p) => p.replace(/^(tel|phone|mobile|cell|whatsapp)[:\s]*/i, "").trim();
 const isPhone = (p) => { const c = cleanPhone(p), d = c.replace(/\D/g, "").length; return d >= 9 && d <= 15 && /^[+\d(][\d\s().+-]+$/.test(c) && !RANGE.test(c); };
 const contactLike = (t) => EMAIL.test(t) || hasUrl(t) || t.split(SEP).some(isPhone);
@@ -44,6 +44,10 @@ function isKnownHeading(l) {
   const s = l.toLowerCase().replace(/[:\s]+$/, "").replace(/&/g, " and ").replace(/\s+/g, " ").trim();
   if (!s || s.length > 45 || /\d|@|[.!?]$/.test(s) || BULLET.test(l)) return false;
   return words(s) <= 5 && (HEAD_END.test(s) || /^about( me)?$/.test(s));
+}
+
+function isStandaloneColonHeading(l) {
+  return /^[\p{L}][\p{L} &/-]{2,34}:$/u.test(l) && !SKIP_LABEL.test(l.slice(0, -1).trim()) && !/^(?:urls?|links?):$/i.test(l);
 }
 
 const DURATION_ONLY = /^\(?\d+\s+(?:yrs?|years?|mos?|months?)(?:\s+\d+\s+(?:mos?|months?))?\)?$/i;
@@ -91,8 +95,16 @@ function toEntries(lines) {
     for (let j = i + 1, seen = 0; j < lines.length && seen < 3; j++) {
       if (!lines[j].t) continue;
       seen++;
-      if (RANGE.test(lines[j].t) || YEAR_ONLY.test(lines[j].t)) return true;
+      if (RANGE.test(lines[j].t) || YEAR_ONLY.test(lines[j].t) || END_YEAR.test(lines[j].t)) return true;
       if (BULLET.test(lines[j].t)) return false;
+    }
+    return false;
+  };
+  const nextIsUrlOrBullet = (i) => {
+    for (let j = i + 1; j < lines.length; j++) {
+      const nt = lines[j].t;
+      if (!nt) return false;
+      return BULLET.test(nt) || hasUrl(nt);
     }
     return false;
   };
@@ -110,10 +122,12 @@ function toEntries(lines) {
     if (li) { cur.lines.push({ type: "li", text }); gap = false; return; }
     const last = cur.lines.at(-1), onLeftEdge = meta && ln.x <= margin + 4;
     const wrapped = !gap && isWrappedContinuation(last, text);
+    const hasLineDate = RANGE.test(text) || END_YEAR.test(text);
     const startsNew = !wrapped && (
       (gap && cur.lines.length > 0)
-      || (RANGE.test(text) && (cur.date || cur.lines.some((x) => x.type === "li")))
-      || (last?.type === "li" && !gap && (onLeftEdge || dateFollows(i)))
+      || (hasLineDate && (cur.date || cur.lines.some((x) => x.type === "li")))
+      || (last?.type === "li" && !gap && (onLeftEdge || dateFollows(i) || (!meta && !/[,;]$/.test(last.text) && words(text) <= 8 && !/[.!?]$/.test(text))))
+      || (last?.type === "ln" && LABELLED_LINK.test(last.text) && !LABELLED_LINK.test(text) && !hasUrl(text) && !gap && words(text) <= 10 && nextIsUrlOrBullet(i))
       || (cur.date && cur.lines.length === 0 && text.length <= 80 && dateFollows(i))
     );
     if (startsNew) { open(text); gap = false; return; }
@@ -129,13 +143,42 @@ function toEntries(lines) {
   return entries.filter((e) => e.title || e.lines.length);
 }
 
+const GROUP_LINE_RE = /^([\p{L}][\p{L}\d &/+.-]{1,28}):\s*(.+)$/u;
+
 function toGroups(lines) {
   const groups = [], plain = { label: "", items: [] };
+  let current = plain;
+  let prevRaw = "";
   for (const { t } of lines) {
+    if (!t) {
+      prevRaw = "";
+      continue;
+    }
+    const isBullet = BULLET.test(t);
     const l = t.replace(BULLET, "");
-    if (!l) continue;
-    const m = l.match(/^([\p{L}][\p{L}\d &/+.-]{1,28}):\s*(.+)$/u);
-    if (m) groups.push({ label: m[1], items: splitItems(m[2]) }); else plain.items.push(...splitItems(l));
+    const m = l.match(GROUP_LINE_RE);
+    if (m && !hasUrl(`${m[1]}:`)) {
+      current = { label: m[1].trim(), items: splitItems(m[2]) };
+      groups.push(current);
+    } else if (
+      !isBullet
+      && prevRaw
+      && current.items.length > 0
+      && !/[,;|•·]\s*$/.test(prevRaw)
+      && (prevRaw.length >= 55 || /^[a-z]/.test(l))
+    ) {
+      // A long category line wrapped mid-skill (e.g. "... Azure DevOps, JWT" / "Authentication"): stitch the first fragment back.
+      const parts = l.split(/\s*[,;|•·]\s*|\s{2,}/).map((x) => x.trim()).filter(Boolean);
+      if (parts.length) {
+        const merged = `${current.items[current.items.length - 1]} ${parts[0]}`.trim();
+        if (merged.length <= 65) current.items[current.items.length - 1] = merged;
+        else if (parts[0].length <= 45) current.items.push(parts[0]);
+        for (const extra of parts.slice(1)) if (extra.length <= 45) current.items.push(extra);
+      }
+    } else {
+      current.items.push(...splitItems(l));
+    }
+    prevRaw = l;
   }
   return [plain, ...groups].filter((g) => g.items.length);
 }
@@ -146,13 +189,34 @@ function toParagraphs(lines) {
   return out;
 }
 
+function looksLikeChipsSection(nonEmpty) {
+  if (!nonEmpty.length) return false;
+  if (nonEmpty.some((l) => RANGE.test(l.t) || END_YEAR.test(l.t) || BULLET.test(l.t) || hasUrl(l.t))) return false;
+  const labelMatches = nonEmpty.filter((l) => GROUP_LINE_RE.test(l.t)).length;
+  if (labelMatches >= 1 && nonEmpty.every((l) => GROUP_LINE_RE.test(l.t) || l.t.length < 45 || /,/.test(l.t))) return true;
+  return nonEmpty.every((l) => !/[.!?]$/.test(l.t) && /,/.test(l.t) && splitItems(l.t).length >= 2);
+}
+
+function looksLikeTextSection(nonEmpty) {
+  if (!nonEmpty.length) return false;
+  if (nonEmpty.some((l) => BULLET.test(l.t) || RANGE.test(l.t) || END_YEAR.test(l.t) || hasUrl(l.t) || GROUP_LINE_RE.test(l.t))) return false;
+  return nonEmpty.some((l) => l.t.length >= 60 || /[.!?]$/.test(l.t));
+}
+
 function buildSection({ title, lines }) {
   const t = title.toLowerCase();
+  const nonEmpty = lines.filter((l) => l.t);
   if (/skill|technolog|tools|stack|language|interest|hobb|competenc|expertise|proficiency/.test(t)) return { title, kind: "chips", groups: toGroups(lines) };
   if (/summary|profile|objective|about/.test(t)) return { title, kind: "text", paragraphs: toParagraphs(lines) };
-  // short undated lines (certificates, awards) read best as one plain list
-  if (/certif|award|achiev|accomplish|course|training|publication|activit|volunteer|reference/.test(t) && !lines.some((l) => RANGE.test(l.t)))
-    return { title, kind: "entries", entries: [{ title: "", date: "", lines: lines.filter((l) => l.t).map((l) => ({ type: "li", text: l.t.replace(BULLET, "") })) }] };
+  if (/^(?:certif|award|achiev|accomplish|reference)/.test(t) || (/certif|award|achiev|accomplish|publication|activit|volunteer|reference/.test(t) && nonEmpty.length > 0 && nonEmpty.every((l) => BULLET.test(l.t)) && !nonEmpty.some((l) => RANGE.test(l.t)))) {
+    if (nonEmpty.length > 0 && nonEmpty.every((l) => BULLET.test(l.t)) && !nonEmpty.some((l) => RANGE.test(l.t))) {
+      return { title, kind: "entries", entries: [{ title: "", date: "", lines: nonEmpty.map((l) => ({ type: "li", text: l.t.replace(BULLET, "") })) }] };
+    }
+  }
+  if (!/project|course|training|certif|award|publication|volunteer|experience|education/.test(t)) {
+    if (looksLikeChipsSection(nonEmpty)) return { title, kind: "chips", groups: toGroups(lines) };
+    if (looksLikeTextSection(nonEmpty)) return { title, kind: "text", paragraphs: toParagraphs(lines) };
+  }
   return { title, kind: "entries", entries: toEntries(lines) };
 }
 
@@ -207,9 +271,18 @@ export function parseCv(input) {
   lines.forEach((l, i) => {
     if (i === nameIdx || i === headIdx) return;
     const t = l.t, prevBlank = i === 0 || !lines[i - 1].t;
-    const heading = t && !BULLET.test(t) && (isKnownHeading(t)
-      || (prevBlank && isCaps(t))
-      || (prevBlank && body > 0 && l.size >= body * 1.22 && words(t) <= 4 && !/[\d.,:;@]/.test(t) && t.length <= 40));
+    const nextLine = lines.slice(i + 1).find((x) => x.t)?.t || "";
+    const capsHeading = isCaps(t) && (
+      prevBlank
+      || (words(t) >= 2 && !/\d/.test(t))
+      || (nextLine && (BULLET.test(nextLine) || GROUP_LINE_RE.test(nextLine)))
+    );
+    const heading = t && !BULLET.test(t) && (
+      isKnownHeading(t)
+      || capsHeading
+      || (prevBlank && isStandaloneColonHeading(t) && Boolean(nextLine))
+      || (prevBlank && body > 0 && l.size >= body * 1.18 && words(t) <= 4 && !/[\d.,:;@]/.test(t) && t.length <= 40)
+    );
     if (heading) { cur = { title: (t === t.toUpperCase() ? titleCase(t) : t).replace(/[:\s]+$/, ""), lines: [] }; sections.push(cur); }
     else (cur ? cur.lines : pre).push(l);
   });

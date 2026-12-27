@@ -8,12 +8,14 @@ import {
   LINK_KEYS,
 } from "../constants/cvConstants.js";
 
-const SUMMARY_RE = /summary|profile|about|objective/i;
-const EXP_RE = /experience|employment|work|career|history/i;
-const EDU_RE = /education|academic|qualification/i;
+const SUMMARY_RE = /^(?:(?:professional|executive|career|personal)\s+)?(?:summary|profile|about(?:\s+me)?|objective|overview)$/i;
+const EXP_RE = /\b(?:experience|employment|work\s+history|career\s+history|professional\s+background|work\s+background)\b/i;
+const NON_EXP_RE = /volunteer|course|workshop|project|publication|award|activit|research|open\s*source|philosophy|objective|goal|statement/i;
+const EDU_RE = /\b(?:education|academics?|academic\s+background|qualifications?)\b/i;
 const INTERN_RE = /\b(?:interns?|internships?|trainee(?:ship)?s?|apprentice(?:ship)?s?)\b/i;
 const SKILL_RE = /skill|technolog|tool|stack|competenc|expertise|proficiency/i;
 const LANG_INT_RE = /language|interest|hobb/i;
+const PROVIDER_SECTION_RE = /course|training|volunteer/i;
 
 const CURRENT_RE = /present|current|now|ongoing/i;
 const MONTHS = {
@@ -741,7 +743,7 @@ function parseSections(cv, edits) {
   };
 
   // Internships use the exact same entry template as work experience. Ordered newest `to` date first by default.
-  const internSections = parsed.sections.filter((s) => INTERN_RE.test(s.title));
+  const internSections = parsed.sections.filter((s) => s.kind !== "text" && s.kind !== "chips" && INTERN_RE.test(s.title));
   const internships =
     edits.internships ??
     sortByRecency(
@@ -750,7 +752,7 @@ function parseSections(cv, edits) {
     );
 
   const expSections = parsed.sections.filter(
-    (s) => EXP_RE.test(s.title) && !internSections.includes(s),
+    (s) => s.kind !== "text" && s.kind !== "chips" && EXP_RE.test(s.title) && !NON_EXP_RE.test(s.title) && !internSections.includes(s),
   );
   const experience =
     edits.experience ??
@@ -759,7 +761,9 @@ function parseSections(cv, edits) {
       (e) => e.date,
     );
 
-  const eduSections = parsed.sections.filter((s) => EDU_RE.test(s.title));
+  const eduSections = parsed.sections.filter(
+    (s) => s.kind !== "text" && s.kind !== "chips" && EDU_RE.test(s.title) && !NON_EXP_RE.test(s.title),
+  );
   const education =
     edits.education ??
     sortByRecency(
@@ -773,6 +777,24 @@ function parseSections(cv, edits) {
   const expSet = new Set(expSections);
   const eduSet = new Set(eduSections);
 
+  const hydrateEntryProvider = (section) => {
+    if (section.kind !== "entries" || section.custom || !PROVIDER_SECTION_RE.test(section.title || "")) {
+      return section;
+    }
+    return {
+      ...section,
+      entries: (section.entries || []).map((entry) => {
+        if (entry.provider || !entry.lines?.length) return entry;
+        const first = entry.lines[0];
+        const text = (first.text || "").trim();
+        if (first.type === "ln" && text && !LINK_LINE_PREFIX_RE.test(text) && !isUrlLike(text)) {
+          return { ...entry, provider: text, lines: entry.lines.slice(1) };
+        }
+        return entry;
+      }),
+    };
+  };
+
   const parsedAdditional = [];
   const uploadedOrder = [];
   for (const s of parsed.sections) {
@@ -783,7 +805,7 @@ function parseSections(cv, edits) {
     else if (expSet.has(s)) key = CORE_SECTION.EXPERIENCE;
     else if (eduSet.has(s)) key = CORE_SECTION.EDUCATION;
     else {
-      const sec = { id: `${s.title}-${parsedAdditional.length}`, ...s };
+      const sec = hydrateEntryProvider({ id: `${s.title}-${parsedAdditional.length}`, ...s });
       parsedAdditional.push(sec);
       key = additionalKey(sec, parsedAdditional.length - 1);
     }
