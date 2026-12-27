@@ -2,7 +2,6 @@ import { useEffect, useMemo } from "react";
 import { useOutletContext } from "react-router-dom";
 import Card from "../../Card/Card";
 import Icon from "../../Icon/Icon";
-import Toggle from "../../Toggle/Toggle";
 import QuotaMeter from "../QuotaMeter/QuotaMeter";
 import { WINDOW_LABELS } from "../../../constants/providerConstants";
 import { useCvStore } from "../../../hooks/useCvStore";
@@ -85,38 +84,61 @@ export default function SearchPanel() {
       defaultOpen
       subtitle={`${provider.label} · ${filled.length} token${filled.length === 1 ? "" : "s"}`}
     >
-      <div className="field">
-        {filled.length ? (
-          <div className="sp-token">
-            <span>Quota available ( {provider.label} )</span>
-            <QuotaMeter q={totalQuota} />
+      <div className="sp-token">
+        <div className="sp-token-head">
+          <div className="sp-token-title">
+            <span className="sp-provider-pill">{provider.label}</span>
+            <span className="sp-token-count">
+              {filled.length ? `${filled.length} token${filled.length === 1 ? "" : "s"}` : "No token"}
+            </span>
           </div>
-        ) : (
-          <p className="note">No token yet. Add one in Manage tokens.</p>
-        )}
-        <div className="sp-actions">
-          <button type="button" className="btn soft sm" disabled={!filled.length || checking} onClick={() => refreshQuota(selectedId)}>
-            <Icon name="bolt" />{checking ? "Checking..." : "Refresh quota"}
-          </button>
-          {outlet?.openMenu && (
-            <button type="button" className="btn soft sm" onClick={outlet.openMenu}>
-              <Icon name="lock" />Manage tokens
+          <div className="sp-token-acts">
+            <button
+              type="button"
+              className={`sp-icon-btn${checking ? " spinning" : ""}`}
+              disabled={!filled.length || checking}
+              onClick={() => refreshQuota(selectedId)}
+              aria-label="Refresh quota"
+              title="Refresh quota"
+            >
+              <Icon name="reset" />
             </button>
-          )}
+            {outlet?.openMenu && (
+              <button
+                type="button"
+                className="sp-icon-btn"
+                onClick={outlet.openMenu}
+                aria-label="Edit provider tokens"
+                title="Edit tokens"
+              >
+                <Icon name="pencil" />
+              </button>
+            )}
+          </div>
         </div>
+        {filled.length ? (
+          <QuotaMeter q={totalQuota} />
+        ) : (
+          <p className="note sp-no-token">Add a token using the edit button to check quota and search.</p>
+        )}
       </div>
 
-      <div className="toggles">
-        <Toggle
-          label="Only fetch new jobs"
-          hint="Skip what earlier searches already covered, to save tokens"
-          checked={search.onlyNew}
-          onChange={search.setOnlyNew}
-        />
-      </div>
-
-      <div className="field">
-        <span>Posted within</span>
+      <div className="sp-section">
+        <div className="sp-section-head">
+          <span className="sp-label">Posted within</span>
+          <label
+            className="sp-only-new"
+            title="Skip searches covered recently so you don't spend tokens re-fetching old jobs"
+          >
+            <input
+              type="checkbox"
+              checked={search.onlyNew}
+              onChange={(e) => search.setOnlyNew(e.target.checked)}
+            />
+            <span className="sp-switch" aria-hidden="true" />
+            <span>New jobs only</span>
+          </label>
+        </div>
         <div className="sp-windows" role="radiogroup" aria-label="Posted within">
           {Object.entries(WINDOW_LABELS).map(([key, label]) => (
             <button
@@ -144,11 +166,11 @@ export default function SearchPanel() {
         </button>
       </div>
 
-      {search.stopped && !search.running && <p className="note">Search stopped. Jobs that had already arrived are kept.</p>}
-      {blocker && !search.running && <p className="note">{blocker}.</p>}
+      {search.stopped && !search.running && <p className="note sp-summary">Search stopped. Jobs that had already arrived are kept.</p>}
+      {blocker && !search.running && <p className="note sp-summary">{blocker}.</p>}
       {!blocker && stats && !search.running && (
-        <p className="note">
-          {titles.length} title{titles.length === 1 ? "" : "s"} in {countryCount(targets)} countr{countryCount(targets) === 1 ? "y" : "ies"}: {stats.urls} search{stats.urls === 1 ? "" : "es"} in {stats.runs} run{stats.runs === 1 ? "" : "s"}, with no result cap.
+        <p className="note sp-summary">
+          {titles.length} title{titles.length === 1 ? "" : "s"} · {countryCount(targets)} countr{countryCount(targets) === 1 ? "y" : "ies"} · {stats.urls} search{stats.urls === 1 ? "" : "es"} in {stats.runs} run{stats.runs === 1 ? "" : "s"}
         </p>
       )}
 

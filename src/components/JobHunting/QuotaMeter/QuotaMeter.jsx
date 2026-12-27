@@ -19,12 +19,24 @@ export default function QuotaMeter({ q }) {
 
   return (
     <div className={`sp-quota ${level}`}>
-      <div className="sp-quota-bar" aria-hidden="true"><span style={{ width: `${pct}%` }} /></div>
-      <p>
-        <b>{q.leftUsd <= 0 ? "No quota left" : `${money(q.leftUsd)} left`}</b> of {money(q.limitUsd)}
-        {q.leftUsd > 0 && <> · about {q.approxResults.toLocaleString()} results</>}
-      </p>
-      {reset && <p className="sp-reset"><Icon name="calendar" />{reset}</p>}
+      <div className="sp-quota-head">
+        <span className="sp-quota-val">
+          <b>{q.leftUsd <= 0 ? "No quota left" : `${money(q.leftUsd)} left`}</b>
+          <span className="sp-quota-total"> / {money(q.limitUsd)}</span>
+        </span>
+        {q.leftUsd > 0 && (
+          <span className="sp-quota-est">~{q.approxResults.toLocaleString()} results</span>
+        )}
+      </div>
+      <div className="sp-quota-bar" aria-hidden="true">
+        <span style={{ width: `${pct}%` }} />
+      </div>
+      {reset && (
+        <p className="sp-reset">
+          <Icon name="calendar" />
+          <span>{reset}</span>
+        </p>
+      )}
     </div>
   );
 }

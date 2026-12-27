@@ -1,43 +1,206 @@
 .sp-token {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 20px 15px;
+  gap: 10px;
+  padding: 13px 14px;
   border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--raised);
+  border-radius: 14px;
+  background:
+    radial-gradient(240px 100px at 100% 0%, color-mix(in srgb, var(--accent) 8%, transparent), transparent 70%),
+    color-mix(in srgb, var(--raised) 76%, var(--surface));
 }
 
-// Refresh quota / Manage tokens: two equal buttons side by side.
-.sp-actions {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+.sp-token-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   gap: 8px;
+}
 
-  .btn {
-    width: 100%;
-    white-space: nowrap;
+.sp-token-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.sp-provider-pill {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--soft);
+  border: 1px solid color-mix(in srgb, var(--accent) 32%, transparent);
+  color: var(--accent);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.sp-token-count {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.sp-token-acts {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex: none;
+}
+
+.sp-icon-btn {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--muted);
+  cursor: pointer;
+  transition: color 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+
+  svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  &:hover:not(:disabled) {
+    color: var(--accent);
+    border-color: var(--accent);
+    background: var(--soft);
+  }
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  &.spinning svg {
+    animation: sp-spin 0.8s linear infinite;
   }
 }
 
-// The "Posted within" choices as an even grid of pills.
-.sp-windows {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
+@keyframes sp-spin {
+  to {
+    transform: rotate(-360deg);
+  }
+}
+
+.sp-no-token {
+  font-size: 0.8rem;
+}
+
+.sp-section {
+  display: flex;
+  flex-direction: column;
   gap: 8px;
 }
 
-.sp-window {
-  padding: 7px 8px;
+.sp-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.sp-label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+// Compact inline pill switch for "New jobs only".
+.sp-only-new {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 3px 9px 3px 5px;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: 999px;
+  background: var(--raised);
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  user-select: none;
+  transition: color 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+
+  input {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+    pointer-events: none;
+  }
+
+  &:hover {
+    color: var(--ink);
+    border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
+  }
+
+  &:has(input:focus-visible) {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  &:has(input:checked) {
+    background: var(--soft);
+    border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+    color: var(--accent);
+
+    .sp-switch {
+      background: var(--grad);
+
+      &::after {
+        transform: translateX(11px);
+      }
+    }
+  }
+}
+
+.sp-switch {
+  position: relative;
+  width: 26px;
+  height: 15px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--muted) 35%, var(--line));
+  transition: background 0.15s ease;
+
+  &::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+    transition: transform 0.15s ease;
+  }
+}
+
+// The "Posted within" choices as a neat grid of pills.
+.sp-windows {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  gap: 6px;
+}
+
+.sp-window {
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
   background: var(--surface);
   color: var(--muted);
   font: inherit;
-  font-size: 0.8rem;
+  font-size: 0.78rem;
   font-weight: 600;
   text-align: center;
   cursor: pointer;
+  transition: color 0.14s ease, border-color 0.14s ease, background 0.14s ease;
 
   &:hover {
     color: var(--accent);
@@ -46,12 +209,12 @@
 
   &.on {
     background: var(--soft);
-    border-color: var(--accent);
+    border-color: color-mix(in srgb, var(--accent) 60%, transparent);
     color: var(--accent);
   }
 }
 
-// Search and Stop sit side by side. Both are compact buttons.
+// Search and Stop sit side by side cleanly.
 .sp-run {
   display: flex;
   align-items: center;
@@ -59,8 +222,9 @@
 }
 
 .btn.sp-go {
+  flex: 1;
   min-height: 38px;
-  padding-inline: 20px;
+  padding-inline: 18px;
   font-weight: 800;
   box-shadow: 0 8px 18px -10px rgba(53, 97, 143, 0.65);
 
@@ -73,7 +237,6 @@
     filter: brightness(0.96);
   }
 
-  // Nothing to search yet: look inactive instead of just faded.
   &:disabled:not(.busy) {
     opacity: 1;
     background: var(--raised);
@@ -82,7 +245,6 @@
     box-shadow: none;
   }
 
-  // A search is running.
   &.busy:disabled {
     opacity: 0.85;
     cursor: progress;
@@ -91,7 +253,7 @@
 
 .btn.sp-stop {
   min-height: 38px;
-  padding-inline: 16px;
+  padding-inline: 14px;
   background: var(--warn-bg);
   color: var(--warn);
 
@@ -99,7 +261,6 @@
     border-color: var(--warn);
   }
 
-  // Nothing is running: nothing to stop.
   &:disabled {
     opacity: 1;
     background: var(--raised);
@@ -130,6 +291,10 @@
       transform: scale(0.85);
     }
   }
+}
+
+.sp-summary {
+  font-size: 0.78rem;
 }
 
 .sp-steps {
