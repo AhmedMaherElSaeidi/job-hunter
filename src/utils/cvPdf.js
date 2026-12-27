@@ -8,8 +8,6 @@ const MARGIN_TOP = 46;
 const MARGIN_BOT = 44;
 const CONTENT_W = PAGE_W - MARGIN_X * 2;
 
-const BLACK_HEX = "#000000";
-
 const WINANSI_MAP = new Map([
   ["\u2022", 0x95], // •
   ["\u2013", 0x96], // –
@@ -20,53 +18,45 @@ const WINANSI_MAP = new Map([
   ["\u201d", 0x94], // ”
   ["\u2026", 0x85], // …
   ["\u00a0", 0x20], // nbsp
+  ["\u2023", 0x95], // ‣ -> •
+  ["\u2043", 0x95], // ⁃ -> •
+  ["\u25b8", 0x95], // ▸ -> •
+  ["\u25b9", 0x95], // ▹ -> •
+  ["\u25cb", 0x95], // ○ -> •
   ["\u25cf", 0x95], // ● -> •
   ["\u25aa", 0x95], // ▪ -> •
+  ["\u25ab", 0x95], // ▫ -> •
   ["\u25e6", 0x95], // ◦ -> •
+  ["\u25c6", 0x95], // ◆ -> •
+  ["\u27a4", 0x95], // ➤ -> •
   ["\u00b7", 0xb7], // ·
 ]);
 
-const normalizeUnicodeSpaces = (s) =>
+const normalizeForWinAnsi = (s) =>
   String(s || "")
-    .replace(/[\u200B-\u200D\uFEFF]/g, "")
-    .replace(/[\u2000-\u200A\u202F\u205F\u3000]/g, " ");
+    .replace(/[\u00AD\uFEFF]/g, "")
+    .replace(/\u200B|\u200C|\u200D|\uFE0E|\uFE0F/g, "")
+    .replace(/[\u2000-\u200A\u202F\u205F\u3000]/g, " ")
+    .replace(/[\u2010\u2011\u2012\u2015\u2212]/g, "-")
+    .replace(/[\u2192\u21d2\u2794\u279c]/g, "->")
+    .replace(/\u2190/g, "<-")
+    .replace(/[\u2713\u2714\u2705\u2605\u2726]/g, "*")
+    .replace(/\ufb00/g, "ff")
+    .replace(/\ufb01/g, "fi")
+    .replace(/\ufb02/g, "fl")
+    .replace(/\ufb03/g, "ffi")
+    .replace(/\ufb04/g, "ffl");
 
 function toWinAnsiBytes(str) {
   const bytes = [];
-  for (const ch of normalizeUnicodeSpaces(str)) {
+  for (const ch of normalizeForWinAnsi(str)) {
     if (WINANSI_MAP.has(ch)) { bytes.push(WINANSI_MAP.get(ch)); continue; }
     const code = ch.codePointAt(0);
     if ((code >= 0x20 && code <= 0x7e) || (code >= 0xa0 && code <= 0xff)) bytes.push(code);
     else if (code === 0x09 || code === 0x0a) bytes.push(0x20);
-    else return null;
+    else if (code <= 0xffff) bytes.push(0x20);
   }
   return bytes;
-}
-
-function canEncodeWinAnsi(sections) {
-  const strings = [
-    sections.personal.fullName,
-    sections.personal.title,
-    ...(sections.personal.emails || []),
-    ...(sections.personal.phones || []),
-    sections.personal.location,
-    sections.personal.linkedin,
-    sections.personal.github,
-    sections.personal.portfolio,
-    ...LINK_KEYS.map((k) => sections.personal.linkDisplay?.[k]?.label),
-    ...(sections.summary.paragraphs || []),
-    ...(sections.skills.groups || []).flatMap((g) => [g.label, ...g.items]),
-    ...[...sections.experience, ...(sections.internships || [])].flatMap((e) => [e.jobTitle, e.company, e.location, e.date, ...e.notes, ...e.bullets]),
-    ...sections.education.flatMap((e) => [e.degree, e.institution, e.location, e.date, e.gpa, ...e.details]),
-    ...sections.additional.flatMap((s) => [
-      s.title,
-      ...(s.paragraphs || []),
-      ...(s.groups || []).flatMap((g) => [g.label, ...g.items]),
-      ...(s.entries || []).flatMap((e) => [e.title, e.provider, e.date, ...(e.links || []), ...e.lines.map((l) => l.text)]),
-      ...(s.items || []).flatMap((c) => [c.name, c.provider, c.issueDate, c.language, c.level]),
-    ]),
-  ];
-  return strings.every((s) => !s || toWinAnsiBytes(s) !== null);
 }
 
 // Exact Adobe AFM glyph widths (1/1000 em) for Helvetica and Helvetica-Bold (ASCII 32..126).
@@ -99,7 +89,7 @@ function textWidth(text, size, bold = false) {
   const tbl = bold ? HELV_B_W : HELV_W;
   const ext = bold ? EXTRA_B_W : EXTRA_W;
   let em = 0;
-  for (const ch of normalizeUnicodeSpaces(text)) {
+  for (const ch of normalizeForWinAnsi(text)) {
     const c = ch.codePointAt(0);
     if (c >= 32 && c <= 126) em += tbl[c - 32];
     else em += ext.get(ch) ?? 556;
@@ -675,268 +665,8 @@ function buildVectorPdf(sections) {
   return assemblePdf(objects);
 }
 
-// Fallback for non-WinAnsi scripts (e.g. Arabic/CJK): strictly black-and-white canvas pages packaged as PDF.
-async function buildUnicodeCanvasPdf(sections) {
-  const scale = 2;
-  const pxW = Math.round(PAGE_W * scale);
-  const pxH = Math.round(PAGE_H * scale);
-  const padX = Math.round(MARGIN_X * scale);
-  const padTop = Math.round(MARGIN_TOP * scale);
-  const padBot = Math.round(MARGIN_BOT * scale);
-  const maxW = pxW - padX * 2;
-
-  const contentH = pxH - padTop - padBot;
-  const canvases = [];
-  let canvas, ctx, y;
-  let dryRun = false;
-  const startPage = () => {
-    canvas = Object.assign(document.createElement("canvas"), { width: pxW, height: pxH });
-    ctx = canvas.getContext("2d");
-    ctx.fillStyle = "#ffffff";
-    ctx.fillRect(0, 0, pxW, pxH);
-    canvases.push(canvas);
-    y = padTop;
-  };
-  startPage();
-
-  const isTopOfPage = () => y <= padTop + 1;
-  const availSpace = () => (pxH - padBot) - y;
-  const ensure = (h) => {
-    if (!dryRun && !isTopOfPage() && y + h > pxH - padBot) startPage();
-  };
-  const ensureBlock = (needed) => {
-    if (!dryRun && !isTopOfPage() && needed > availSpace()) startPage();
-  };
-  const measureHeight = (fn) => {
-    const savedY = y;
-    const savedDry = dryRun;
-    dryRun = true;
-    y = 0;
-    try {
-      fn();
-      return y;
-    } finally {
-      y = savedY;
-      dryRun = savedDry;
-    }
-  };
-  const font = (pt, bold = false) => { ctx.font = `${bold ? "700" : "400"} ${Math.round(pt * scale)}px "Plus Jakarta Sans", system-ui, sans-serif`; };
-  const drawLines = (text, x, w, pt, lhPt, bold = false, center = false) => {
-    font(pt, bold);
-    ctx.fillStyle = BLACK_HEX;
-    const words = String(text || "").trim().split(/\s+/).filter(Boolean);
-    let cur = "";
-    const out = [];
-    for (const word of words) {
-      const next = cur ? `${cur} ${word}` : word;
-      if (ctx.measureText(next).width <= w || !cur) cur = next;
-      else { out.push(cur); cur = word; }
-    }
-    if (cur) out.push(cur);
-    const lh = lhPt * scale;
-    for (const ln of out) {
-      ensure(lh);
-      if (!dryRun) {
-        const drawX = center ? Math.max(x, (pxW - ctx.measureText(ln).width) / 2) : x;
-        ctx.fillText(ln, drawX, y);
-      }
-      y += lh;
-    }
-  };
-  const drawBoldInline = (label, content, x, w, pt, lhPt) => {
-    const labelStr = `${label}: `;
-    font(pt, true);
-    const labelW = ctx.measureText(labelStr).width;
-    ctx.fillStyle = BLACK_HEX;
-    const lh = lhPt * scale;
-    ensure(lh);
-    if (!dryRun) ctx.fillText(labelStr, x, y);
-
-    font(pt, false);
-    const words = String(content || "").trim().split(/\s+/).filter(Boolean);
-    let lineWords = [];
-    let avail = Math.max(40 * scale, w - labelW);
-    let firstLine = true;
-    const flush = () => {
-      if (!dryRun && lineWords.length) ctx.fillText(lineWords.join(" "), firstLine ? x + labelW : x, y);
-      y += lh;
-      firstLine = false;
-      avail = w;
-      lineWords = [];
-    };
-    for (const word of words) {
-      const cand = lineWords.length ? `${lineWords.join(" ")} ${word}` : word;
-      if (ctx.measureText(cand).width <= avail || !lineWords.length) lineWords.push(word);
-      else { flush(); ensure(lh); lineWords.push(word); }
-    }
-    if (lineWords.length) flush();
-  };
-  const heading = (t) => {
-    ensure(27 * scale);
-    y += 8 * scale;
-    drawLines(t.toUpperCase(), padX, maxW, 9.8, 13, true);
-    if (!dryRun) {
-      ctx.fillStyle = BLACK_HEX;
-      ctx.fillRect(padX, y - 6 * scale, maxW, scale);
-    }
-    y += 6 * scale;
-  };
-  const renderPaginatedSection = (title, items, renderItem, { afterItem = 0 } = {}) => {
-    if (!items?.length) return;
-    const headingH = measureHeight(() => heading(title));
-    const itemHeights = items.map((item) => measureHeight(() => renderItem(item)));
-    const totalH = headingH + itemHeights.reduce((a, b) => a + b, 0) + Math.max(0, items.length - 1) * afterItem;
-
-    if (totalH <= contentH) {
-      ensureBlock(totalH);
-    } else {
-      const firstH = headingH + (itemHeights[0] ?? 0);
-      ensureBlock(firstH <= contentH ? firstH : headingH + 26 * scale);
-    }
-
-    heading(title);
-    items.forEach((item, idx) => {
-      const ih = itemHeights[idx];
-      if (ih <= contentH) ensureBlock(ih);
-      else ensureBlock(Math.min(contentH, 34 * scale));
-      renderItem(item);
-      if (afterItem) y += afterItem;
-    });
-  };
-
-  const p = sections.personal;
-  if (p.fullName) drawLines(p.fullName, padX, maxW, 19, 24, true, true);
-  if (p.title) drawLines(p.title, padX, maxW, 10.5, 15, false, true);
-  const headerDetails = collectHeaderItems(p).map((i) => i.text).join(" | ");
-  if (headerDetails) drawLines(headerDetails, padX, maxW, 8.9, 13, false, true);
-  y += 4 * scale;
-
-  const renderSummary = () => {
-    if (!sections.summary.paragraphs?.length) return;
-    renderPaginatedSection(
-      "Summary",
-      sections.summary.paragraphs,
-      (para) => drawLines(para, padX, maxW, 9.4, 13.5),
-      { afterItem: 4 * scale }
-    );
-  };
-  // Experience and Internships share one template. The duration is never printed, only the dates.
-  const renderEntries = (title, list) => {
-    if (!list?.length) return;
-    renderPaginatedSection(
-      title,
-      list,
-      (e) => {
-        drawLines([e.jobTitle, e.date].filter(Boolean).join(" | "), padX, maxW, 10, 14, true);
-        const sub = [e.company, e.location].filter(Boolean).join(" | ");
-        if (sub) drawLines(sub, padX, maxW, 9, 13);
-        e.notes?.forEach((n) => drawLines(`• ${n}`, padX + 8 * scale, maxW - 8 * scale, 9.1, 13));
-        e.bullets?.forEach((b) => drawLines(`• ${b}`, padX + 8 * scale, maxW - 8 * scale, 9.2, 13));
-      },
-      { afterItem: 5 * scale }
-    );
-  };
-  const renderEducation = () => {
-    if (!sections.education.length) return;
-    renderPaginatedSection(
-      "Education",
-      sections.education,
-      (e) => {
-        drawLines([e.degree, e.date, e.gpa && `GPA: ${e.gpa}`].filter(Boolean).join(" | "), padX, maxW, 9.8, 14, true);
-        const inst = [e.institution, e.location].filter(Boolean).join(" | ");
-        if (inst) drawLines(inst, padX, maxW, 9, 13);
-        e.details?.forEach((d) => drawLines(`• ${d}`, padX + 8 * scale, maxW - 8 * scale, 9, 12.5));
-      },
-      { afterItem: 4 * scale }
-    );
-  };
-  const renderSkills = () => {
-    const groups = (sections.skills.groups || []).filter((g) => g.items.length);
-    if (!groups.length) return;
-    renderPaginatedSection("Skills", groups, (g) => {
-      if (g.label) drawBoldInline(g.label, g.items.join(", "), padX, maxW, 9.3, 13.2);
-      else drawLines(g.items.join(", "), padX, maxW, 9.3, 13.2, false);
-    });
-  };
-  const renderAdditional = (s) => {
-    if (!Array.isArray(s.fields) && (s.kind === "languages" || (!s.custom && /language/i.test(s.title || "")))) {
-      const langLine = formatLanguagesLine(s);
-      renderPaginatedSection(s.title, langLine ? [langLine] : [], (line) => drawLines(line, padX, maxW, 9.1, 13));
-    } else if (s.kind === "chips") {
-      renderPaginatedSection(
-        s.title,
-        (s.groups || []).filter((g) => g.items.length),
-        (g) => {
-          if (g.label) drawBoldInline(g.label, g.items.join(", "), padX, maxW, 9.1, 13);
-          else drawLines(g.items.join(", "), padX, maxW, 9.1, 13, false);
-        }
-      );
-    } else if (s.kind === "text") {
-      renderPaginatedSection(s.title, s.paragraphs || [], (para) => drawLines(para, padX, maxW, 9.1, 13));
-    } else if (!Array.isArray(s.fields) && (s.kind === "certificates" || (!s.custom && /certif/i.test(s.title || "")))) {
-      renderPaginatedSection(s.title, parseCertificates(s), (c) => {
-        const line = [c.name, c.provider, c.issueDate].filter(Boolean).join(" | ");
-        drawLines(`• ${line}`, padX + 8 * scale, maxW - 8 * scale, 9, 12.5);
-      });
-    } else {
-      renderPaginatedSection(s.title, s.entries || [], (e) => {
-        const { title, provider, links: elinks, lines } = prepareEntryLinksAndLines(e);
-        if (title || e.date) drawLines([title, prettyDate(e.date)].filter(Boolean).join(" | "), padX, maxW, 9.5, 13, true);
-        if (provider) drawLines(provider, padX, maxW, 9, 13);
-        if (elinks.length) drawLines(`URL: ${elinks.map(formatUrlDisplay).join(" | ")}`, padX, maxW, 8.6, 12.5);
-        lines.forEach((ln) => drawLines(`• ${ln}`, padX + 8 * scale, maxW - 8 * scale, 9, 12.5));
-      });
-    }
-  };
-
-  const core = {
-    [CORE_SECTION.SUMMARY]: renderSummary,
-    [CORE_SECTION.EXPERIENCE]: () => renderEntries("Experience", sections.experience),
-    [CORE_SECTION.INTERNSHIPS]: () => renderEntries("Internships", sections.internships),
-    [CORE_SECTION.EDUCATION]: renderEducation,
-    [CORE_SECTION.SKILLS]: renderSkills,
-  };
-  const extra = new Map(sections.additional.map((s, i) => [additionalKey(s, i), s]));
-  for (const key of sections.order ?? resolveSectionOrder(null, sections.additional)) {
-    if (core[key]) core[key]();
-    else if (extra.has(key)) renderAdditional(extra.get(key));
-  }
-
-  const objects = ["<< /Type /Catalog /Pages 2 0 R >>", ""];
-  const pageIds = [];
-  const encoder = new TextEncoder();
-
-  for (const c of canvases) {
-    const dataUrl = c.toDataURL("image/jpeg", 0.92);
-    const bin = atob(dataUrl.split(",")[1]);
-    const jpg = new Uint8Array(bin.length);
-    for (let i = 0; i < bin.length; i++) jpg[i] = bin.charCodeAt(i);
-
-    const pageId = objects.length + 1;
-    const imgId = pageId + 1;
-    const contentId = pageId + 2;
-    pageIds.push(pageId);
-
-    objects.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PAGE_W} ${PAGE_H}] /Resources << /XObject << /Im0 ${imgId} 0 R >> >> /Contents ${contentId} 0 R >>`);
-    const imgHeader = encoder.encode(`<< /Type /XObject /Subtype /Image /Width ${pxW} /Height ${pxH} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpg.length} >>\nstream\n`);
-    const imgFooter = encoder.encode("\nendstream");
-    const imgObj = new Uint8Array(imgHeader.length + jpg.length + imgFooter.length);
-    imgObj.set(imgHeader, 0);
-    imgObj.set(jpg, imgHeader.length);
-    imgObj.set(imgFooter, imgHeader.length + jpg.length);
-    objects.push(imgObj);
-
-    const stream = `q ${PAGE_W} 0 0 ${PAGE_H} 0 0 cm /Im0 Do Q`;
-    objects.push(`<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`);
-  }
-
-  objects[1] = `<< /Type /Pages /Kids [${pageIds.map((id) => `${id} 0 R`).join(" ")}] /Count ${pageIds.length} >>`;
-  return assemblePdf(objects);
-}
-
 export async function buildCvPdf(sections) {
-  if (canEncodeWinAnsi(sections)) return buildVectorPdf(sections);
-  return buildUnicodeCanvasPdf(sections);
+  return buildVectorPdf(sections);
 }
 
 export function cvPdfFilename(sections, originalName = "") {
