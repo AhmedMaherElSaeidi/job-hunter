@@ -45,7 +45,7 @@ export const TOUR_STEPS = Object.freeze([
     route: "/jobs",
     target: '[data-tour="results"]',
     title: "6. Review ranked matches",
-    body: "Jobs are ranked by how well they match your CV skills. Filter, inspect details, or export to Excel.",
+    body: "Jobs are ranked by how well they match your CV skills. Filter, or inspect details.",
   },
   {
     id: "data",
