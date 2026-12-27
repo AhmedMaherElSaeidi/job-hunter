@@ -16,15 +16,26 @@ const DAY_MS = 86_400_000;
 export function buildEnv({ selectedId, accounts, coverage = {} }) {
   const providers = {};
   for (const { id } of PROVIDER_LIST) {
-    const tokens = activeTokens(accounts[id]);
-    if (tokens.length) providers[id] = { autoSwitch: !!accounts[id].autoSwitch, tokens };
+    const acc = accounts[id];
+    const tokens = activeTokens(acc);
+    const name = typeof acc?.name === "string" ? acc.name.trim() : "";
+    const apiUrl = typeof acc?.apiUrl === "string" ? acc.apiUrl.trim() : "";
+    if (tokens.length || name || apiUrl) {
+      providers[id] = {
+        ...(name ? { name } : {}),
+        ...(apiUrl ? { apiUrl } : {}),
+        autoSwitch: !!acc?.autoSwitch,
+        tokens,
+      };
+    }
   }
   const env = { app: "huntly", version: 1, exportedAt: new Date().toISOString(), selectedProvider: selectedId, providers };
   if (Object.keys(coverage).length) env.coverage = coverage;
   return env;
 }
 
-export const hasEnvTokens = (accounts) => PROVIDER_LIST.some(({ id }) => activeTokens(accounts[id]).length > 0);
+export const hasEnvTokens = (accounts) =>
+  PROVIDER_LIST.some(({ id }) => activeTokens(accounts[id]).length > 0 || !!accounts[id]?.name?.trim() || !!accounts[id]?.apiUrl?.trim());
 
 /**
  * The coverage entries of a file that can be trusted: { [searchUrlTemplate]: { from, to } } in ms.
@@ -70,7 +81,16 @@ export function parseEnv(text) {
     const tokens = [...new Set(list.filter((t) => typeof t === "string").map((t) => t.trim()))]
       .filter((t) => t && t.length <= MAX_TOKEN_LENGTH)
       .slice(0, MAX_TOKENS_PER_PROVIDER);
-    if (tokens.length) providers[id] = { tokens, autoSwitch: typeof entry.autoSwitch === "boolean" ? entry.autoSwitch : undefined };
+    const name = typeof entry?.name === "string" ? entry.name.trim().slice(0, 120) : undefined;
+    const apiUrl = typeof entry?.apiUrl === "string" ? entry.apiUrl.trim().slice(0, MAX_TEMPLATE_LENGTH) : undefined;
+    if (tokens.length || name || apiUrl) {
+      providers[id] = {
+        tokens,
+        ...(name ? { name } : {}),
+        ...(apiUrl ? { apiUrl } : {}),
+        autoSwitch: typeof entry.autoSwitch === "boolean" ? entry.autoSwitch : undefined,
+      };
+    }
   }
   const coverage = parseCoverage(data.coverage);
   if (!Object.keys(providers).length && !Object.keys(coverage).length) {
@@ -86,7 +106,7 @@ export function applyEnv({ selectedProvider, providers }) {
   let added = 0;
   let skipped = 0;
 
-  for (const [id, { tokens, autoSwitch }] of Object.entries(providers)) {
+  for (const [id, { tokens, name, apiUrl, autoSwitch }] of Object.entries(providers)) {
     const account = accounts[id];
     const have = new Set(activeTokens(account));
     const rows = account.tokens.filter((t) => t.value.trim()); // drops the empty placeholder row
@@ -99,7 +119,13 @@ export function applyEnv({ selectedProvider, providers }) {
       rows.push(newToken(value));
       added++;
     }
-    accounts[id] = { ...account, tokens: rows.length ? rows : [newToken()], ...(autoSwitch === undefined ? {} : { autoSwitch }) };
+    accounts[id] = {
+      ...account,
+      tokens: rows.length ? rows : [newToken()],
+      ...(name !== undefined ? { name } : {}),
+      ...(apiUrl !== undefined ? { apiUrl } : {}),
+      ...(autoSwitch === undefined ? {} : { autoSwitch }),
+    };
   }
 
   useProviderStore.setState({ accounts, ...(selectedProvider ? { selectedId: selectedProvider } : {}) });

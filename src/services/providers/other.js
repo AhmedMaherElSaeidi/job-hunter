@@ -24,7 +24,7 @@ function normalizeBaseUrl(apiUrl) {
 }
 
 async function api(baseUrl, token, path, options = {}) {
-  const headers = { "Content-Type": "application/json", ...(options.headers || {}) };
+  const headers = { ...(options.body ? { "Content-Type": "application/json" } : {}), ...(options.headers || {}) };
   const clean = String(token || "").trim();
   if (clean) headers.Authorization = `Bearer ${clean}`;
 
@@ -67,9 +67,10 @@ async function testConnection(token, account) {
  * Builds { [targetId]: { urls, limit } } using synthetic HTTPS templates with {TPR}
  * so SearchPanel stats, coverage tracking, and "New jobs only" work identically to Apify.
  */
-function buildGroups({ titles = [], targets = [], mode = WORK_MODE.ANY }) {
+function buildGroups({ titles = [], targets = [], mode = WORK_MODE.ANY, limitPerQuery = DEFAULT_LIMIT_PER_QUERY }) {
   const clean = [...new Set(titles.map((t) => String(t).trim()).filter(Boolean))];
   if (!clean.length) return {};
+  const limit = Math.min(1000, Math.max(1, Number(limitPerQuery) || DEFAULT_LIMIT_PER_QUERY));
   const workTypes = WORK_TYPE_PARAM[mode] || WORK_TYPE_PARAM[WORK_MODE.ANY];
   const groups = {};
   for (const target of targets) {
@@ -82,7 +83,7 @@ function buildGroups({ titles = [], targets = [], mode = WORK_MODE.ANY }) {
         );
       }
     }
-    if (urls.length) groups[target.id] = { urls, limit: DEFAULT_LIMIT_PER_QUERY };
+    if (urls.length) groups[target.id] = { urls, limit };
   }
   return groups;
 }

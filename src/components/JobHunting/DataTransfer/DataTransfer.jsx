@@ -30,7 +30,11 @@ function loadEnv(text) {
 
     if (Object.keys(env.providers).length) {
         const { added, skipped } = applyEnv(env);
-        parts.push(added ? `Added ${plural(added, "token")}${skipped ? `, ${skipped} already added` : ""}` : `No new tokens: ${plural(skipped, "token")} already added`);
+        if (added || skipped) {
+            parts.push(added ? `Added ${plural(added, "token")}${skipped ? `, ${skipped} already added` : ""}` : `No new tokens: ${plural(skipped, "token")} already added`);
+        } else {
+            parts.push("Updated provider settings");
+        }
     }
 
     if (Object.keys(env.coverage).length) {

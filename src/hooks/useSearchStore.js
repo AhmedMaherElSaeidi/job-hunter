@@ -29,6 +29,7 @@ export const useSearchStore = create(
       setMode: (mode) => set({ mode }),
       setVisa: (visa) => set({ visa }),
       setOnlyNew: (onlyNew) => set({ onlyNew }),
+      setLimitPerQuery: (limitPerQuery) => set({ limitPerQuery }),
 
       // ---- titles
       addTitle: (title) => {
@@ -131,7 +132,7 @@ export const useSearchStore = create(
         const { signal } = controller;
         set({ running: true, stopping: false, stopped: false, error: "" });
         try {
-          const plan = { titles, targets, mode: s.mode, visa: false };
+          const plan = { titles, targets, mode: s.mode, visa: false, limitPerQuery: s.limitPerQuery };
           const groups = buildPlanGroups(providers.selectedId, plan);
           useJobsStore.getState().addTitles(titles);
           const coverage = s.onlyNew ? useJobsStore.getState().coverage : {};
