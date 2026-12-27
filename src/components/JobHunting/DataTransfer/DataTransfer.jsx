@@ -6,16 +6,18 @@ import { useJobsStore } from "../../../hooks/useJobsStore";
 import { useSearchStore } from "../../../hooks/useSearchStore";
 import { downloadBlob, now } from "../../../utils/download";
 import { applyEnv, buildEnv, hasEnvTokens, parseEnv } from "../../../utils/envExport";
-import { countJobs, csvToRaw, rawToCsv } from "../../../utils/jobsCsv";
+import { countJobs, csvToRaw, jsonToRaw, rawToCsv } from "../../../utils/jobsCsv";
 import "./DataTransfer.scss";
 
-const MAX_CSV_BYTES = 50 * 1024 * 1024;
+const MAX_JOBS_BYTES = 50 * 1024 * 1024;
 const MAX_ENV_BYTES = 1024 * 1024;
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
-/** Adds a CSV's jobs to the results, skipping ones already there. Returns the message to show. */
-function loadCsv(text, name) {
-    const { raw, count } = csvToRaw(text);
+/** Adds a CSV or JSON file's jobs to the results, skipping ones already there. Returns the message to show. */
+function loadJobsFile(text, name) {
+    const trimmed = String(text || "").trimStart();
+    const isJson = name.toLowerCase().endsWith(".json") || trimmed.startsWith("[") || trimmed.startsWith("{");
+    const { raw, count } = isJson ? jsonToRaw(text) : csvToRaw(text);
     const { added, duplicates } = useJobsStore.getState().addRaw(raw);
     if (!added) return `No new jobs: all ${plural(count, "job")} in ${name} are already in the results.`;
     return `Added ${plural(added, "new job")} from ${name}${duplicates ? `, ${duplicates} already in the results` : ""}.`;
@@ -48,7 +50,7 @@ export default function DataTransfer() {
     const running = useSearchStore((s) => s.running);
     const accounts = useProviderStore((s) => s.accounts);
     const selectedId = useProviderStore((s) => s.selectedId);
-    const csvRef = useRef(null);
+    const jobsRef = useRef(null);
     const envRef = useRef(null);
     const [message, setMessage] = useState(null); // { ok, text }
 
@@ -81,18 +83,18 @@ export default function DataTransfer() {
     return (
         <Card icon="database" tour="data" title="Data" subtitle={jobs ? `${plural(jobs, "job")} in results` : "No results yet"}>
             <div className="field">
-                <span>Job results (CSV)</span>
+                <span>Job results (CSV / JSON)</span>
                 <div className="data-actions">
                     <button type="button" className="btn soft" disabled={!jobs} onClick={downloadCsv}>
                         <Icon name="download" />
                         Download
                     </button>
-                    <button type="button" className="btn soft" disabled={running} onClick={() => csvRef.current?.click()}>
+                    <button type="button" className="btn soft" disabled={running} onClick={() => jobsRef.current?.click()} title="Upload jobs from a CSV or JSON file">
                         <Icon name="upload" />
                         Upload
                     </button>
                 </div>
-                <input ref={csvRef} type="file" accept=".csv,text/csv" hidden onChange={readFile(MAX_CSV_BYTES, loadCsv)} />
+                <input ref={jobsRef} type="file" accept=".csv,.json,text/csv,application/json" hidden onChange={readFile(MAX_JOBS_BYTES, loadJobsFile)} />
             </div>
 
             <div className="field">

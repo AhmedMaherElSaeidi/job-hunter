@@ -94,4 +94,64 @@ export function csvToRaw(text) {
   return { raw, count };
 }
 
+function normalizeJsonJob(item) {
+  if (!item || typeof item !== "object" || Array.isArray(item)) return null;
+  const job = {
+    ...item,
+    title: item.title ?? item.jobTitle ?? item.position ?? "",
+    companyName: item.companyName ?? item.company ?? item.company_name ?? "",
+    location: item.location ?? item.place ?? "",
+    postedAt: item.postedAt ?? item.posted_at ?? item.postedDate ?? item.date ?? "",
+    seniorityLevel: item.seniorityLevel ?? item.seniority ?? "",
+    employmentType: item.employmentType ?? item.employment_type ?? item.jobType ?? "",
+    applicantsCount: item.applicantsCount ?? item.applicants ?? "",
+    link: item.link ?? item.url ?? item.jobUrl ?? item.applyUrl ?? "",
+    descriptionText: item.descriptionText ?? item.description ?? item.description_text ?? "",
+  };
+  return job.title || job.link ? job : null;
+}
+
+/** JSON text (array of jobs, { jobs/items/data/results }, or { group: Job[] }) -> { raw, count }. */
+export function jsonToRaw(text) {
+  const clean = String(text || "").replace(/^\uFEFF/, "").trim();
+  if (!clean) throw new Error("The file is empty.");
+
+  let parsed;
+  try {
+    parsed = JSON.parse(clean);
+  } catch {
+    throw new Error("Could not parse this JSON file.");
+  }
+
+  const raw = {};
+  let count = 0;
+
+  const pushItems = (items, fallbackGroup = DEFAULT_GROUP) => {
+    for (const item of items) {
+      const job = normalizeJsonJob(item);
+      if (!job) continue;
+      const group = typeof item.group === "string" && item.group.trim() ? item.group.trim() : fallbackGroup;
+      (raw[group] ||= []).push(job);
+      count++;
+    }
+  };
+
+  if (Array.isArray(parsed)) {
+    pushItems(parsed);
+  } else if (parsed && typeof parsed === "object") {
+    const wrapped = parsed.jobs || parsed.items || parsed.data || parsed.results;
+    if (Array.isArray(wrapped)) {
+      pushItems(wrapped);
+    } else {
+      const groups = parsed.raw && typeof parsed.raw === "object" && !Array.isArray(parsed.raw) ? parsed.raw : parsed;
+      for (const [group, items] of Object.entries(groups)) {
+        if (Array.isArray(items)) pushItems(items, group || DEFAULT_GROUP);
+      }
+    }
+  }
+
+  if (!count) throw new Error("No jobs found in this JSON file.");
+  return { raw, count };
+}
+
 export const countJobs = (raw) => Object.values(raw || {}).reduce((n, jobs) => n + (jobs?.length || 0), 0);
