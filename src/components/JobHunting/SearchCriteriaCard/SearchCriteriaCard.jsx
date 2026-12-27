@@ -33,8 +33,8 @@ export default function SearchCriteriaCard() {
   return (
     <Card icon="sliders" tour="criteria" title="Search preferences" collapsible subtitle={summary} className="sc-card">
       <div className="sc-sections">
-        <LocationCard embedded />
         <TitlesCard embedded />
+        <LocationCard embedded />
       </div>
     </Card>
   );
