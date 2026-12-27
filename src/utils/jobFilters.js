@@ -7,16 +7,12 @@ import { EXPERIENCE_BANDS, MAX_FILTER_OPTIONS } from "../constants/resultsConsta
 
 export const EMPTY_FILTERS = Object.freeze({
   query: "",
-  workType: "all", // "all" | "Remote" | "On-site / hybrid"
-  visaOnly: false, // sponsorship or relocation wording
-  hideBlocked: false, // hide jobs that refuse sponsorship / nationals only
+  workType: "all", // "all" | "Remote" | "On-site / hybrid" | "relocation"
   minScore: 0,
   seniority: [],
   experience: [], // bands from EXPERIENCE_BANDS
   employmentTypes: [],
   countries: [],
-  skills: [],
-  allSkills: false, // false: any selected skill, true: every selected skill
   posted: "any", // "any" or a number of days
 });
 
@@ -58,7 +54,6 @@ export function getFilterOptions(jobs, max = MAX_FILTER_OPTIONS) {
     seniority: tally(jobs.map((j) => j.seniority)),
     employmentTypes: tally(jobs.map((j) => j.employmentType)),
     countries: tally(jobs.map((j) => countryOf(j.location))),
-    skills: tally(jobs.flatMap((j) => j.matched)),
     scored: jobs.some((j) => j.score !== null),
     hasVisa: jobs.some(hasVisaHelp),
   };
@@ -69,14 +64,11 @@ export function countActiveFilters(f) {
   return [
     f.query.trim() !== "",
     f.workType !== "all",
-    f.visaOnly,
-    f.hideBlocked,
     f.minScore > 0,
     f.seniority.length > 0,
     f.experience.length > 0,
     f.employmentTypes.length > 0,
     f.countries.length > 0,
-    f.skills.length > 0,
     f.posted !== "any",
   ].filter(Boolean).length;
 }
@@ -86,22 +78,16 @@ export function applyJobFilters(jobs, f, now = new Date()) {
   const seniority = f.seniority.map(lower);
   const types = f.employmentTypes.map(lower);
   const countries = f.countries.map(lower);
-  const skills = f.skills.map(lower);
   const days = f.posted === "any" ? null : Number(f.posted);
 
   return jobs.filter((j) => {
-    if (f.workType !== "all" && j.workType !== f.workType) return false;
-    if (f.visaOnly && !hasVisaHelp(j)) return false;
-    if (f.hideBlocked && j.visa.tier === "blocked") return false;
+    if (f.workType === "relocation" && !hasVisaHelp(j)) return false;
+    if (f.workType !== "all" && f.workType !== "relocation" && j.workType !== f.workType) return false;
     if (f.minScore > 0 && (j.score ?? -1) < f.minScore) return false;
     if (seniority.length && !seniority.includes(lower(j.seniority))) return false;
     if (f.experience.length && !f.experience.includes(experienceBand(j.years))) return false;
     if (types.length && !types.includes(lower(j.employmentType))) return false;
     if (countries.length && !countries.includes(lower(countryOf(j.location)))) return false;
-    if (skills.length) {
-      const have = j.matched.map(lower);
-      if (!(f.allSkills ? skills.every((s) => have.includes(s)) : skills.some((s) => have.includes(s)))) return false;
-    }
     if (days !== null) {
       const age = postedAgeDays(j.postedAt, now);
       if (age !== null && age > days) return false; // an unreadable date stays visible

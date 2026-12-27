@@ -31,6 +31,7 @@ const TYPES = [
   ["all", "All", "layers"],
   ["Remote", "Remote", "globe"],
   ["On-site / hybrid", "On-site / hybrid", "building"],
+  ["relocation", "Relocation / visa", "plane"],
 ];
 
 export default function ResultsPanel() {
@@ -189,6 +190,7 @@ export default function ResultsPanel() {
       <Modal
         open={menuOpen}
         onClose={() => setMenuOpen(false)}
+        className="filters-modal"
         icon="sliders"
         title="Filters"
         subtitle={`${filtered.length} of ${jobs.length} job${jobs.length === 1 ? "" : "s"} match${view.activeCount > 0 ? ` · ${view.activeCount} filter${view.activeCount === 1 ? "" : "s"} on` : ""}`}

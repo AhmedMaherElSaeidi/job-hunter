@@ -1,36 +1,66 @@
 import Icon from "../../Icon/Icon";
-import Toggle from "../../Toggle/Toggle";
 import { POSTED_WINDOWS, SCORE_BANDS } from "../../../constants/resultsConstants";
 
 const toggle = (list, value) => (list.includes(value) ? list.filter((v) => v !== value) : [...list, value]);
 
-function SelectField({ id, label, value, onChange, choices }) {
+function SegmentField({ icon, label, hint, choices, value, onChange }) {
   return (
-    <div className="field">
-      <label htmlFor={id}>{label}</label>
-      <span className="input-wrap">
-        <select id={id} value={value} onChange={(e) => onChange(e.target.value)}>
-          {choices.map(([v, text]) => <option key={v} value={v}>{text}</option>)}
-        </select>
-        <Icon name="chevron" className="trail" />
-      </span>
-    </div>
-  );
-}
-
-function PickGroup({ label, options, selected, onChange }) {
-  if (!options.length) return null;
-  return (
-    <div className="field">
-      <span>{label}</span>
-      <div className="picks" role="group" aria-label={label}>
-        {options.map(({ value, label: text, count }) => (
-          <button key={value} type="button" className="pick" aria-pressed={selected.includes(value)} onClick={() => onChange(toggle(selected, value))}>
-            {text ?? value}<small className="rp-pick-count">{count}</small>
+    <section className="rp-filter-group">
+      <header className="rp-fg-head">
+        <span className="rp-fg-title">
+          {icon && <Icon name={icon} />}
+          <span>{label}</span>
+        </span>
+        {hint && <span className="rp-fg-hint">{hint}</span>}
+      </header>
+      <div className="seg soft sm rp-seg-row" role="radiogroup" aria-label={label}>
+        {choices.map(([v, text]) => (
+          <button
+            key={v}
+            type="button"
+            role="radio"
+            aria-checked={String(value) === String(v)}
+            className={String(value) === String(v) ? "on" : ""}
+            onClick={() => onChange(v)}
+          >
+            {text}
           </button>
         ))}
       </div>
-    </div>
+    </section>
+  );
+}
+
+function PickGroup({ icon, label, options, selected, onChange }) {
+  if (!options.length) return null;
+  return (
+    <section className="rp-filter-group">
+      <header className="rp-fg-head">
+        <span className="rp-fg-title">
+          {icon && <Icon name={icon} />}
+          <span>{label}</span>
+        </span>
+        {selected.length > 0 && (
+          <button type="button" className="rp-fg-clear" onClick={() => onChange([])}>
+            Clear ({selected.length})
+          </button>
+        )}
+      </header>
+      <div className="picks rp-picks" role="group" aria-label={label}>
+        {options.map(({ value, label: text, count }) => (
+          <button
+            key={value}
+            type="button"
+            className="pick rp-pick"
+            aria-pressed={selected.includes(value)}
+            onClick={() => onChange(toggle(selected, value))}
+          >
+            <span>{text ?? value}</span>
+            <small className="rp-pick-count">{count}</small>
+          </button>
+        ))}
+      </div>
+    </section>
   );
 }
 
@@ -40,50 +70,30 @@ export default function ResultsFilters({ view }) {
 
   return (
     <div className="rp-menu">
-      <div className="rp-menu-grid">
+      <div className="rp-menu-top">
         {options.scored && (
-          <SelectField id="rp-score" label="Match with your CV" value={String(filters.minScore)} onChange={(v) => setFilter("minScore", Number(v))} choices={SCORE_BANDS} />
-        )}
-        <SelectField id="rp-posted" label="Posted" value={filters.posted} onChange={(v) => setFilter("posted", v)} choices={POSTED_WINDOWS} />
-      </div>
-
-      <div className="field">
-        <span><Icon name="plane" className="inline-icon" />Visa &amp; relocation</span>
-        <div className="toggles">
-          {(options.hasVisa || filters.visaOnly) && (
-            <Toggle
-              label="Visa sponsorship or relocation only"
-              hint="Only jobs that offer sponsorship or relocation help"
-              checked={filters.visaOnly}
-              onChange={(v) => setFilter("visaOnly", v)}
-            />
-          )}
-          <Toggle
-            label="Hide jobs that refuse sponsorship"
-            hint="Removes postings that say no sponsorship or nationals only"
-            checked={filters.hideBlocked}
-            onChange={(v) => setFilter("hideBlocked", v)}
+          <SegmentField
+            icon="bolt"
+            label="Match with your CV"
+            choices={SCORE_BANDS}
+            value={filters.minScore}
+            onChange={(v) => setFilter("minScore", Number(v))}
           />
-        </div>
+        )}
+        <SegmentField
+          icon="calendar"
+          label="Posted date"
+          hint="Unreadable dates stay visible"
+          choices={POSTED_WINDOWS}
+          value={filters.posted}
+          onChange={(v) => setFilter("posted", v)}
+        />
       </div>
 
-      <PickGroup label="Country" options={options.countries} selected={filters.countries} onChange={(v) => setFilter("countries", v)} />
-      <PickGroup label="Experience required" options={options.experience} selected={filters.experience} onChange={(v) => setFilter("experience", v)} />
-      <PickGroup label="Seniority" options={options.seniority} selected={filters.seniority} onChange={(v) => setFilter("seniority", v)} />
-      <PickGroup label="Employment type" options={options.employmentTypes} selected={filters.employmentTypes} onChange={(v) => setFilter("employmentTypes", v)} />
-      <PickGroup label="Skills from your CV" options={options.skills} selected={filters.skills} onChange={(v) => setFilter("skills", v)} />
-
-      {filters.skills.length > 1 && (
-        <div className="seg soft rp-skill-mode" role="radiogroup" aria-label="Skill match mode">
-          {[[false, "Any of these skills"], [true, "All of these skills"]].map(([value, label]) => (
-            <button key={label} type="button" role="radio" aria-checked={filters.allSkills === value} className={filters.allSkills === value ? "on" : ""} onClick={() => setFilter("allSkills", value)}>
-              {label}
-            </button>
-          ))}
-        </div>
-      )}
-
-      <p className="note">Jobs with a posting date that cannot be read stay visible when you filter by date.</p>
+      <PickGroup icon="pin" label="Country" options={options.countries} selected={filters.countries} onChange={(v) => setFilter("countries", v)} />
+      <PickGroup icon="briefcase" label="Experience required" options={options.experience} selected={filters.experience} onChange={(v) => setFilter("experience", v)} />
+      <PickGroup icon="layers" label="Seniority" options={options.seniority} selected={filters.seniority} onChange={(v) => setFilter("seniority", v)} />
+      <PickGroup icon="tag" label="Employment type" options={options.employmentTypes} selected={filters.employmentTypes} onChange={(v) => setFilter("employmentTypes", v)} />
     </div>
   );
 }
