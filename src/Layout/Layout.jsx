@@ -5,6 +5,7 @@ import Hero from "../components/Hero/Hero";
 import LoadingOverlay from "../components/LoadingOverlay/LoadingOverlay";
 import Navbar from "../components/Navbar/Navbar";
 import Sidenav from "../components/Sidenav/Sidenav";
+import Toaster from "../components/Toaster/Toaster";
 import { useCvStore } from "../hooks/useCvStore";
 import { useJobRanking } from "../hooks/useJobRanking";
 import { useJobsStore } from "../hooks/useJobsStore";
@@ -74,6 +75,7 @@ export default function Layout() {
 
             <Sidenav open={menuOpen} onClose={closeMenu} initial={initial} name={profileName} />
             <HelpTour openMenu={openMenu} closeMenu={closeMenu} />
+            <Toaster />
         </div>
     );
 }

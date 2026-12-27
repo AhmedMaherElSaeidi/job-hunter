@@ -3,6 +3,7 @@ import { flushSync } from "react-dom";
 import { KeyboardSensor, PointerSensor, useSensor, useSensors } from "@dnd-kit/core";
 import { arrayMove, sortableKeyboardCoordinates } from "@dnd-kit/sortable";
 import { keepInPlace } from "../utils/scrollAnchor";
+import { useToastStore } from "./useToastStore";
 
 /**
  * Manages drag-to-reorder and collapse/expand state for CV section cards.
@@ -29,7 +30,24 @@ export function useCvSectionBoard({ order, visibleKeys, setOrder }) {
     });
   }, []);
 
-  const collapseAll = () => setFolded(new Set(visibleKeys));
+  const collapseAll = () => {
+    setFolded(new Set(visibleKeys));
+    const root = listRef.current?.closest(".cv-blocks") || listRef.current;
+    const editingCards = root ? [...root.querySelectorAll(".cv-card.is-editing")] : [];
+    if (editingCards.length > 0) {
+      const names = editingCards
+        .map((el) => el.querySelector(".cv-card-title h3")?.textContent?.trim())
+        .filter(Boolean);
+      const label = names.length === 1
+        ? `${names[0]} is in edit mode and stays open.`
+        : `${names.length} sections are in edit mode (${names.join(", ")}) and stay open.`;
+      useToastStore.getState().show({
+        tone: "warn",
+        title: "Section in edit mode",
+        message: `${label} Save or cancel changes before collapsing it.`,
+      });
+    }
+  };
   const expandAll = () => setFolded(new Set());
 
   const cardOf = (key) => listRef.current?.querySelector(`[data-cv-key="${CSS.escape(key)}"]`);
