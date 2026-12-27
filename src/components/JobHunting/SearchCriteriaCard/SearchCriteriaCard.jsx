@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import Card from "../../Card/Card";
 import LocationCard from "../LocationCard/LocationCard";
+import SearchOptionsCard from "../SearchOptionsCard/SearchOptionsCard";
 import TitlesCard from "../TitlesCard/TitlesCard";
 import { useCvStore } from "../../../hooks/useCvStore";
 import { useSearchStore } from "../../../hooks/useSearchStore";
@@ -34,6 +35,7 @@ export default function SearchCriteriaCard() {
     <Card icon="sliders" tour="criteria" title="Search preferences" collapsible subtitle={summary} className="sc-card">
       <div className="sc-sections">
         <TitlesCard embedded />
+        <SearchOptionsCard embedded />
         <LocationCard embedded />
       </div>
     </Card>

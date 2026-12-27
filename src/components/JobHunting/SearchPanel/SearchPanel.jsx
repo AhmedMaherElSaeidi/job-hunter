@@ -3,7 +3,6 @@ import { useOutletContext } from "react-router-dom";
 import Card from "../../Card/Card";
 import Icon from "../../Icon/Icon";
 import QuotaMeter from "../QuotaMeter/QuotaMeter";
-import { WINDOW_LABELS } from "../../../constants/providerConstants";
 import { useCvStore } from "../../../hooks/useCvStore";
 import { useProviderStore } from "../../../hooks/useProviderStore";
 import { useSearchStore } from "../../../hooks/useSearchStore";
@@ -158,38 +157,6 @@ export default function SearchPanel() {
         ) : (
           <p className="note sp-no-token">Configure your RoleRadar URL and key using the edit button.</p>
         )}
-      </div>
-
-      <div className="sp-section">
-        <div className="sp-section-head">
-          <span className="sp-label">Posted within</span>
-          <label
-            className="sp-only-new"
-            title="Skip searches covered recently so you don't spend tokens re-fetching old jobs"
-          >
-            <input
-              type="checkbox"
-              checked={search.onlyNew}
-              onChange={(e) => search.setOnlyNew(e.target.checked)}
-            />
-            <span className="sp-switch" aria-hidden="true" />
-            <span>New jobs only</span>
-          </label>
-        </div>
-        <div className="sp-windows" role="radiogroup" aria-label="Posted within">
-          {Object.entries(WINDOW_LABELS).map(([key, label]) => (
-            <button
-              key={key}
-              type="button"
-              role="radio"
-              aria-checked={search.windowKey === key}
-              className={search.windowKey === key ? "sp-window on" : "sp-window"}
-              onClick={() => search.setWindow(key)}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
       </div>
 
       {provider.hasCustomEndpoint && (

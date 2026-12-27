@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Card from "../../Card/Card";
 import Icon from "../../Icon/Icon";
-import { COUNTRY_OPTIONS, REGIONS, WORK_MODE_OPTIONS } from "../../../constants/searchConstants";
+import { COUNTRY_OPTIONS, REGIONS } from "../../../constants/searchConstants";
 import { useSearchStore } from "../../../hooks/useSearchStore";
 import { countryCount, regionCountries, resolveTargets } from "../../../utils/searchPlan";
 import "./LocationCard.scss";
 
 export default function LocationCard({ embedded = false }) {
     const search = useSearchStore();
-    const { toggleRegion, toggleRegionCountry, setRegionCountries, selectCountry, setMode } = useSearchStore.getState();
+    const { toggleRegion, toggleRegionCountry, setRegionCountries, selectCountry } = useSearchStore.getState();
     const [open, setOpen] = useState({}); // { [regionId]: true } while a region's country list is expanded
     const [query, setQuery] = useState("");
     const [menuOpen, setMenuOpen] = useState(false);
@@ -150,17 +150,6 @@ export default function LocationCard({ embedded = false }) {
                             )}
                         </ul>
                     )}
-                </div>
-            </div>
-
-            <div className="field">
-                <span>Work type</span>
-                <div className="seg soft sm lc-seg" role="radiogroup" aria-label="Work type">
-                    {WORK_MODE_OPTIONS.map((o) => (
-                        <button key={o.value} type="button" role="radio" aria-checked={search.mode === o.value} className={search.mode === o.value ? "on" : ""} onClick={() => setMode(o.value)}>
-                            {o.label}
-                        </button>
-                    ))}
                 </div>
             </div>
 
