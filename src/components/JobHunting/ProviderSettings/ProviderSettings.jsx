@@ -4,11 +4,10 @@ import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalList
 import { CSS } from "@dnd-kit/utilities";
 import Card from "../../Card/Card";
 import Icon from "../../Icon/Icon";
-import Toggle from "../../Toggle/Toggle";
-import QuotaMeter from "../QuotaMeter/QuotaMeter";
 import { useProviderStore } from "../../../hooks/useProviderStore";
 import { useSearchStore } from "../../../hooks/useSearchStore";
 import { PROVIDER_LIST, getProvider } from "../../../services/providers";
+import { resetText, shortResetText } from "../../../utils/quotaFormat";
 import "./ProviderSettings.scss";
 
 const NO_RESULTS = {};
@@ -17,16 +16,45 @@ function tokenSummary(value, tokenQuota) {
     if (tokenQuota?.state === "ok") {
         return tokenQuota.leftUsd <= 0
             ? { text: "No quota", tone: "warn" }
-            : { text: `$${tokenQuota.leftUsd.toFixed(2)} left`, tone: "ok" };
+            : { text: `$${tokenQuota.leftUsd.toFixed(2)}`, tone: "ok" };
     }
     if (tokenQuota?.state === "loading") return { text: "Checking...", tone: "muted" };
-    if (tokenQuota?.state === "error") return { text: "Error", tone: "warn" };
+    if (tokenQuota?.state === "error") return { text: "Quota err", tone: "warn" };
     const trimmed = value.trim();
     if (trimmed) return { text: trimmed.length > 4 ? `••••${trimmed.slice(-4)}` : "••••", tone: "muted" };
-    return null;
+    return { text: "Empty", tone: "muted" };
 }
 
-/** One token card. Existing tokens are collapsed by default; clicking the header expands them. */
+function TokenQuotaBar({ q }) {
+    if (!q) return null;
+    if (q.state === "loading") return <p className="token-foot-note">Checking quota...</p>;
+    if (q.state === "error") return <p className="token-foot-note err">{q.text}</p>;
+
+    const pct = q.limitUsd > 0 ? Math.min(100, Math.round((q.leftUsd / q.limitUsd) * 100)) : 0;
+    const tone = q.leftUsd <= 0 || pct < 15 ? "warn" : "ok";
+    const reset = shortResetText(q.resetsAt);
+
+    return (
+        <div className={`token-quota ${tone}`}>
+            <div className="token-bar" aria-hidden="true">
+                <span style={{ width: `${pct}%` }} />
+            </div>
+            <div className="token-foot">
+                <span className="token-foot-val">
+                    <b>{q.leftUsd <= 0 ? "No quota" : `$${q.leftUsd.toFixed(2)}`}</b>
+                    <span> / ${q.limitUsd.toFixed(2)}</span>
+                </span>
+                {reset && (
+                    <span className="token-foot-reset" title={resetText(q.resetsAt)}>
+                        {reset}
+                    </span>
+                )}
+            </div>
+        </div>
+    );
+}
+
+/** One compact token row. Collapsed by default; clicking the header expands input and quota details. */
 function TokenItem({
     id,
     index,
@@ -47,12 +75,12 @@ function TokenItem({
 }) {
     const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id });
     const title = name || `Token ${index + 1}`;
-    const summary = !expanded ? tokenSummary(value, tokenQuota) : null;
+    const summary = tokenSummary(value, tokenQuota);
 
     return (
         <li
             ref={setNodeRef}
-            className={`token-item${expanded ? "" : " is-collapsed"}${isDragging ? " is-dragging" : ""}`}
+            className={`token-item${expanded ? " is-open" : ""}${isDragging ? " is-dragging" : ""}`}
             style={{ transform: CSS.Translate.toString(transform), transition }}
         >
             <div className="token-head">
@@ -62,7 +90,7 @@ function TokenItem({
                         ref={setActivatorNodeRef}
                         className="token-grip"
                         aria-label={`Drag to reorder ${title}`}
-                        title="Drag to reorder"
+                        title="Drag to set priority"
                         {...attributes}
                         {...listeners}
                     >
@@ -79,12 +107,31 @@ function TokenItem({
                     <Icon name="chevron" className={`token-chevron${expanded ? " up" : ""}`} />
                     <span className="token-name">{title}</span>
                     {index === 0 && <span className="token-badge">Primary</span>}
-                    {summary && <span className={`token-summary ${summary.tone}`}>{summary.text}</span>}
+                    <span className="token-meta">
+                        {result && (
+                            <span
+                                className={`token-check ${result.ok ? "ok" : "err"}`}
+                                title={result.text}
+                                aria-label={result.text}
+                            >
+                                <Icon name={result.ok ? "check" : "info"} />
+                            </span>
+                        )}
+                        {summary && <span className={`token-summary ${summary.tone}`}>{summary.text}</span>}
+                    </span>
                 </button>
-                <button type="button" className="token-remove" aria-label={`Remove ${title}`} title={`Remove ${title}`} disabled={!canRemove} onClick={onRemove}>
+                <button
+                    type="button"
+                    className="token-remove"
+                    aria-label={`Remove ${title}`}
+                    title={`Remove ${title}`}
+                    disabled={!canRemove}
+                    onClick={onRemove}
+                >
                     <Icon name="trash" />
                 </button>
             </div>
+
             {expanded && (
                 <div className="token-body">
                     <div className="token-row">
@@ -98,29 +145,32 @@ function TokenItem({
                                 autoComplete="off"
                                 spellCheck={false}
                             />
-                            <button type="button" className="icon-btn" aria-label={shown ? "Hide token" : "Show token"} onClick={onToggleShown}>
+                            <button
+                                type="button"
+                                className="icon-btn"
+                                aria-label={shown ? "Hide token" : "Show token"}
+                                onClick={onToggleShown}
+                            >
                                 <Icon name={shown ? "eyeOff" : "eye"} />
                             </button>
                         </span>
                     </div>
-                    {result && (
-                        <p className={`token-status ${result.ok ? "ok" : "err"}`} role="status">
-                            <Icon name={result.ok ? "check" : "info"} />
+
+                    {result && !result.ok && (
+                        <p className="token-status err" role="status">
+                            <Icon name="info" />
                             <span>{result.text}</span>
                         </p>
                     )}
-                    {value.trim() && tokenQuota && (
-                        <div className="token-quota">
-                            <QuotaMeter q={tokenQuota} />
-                        </div>
-                    )}
+
+                    {value.trim() && <TokenQuotaBar q={tokenQuota} />}
                 </div>
             )}
         </li>
     );
 }
 
-export default function ProviderSettings() {
+export default function ProviderSettings({ open = false }) {
     const selectedId = useProviderStore((s) => s.selectedId);
     const account = useProviderStore((s) => s.accounts[s.selectedId]);
     const results = useProviderStore((s) => s.results[s.selectedId]) || NO_RESULTS;
@@ -132,8 +182,17 @@ export default function ProviderSettings() {
         useProviderStore.getState();
 
     const provider = getProvider(selectedId);
-    const [visible, setVisible] = useState({}); // { [tokenId]: true } while a token is shown in clear text
-    const [openTokens, setOpenTokens] = useState({}); // { [tokenId]: boolean }; filled tokens default collapsed
+    const [prevOpen, setPrevOpen] = useState(open);
+    const [visible, setVisible] = useState({});
+    const [openTokens, setOpenTokens] = useState({});
+
+    if (open !== prevOpen) {
+        setPrevOpen(open);
+        if (open) {
+            setOpenTokens({});
+            setVisible({});
+        }
+    }
 
     const filled = account.tokens.filter((t) => t.value.trim());
     const tested = filled.filter((t) => results[t.id]);
@@ -148,25 +207,34 @@ export default function ProviderSettings() {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [selectedId]);
 
-    // Pointer or keyboard (space to lift, arrows to move). A small distance keeps a plain click from starting a drag.
     const sensors = useSensors(
         useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
         useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
     );
+
     const handleDragEnd = ({ active, over }) => {
         if (over && active.id !== over.id) moveToken(selectedId, active.id, over.id);
     };
 
-    const isExpanded = (t) => (t.id in openTokens ? openTokens[t.id] : !t.value.trim());
+    const isExpanded = (t) => (t.id in openTokens ? openTokens[t.id] : filled.length === 0 && !t.value.trim());
+
+    const handleAddToken = () => {
+        const created = addToken(selectedId);
+        if (created?.id) setOpenTokens((o) => ({ ...o, [created.id]: true }));
+    };
 
     const handleTokenChange = (tokenId, value) => {
         if (!(tokenId in openTokens)) setOpenTokens((o) => ({ ...o, [tokenId]: true }));
         setToken(selectedId, tokenId, value);
     };
 
-    const handleTestConnection = () => {
-        setOpenTokens((o) => ({ ...o, ...Object.fromEntries(filled.map((t) => [t.id, true])) }));
-        testConnection(selectedId);
+    const handleTestConnection = async () => {
+        await testConnection(selectedId);
+        const latestResults = useProviderStore.getState().results[selectedId] || NO_RESULTS;
+        const failedIds = filled.filter((t) => latestResults[t.id] && !latestResults[t.id].ok).map((t) => [t.id, true]);
+        if (failedIds.length) {
+            setOpenTokens((o) => ({ ...o, ...Object.fromEntries(failedIds) }));
+        }
     };
 
     return (
@@ -180,9 +248,9 @@ export default function ProviderSettings() {
                     : `Connect your ${provider.label} token`
             }
         >
-            <div className="field">
+            <div className="provider-select-row">
                 <label htmlFor="provider-select">Provider</label>
-                <span className="input-wrap">
+                <span className="input-wrap provider-select-wrap">
                     <select id="provider-select" value={selectedId} onChange={(e) => select(e.target.value)} disabled={running}>
                         {PROVIDER_LIST.map((p) => (
                             <option key={p.id} value={p.id}>{p.label}</option>
@@ -192,14 +260,15 @@ export default function ProviderSettings() {
                 </span>
             </div>
 
-            <div className="field">
+            <div className="provider-tokens">
                 <div className="provider-tokens-head">
                     <span>{provider.label} tokens</span>
-                    <button type="button" className="btn soft sm" onClick={() => addToken(selectedId)}>
+                    <button type="button" className="btn soft sm" onClick={handleAddToken}>
                         <Icon name="plusCircle" />
                         Add token
                     </button>
                 </div>
+
                 <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
                     <SortableContext items={account.tokens.map((t) => t.id)} strategy={verticalListSortingStrategy}>
                         <ul className="token-list">
@@ -230,26 +299,41 @@ export default function ProviderSettings() {
                         </ul>
                     </SortableContext>
                 </DndContext>
-                {multiple && <p className="note">Drag handles to change priority order.</p>}
             </div>
 
-            <div className="toggles">
-                <Toggle
-                    label="Switch tokens automatically"
-                    hint="Use the next token when one runs out of quota"
-                    checked={account.autoSwitch}
-                    onChange={(v) => setAutoSwitch(selectedId, v)}
-                />
-                <Toggle
-                    label="Remember tokens"
-                    hint="Keep them on this browser"
-                    checked={account.remember}
-                    onChange={(v) => setRemember(selectedId, v)}
-                />
+            <div className="provider-prefs">
+                <label className="provider-pref">
+                    <span className="provider-pref-text">
+                        <b>Auto-switch tokens</b>
+                        <small>Use the next token when quota runs out</small>
+                    </span>
+                    <span className="provider-switch">
+                        <input
+                            type="checkbox"
+                            role="switch"
+                            checked={account.autoSwitch}
+                            onChange={(e) => setAutoSwitch(selectedId, e.target.checked)}
+                        />
+                        <span className="provider-switch-track" aria-hidden="true" />
+                    </span>
+                </label>
+
+                <label className="provider-pref" title="Stored unencrypted in this browser only">
+                    <span className="provider-pref-text">
+                        <b>Remember tokens</b>
+                        <small>{account.remember ? "Saved in browser (unencrypted)" : "Keep tokens on this device"}</small>
+                    </span>
+                    <span className="provider-switch">
+                        <input
+                            type="checkbox"
+                            role="switch"
+                            checked={account.remember}
+                            onChange={(e) => setRemember(selectedId, e.target.checked)}
+                        />
+                        <span className="provider-switch-track" aria-hidden="true" />
+                    </span>
+                </label>
             </div>
-            {account.remember && (
-                <p className="note info"><Icon name="lock" />Stored unencrypted in this browser only. Use a device you trust.</p>
-            )}
 
             <div className="provider-actions">
                 <button
@@ -267,7 +351,7 @@ export default function ProviderSettings() {
                     disabled={!filled.length || checking}
                     onClick={() => refreshQuota(selectedId)}
                 >
-                    <Icon name="bolt" />
+                    <Icon name="reset" />
                     {checking ? "Checking..." : "Refresh quota"}
                 </button>
             </div>

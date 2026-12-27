@@ -49,7 +49,7 @@ export default function Sidenav({ open, onClose, initial = "J", name = "" }) {
                     <h4>Settings</h4>
                     <ThemeToggle />
                     <DataTransfer />
-                    <ProviderSettings />
+                    <ProviderSettings open={open} />
                 </div>
             </aside>
         </>

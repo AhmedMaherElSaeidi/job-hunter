@@ -9,3 +9,11 @@ export function resetText(iso, now = Date.now()) {
   if (days < 0) return `Resets ${when}`; // the date has passed, so the quota reading is probably stale
   return `Resets ${when} (${days <= 1 ? "within a day" : `in ${days} days`})`;
 }
+
+/** Compact "Resets Jan 1" label for tight layouts like token cards. */
+export function shortResetText(iso) {
+  const date = new Date(iso);
+  if (!iso || Number.isNaN(date.getTime())) return "";
+  const when = date.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  return `Resets ${when}`;
+}

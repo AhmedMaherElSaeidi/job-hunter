@@ -50,7 +50,11 @@ export const useProviderStore = create(
         setRemember: (id, remember) => patchAccount(id, { remember }),
         setAutoSwitch: (id, autoSwitch) => patchAccount(id, { autoSwitch }),
 
-        addToken: (id) => patchAccount(id, { tokens: [newToken(), ...get().accounts[id].tokens] }),
+        addToken: (id) => {
+          const token = newToken();
+          patchAccount(id, { tokens: [token, ...get().accounts[id].tokens] });
+          return token;
+        },
         setToken: (id, tokenId, value) => {
           patchAccount(id, {
             tokens: get().accounts[id].tokens.map((t) => (t.id === tokenId ? { ...t, value } : t)),
