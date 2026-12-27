@@ -44,16 +44,16 @@ export default function SearchOptionsCard({ embedded = false }) {
         </div>
       </div>
 
-      <div className="field">
-        <span>Work type</span>
-        <div className="seg soft sm so-seg" role="radiogroup" aria-label="Work type">
+      <div className="so-block">
+        <span className="so-label">Work type</span>
+        <div className="so-windows so-modes" role="radiogroup" aria-label="Work type">
           {WORK_MODE_OPTIONS.map((o) => (
             <button
               key={o.value}
               type="button"
               role="radio"
               aria-checked={mode === o.value}
-              className={mode === o.value ? "on" : ""}
+              className={mode === o.value ? "so-window on" : "so-window"}
               onClick={() => setMode(o.value)}
             >
               {o.label}
