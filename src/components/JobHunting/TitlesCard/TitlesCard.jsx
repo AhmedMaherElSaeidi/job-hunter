@@ -1,10 +1,9 @@
 import { useMemo, useState } from "react";
 import Card from "../../Card/Card";
 import Icon from "../../Icon/Icon";
-import { PRESET_POSITIONS } from "../../../constants/searchConstants";
 import { useCvStore } from "../../../hooks/useCvStore";
 import { useSearchStore } from "../../../hooks/useSearchStore";
-import { cvPositions, effectiveTitles } from "../../../utils/cvPositions";
+import { cvPositions } from "../../../utils/cvPositions";
 import "./TitlesCard.scss";
 
 const has = (list, value) => list.some((x) => x.toLowerCase() === value.toLowerCase());
@@ -17,84 +16,111 @@ export default function TitlesCard() {
     const [draft, setDraft] = useState("");
 
     const fromCv = useMemo(() => cvPositions(cv), [cv]);
-    const active = useMemo(() => effectiveTitles({ customTitles, cvOff }, cv).length, [customTitles, cvOff, cv]);
-    const presets = PRESET_POSITIONS.filter((p) => !has(customTitles, p) && !(has(fromCv, p) && !has(cvOff, p)));
+    const activeCv = useMemo(() => fromCv.filter((t) => !has(cvOff, t)), [fromCv, cvOff]);
+    const pausedCv = useMemo(() => fromCv.filter((t) => has(cvOff, t)), [fromCv, cvOff]);
+    const activeCustom = useMemo(() => customTitles.filter((t) => !has(activeCv, t)), [customTitles, activeCv]);
+
+    const selected = [
+        ...activeCv.map((title) => ({ title, source: "cv" })),
+        ...activeCustom.map((title) => ({ title, source: "custom" })),
+    ];
 
     const add = () => {
+        if (!draft.trim()) return;
         addTitle(draft);
         setDraft("");
     };
 
+    const restoreCv = () => {
+        for (const t of pausedCv) toggleCvTitle(t);
+    };
+
     return (
-        <Card icon="briefcase" tour="titles" title="Job titles" collapsible subtitle={`${active} selected · suggested from your CV, plus your own`}>
+        <Card
+            icon="briefcase"
+            tour="titles"
+            title="Job titles"
+            collapsible
+            subtitle={selected.length ? `${selected.length} title${selected.length === 1 ? "" : "s"} selected` : "Add titles to look for"}
+        >
             <div className="field">
-                <div className="field">
-                    <label htmlFor="tt-add">Add your own title</label>
-                    <div className="tt-add">
-                        <Icon name="briefcase" className="tt-add-icon" />
-                        <input
-                            id="tt-add"
-                            type="text"
-                            value={draft}
-                            onChange={(e) => setDraft(e.target.value)}
-                            onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), add())}
-                            placeholder="e.g. Solutions Engineer"
-                            autoComplete="off"
-                        />
-                        <button type="button" className="btn primary sm tt-add-btn" disabled={!draft.trim()} onClick={add}>
-                            <Icon name="plusCircle" />Add
-                        </button>
+                <label htmlFor="tt-add">Add a title</label>
+                <div className="tt-add">
+                    <Icon name="briefcase" className="tt-add-icon" />
+                    <input
+                        id="tt-add"
+                        type="text"
+                        value={draft}
+                        onChange={(e) => setDraft(e.target.value)}
+                        onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), add())}
+                        placeholder="e.g. Solutions Engineer"
+                        autoComplete="off"
+                    />
+                    <button type="button" className="btn primary sm tt-add-btn" disabled={!draft.trim()} onClick={add}>
+                        <Icon name="plusCircle" />Add
+                    </button>
+                </div>
+            </div>
+
+            <div className="tt-panel">
+                <div className="tt-panel-head">
+                    <span>Selected titles</span>
+                    <div className="tt-panel-meta">
+                        {pausedCv.length > 0 && (
+                            <button type="button" className="tt-restore" onClick={restoreCv}>
+                                Restore CV ({pausedCv.length})
+                            </button>
+                        )}
+                        <span className="tt-count">{selected.length}</span>
                     </div>
                 </div>
 
-                <span>From your CV</span>
-                {fromCv.length ? (
+                {selected.length > 0 ? (
                     <ul className="chips tt-chips">
-                        {fromCv.map((t) => {
-                            const on = !has(cvOff, t);
-                            return (
-                                <li key={t}>
-                                    <button type="button" className={on ? "tt-chip on" : "tt-chip"} aria-pressed={on} onClick={() => toggleCvTitle(t)}>
-                                        {on && <Icon name="check" />}{t}
+                        {selected.map(({ title, source }) => (
+                            <li key={title}>
+                                <span
+                                    className={`tt-chip on ${source}`}
+                                    title={source === "cv" ? "Auto-selected from your CV" : "Added manually"}
+                                >
+                                    <span className="tt-dot" aria-hidden="true" />
+                                    <span className="tt-label">{title}</span>
+                                    <button
+                                        type="button"
+                                        className="tt-x"
+                                        aria-label={`Remove ${title}`}
+                                        title={`Remove ${title}`}
+                                        onClick={() => (source === "cv" ? toggleCvTitle(title) : removeTitle(title))}
+                                    >
+                                        <Icon name="x" />
                                     </button>
-                                </li>
-                            );
-                        })}
-                    </ul>
-                ) : (
-                    <p className="note">{cv ? "No titles found in your CV. Add your own below." : "Upload a CV in the CV tab to get title suggestions."}</p>
-                )}
-            </div>
-
-            {customTitles.length > 0 && (
-                <div className="field">
-                    <span>Your titles</span>
-                    <ul className="chips tt-chips">
-                        {customTitles.map((t) => (
-                            <li key={t}>
-                                <span className="tt-chip on own">
-                                    {t}
-                                    <button type="button" className="tt-x" aria-label={`Remove ${t}`} onClick={() => removeTitle(t)}><Icon name="x" /></button>
                                 </span>
                             </li>
                         ))}
                     </ul>
-                </div>
-            )}
+                ) : (
+                    <p className="note tt-empty">
+                        {cv
+                            ? "All CV titles are hidden. Restore them above or add a title to search."
+                            : "Upload a CV to auto-select matching titles, or add a title above."}
+                    </p>
+                )}
 
-
-            {presets.length > 0 && (
-                <div className="field">
-                    <span>Quick add</span>
-                    <ul className="chips tt-chips">
-                        {presets.map((t) => (
-                            <li key={t}>
-                                <button type="button" className="tt-chip" onClick={() => addTitle(t)}>+ {t}</button>
-                            </li>
-                        ))}
-                    </ul>
-                </div>
-            )}
+                {pausedCv.length > 0 && selected.length > 0 && (
+                    <div className="tt-paused">
+                        <span className="tt-paused-label">From CV (excluded):</span>
+                        <ul className="chips tt-chips">
+                            {pausedCv.map((t) => (
+                                <li key={t}>
+                                    <button type="button" className="tt-chip muted" onClick={() => toggleCvTitle(t)} title={`Include ${t}`}>
+                                        + {t}
+                                    </button>
+                                </li>
+                            ))}
+                        </ul>
+                    </div>
+                )}
+            </div>
         </Card>
     );
 }
