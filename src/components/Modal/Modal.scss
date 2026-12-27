@@ -1,12 +1,13 @@
 .modal {
   width: min(640px, calc(100vw - 32px));
-  max-height: calc(100dvh - 48px);
+  max-height: calc(100dvh - 64px);
+  margin: 32px auto auto;
   padding: 0;
   border: 1px solid var(--line);
-  border-radius: 20px;
+  border-radius: 18px;
   background: var(--surface);
   color: var(--ink);
-  box-shadow: var(--shadow);
+  box-shadow: 0 20px 48px -12px rgba(0, 0, 0, 0.55);
   overflow: hidden; // keeps the header and footer inside the rounded corners
 
   // Only lay it out while open, otherwise display: flex would show a closed dialog.
@@ -16,8 +17,7 @@
   }
 
   &::backdrop {
-    background: rgba(20, 24, 29, 0.55);
-    backdrop-filter: blur(2px);
+    background: rgba(8, 12, 18, 0.72);
   }
 }
 
@@ -30,7 +30,7 @@ body:has(dialog.modal[open]) {
   display: flex;
   flex-direction: column;
   min-height: 0;
-  max-height: calc(100dvh - 48px);
+  max-height: calc(100dvh - 64px);
 }
 
 .modal-head {
@@ -39,7 +39,7 @@ body:has(dialog.modal[open]) {
   gap: 12px;
   padding: 16px 18px 16px 20px;
   border-bottom: 1px solid var(--line);
-  background: linear-gradient(180deg, var(--soft), transparent 140%), var(--surface);
+  background: var(--surface);
 
   .tile {
     width: 38px;
@@ -53,13 +53,15 @@ body:has(dialog.modal[open]) {
   }
 
   h3 {
-    font-size: 1.05rem;
+    font-size: 1.06rem;
     font-weight: 700;
-    line-height: 1.25;
+    line-height: 1.3;
+    color: var(--ink);
   }
 
   .note {
-    font-size: 0.8rem;
+    font-size: 0.84rem;
+    color: var(--muted);
   }
 }
 

@@ -3,9 +3,9 @@ import { POSTED_WINDOWS, SCORE_BANDS } from "../../../constants/resultsConstants
 
 const toggle = (list, value) => (list.includes(value) ? list.filter((v) => v !== value) : [...list, value]);
 
-function SegmentField({ icon, label, hint, choices, value, onChange }) {
+function ChoiceSection({ icon, label, hint, choices, value, onChange }) {
   return (
-    <section className="rp-filter-group">
+    <section className="rp-filter-sec">
       <header className="rp-fg-head">
         <span className="rp-fg-title">
           {icon && <Icon name={icon} />}
@@ -13,28 +13,31 @@ function SegmentField({ icon, label, hint, choices, value, onChange }) {
         </span>
         {hint && <span className="rp-fg-hint">{hint}</span>}
       </header>
-      <div className="seg soft sm rp-seg-row" role="radiogroup" aria-label={label}>
-        {choices.map(([v, text]) => (
-          <button
-            key={v}
-            type="button"
-            role="radio"
-            aria-checked={String(value) === String(v)}
-            className={String(value) === String(v) ? "on" : ""}
-            onClick={() => onChange(v)}
-          >
-            {text}
-          </button>
-        ))}
+      <div className="rp-fg-options" role="radiogroup" aria-label={label}>
+        {choices.map(([v, text]) => {
+          const active = String(value) === String(v);
+          return (
+            <button
+              key={v}
+              type="button"
+              role="radio"
+              aria-checked={active}
+              className={`rp-fopt${active ? " on" : ""}`}
+              onClick={() => onChange(v)}
+            >
+              {text}
+            </button>
+          );
+        })}
       </div>
     </section>
   );
 }
 
-function PickGroup({ icon, label, options, selected, onChange }) {
+function MultiSection({ icon, label, options, selected, onChange }) {
   if (!options.length) return null;
   return (
-    <section className="rp-filter-group">
+    <section className="rp-filter-sec">
       <header className="rp-fg-head">
         <span className="rp-fg-title">
           {icon && <Icon name={icon} />}
@@ -46,19 +49,22 @@ function PickGroup({ icon, label, options, selected, onChange }) {
           </button>
         )}
       </header>
-      <div className="picks rp-picks" role="group" aria-label={label}>
-        {options.map(({ value, label: text, count }) => (
-          <button
-            key={value}
-            type="button"
-            className="pick rp-pick"
-            aria-pressed={selected.includes(value)}
-            onClick={() => onChange(toggle(selected, value))}
-          >
-            <span>{text ?? value}</span>
-            <small className="rp-pick-count">{count}</small>
-          </button>
-        ))}
+      <div className="rp-fg-options" role="group" aria-label={label}>
+        {options.map(({ value, label: text, count }) => {
+          const active = selected.includes(value);
+          return (
+            <button
+              key={value}
+              type="button"
+              className={`rp-fopt${active ? " on" : ""}`}
+              aria-pressed={active}
+              onClick={() => onChange(toggle(selected, value))}
+            >
+              <span>{text ?? value}</span>
+              <span className="rp-fopt-count">{count}</span>
+            </button>
+          );
+        })}
       </div>
     </section>
   );
@@ -70,30 +76,27 @@ export default function ResultsFilters({ view }) {
 
   return (
     <div className="rp-menu">
-      <div className="rp-menu-top">
-        {options.scored && (
-          <SegmentField
-            icon="bolt"
-            label="Match with your CV"
-            choices={SCORE_BANDS}
-            value={filters.minScore}
-            onChange={(v) => setFilter("minScore", Number(v))}
-          />
-        )}
-        <SegmentField
-          icon="calendar"
-          label="Posted date"
-          hint="Unreadable dates stay visible"
-          choices={POSTED_WINDOWS}
-          value={filters.posted}
-          onChange={(v) => setFilter("posted", v)}
+      {options.scored && (
+        <ChoiceSection
+          icon="bolt"
+          label="Match with your CV"
+          choices={SCORE_BANDS}
+          value={filters.minScore}
+          onChange={(v) => setFilter("minScore", Number(v))}
         />
-      </div>
-
-      <PickGroup icon="pin" label="Country" options={options.countries} selected={filters.countries} onChange={(v) => setFilter("countries", v)} />
-      <PickGroup icon="briefcase" label="Experience required" options={options.experience} selected={filters.experience} onChange={(v) => setFilter("experience", v)} />
-      <PickGroup icon="layers" label="Seniority" options={options.seniority} selected={filters.seniority} onChange={(v) => setFilter("seniority", v)} />
-      <PickGroup icon="tag" label="Employment type" options={options.employmentTypes} selected={filters.employmentTypes} onChange={(v) => setFilter("employmentTypes", v)} />
+      )}
+      <ChoiceSection
+        icon="calendar"
+        label="Posted date"
+        hint="Unknown dates stay visible"
+        choices={POSTED_WINDOWS}
+        value={filters.posted}
+        onChange={(v) => setFilter("posted", v)}
+      />
+      <MultiSection icon="pin" label="Country" options={options.countries} selected={filters.countries} onChange={(v) => setFilter("countries", v)} />
+      <MultiSection icon="briefcase" label="Experience required" options={options.experience} selected={filters.experience} onChange={(v) => setFilter("experience", v)} />
+      <MultiSection icon="layers" label="Seniority" options={options.seniority} selected={filters.seniority} onChange={(v) => setFilter("seniority", v)} />
+      <MultiSection icon="tag" label="Employment type" options={options.employmentTypes} selected={filters.employmentTypes} onChange={(v) => setFilter("employmentTypes", v)} />
     </div>
   );
 }

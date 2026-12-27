@@ -37,10 +37,8 @@
   padding: 15px 16px;
   border: 1px solid var(--line);
   border-radius: 16px;
-  background:
-    radial-gradient(320px 120px at 100% 0%, color-mix(in srgb, var(--accent) 5%, transparent), transparent 72%),
-    var(--surface);
-  transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.14s ease, background 0.16s ease;
+  background: var(--surface);
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
 
   &.clickable {
     cursor: pointer;
@@ -48,7 +46,6 @@
     &:hover {
       border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
       box-shadow: var(--shadow);
-      transform: translateY(-1px);
 
       .rp-job-open {
         color: var(--accent);
@@ -272,69 +269,68 @@
 
 // The filters inside the modal.
 .modal.filters-modal {
-  width: min(680px, calc(100vw - 32px));
+  width: min(620px, calc(100vw - 32px));
 }
 
 .rp-menu {
   display: flex;
   flex-direction: column;
-  gap: 12px;
 }
 
-.rp-menu-top {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: 12px;
-}
-
-.rp-filter-group {
+.rp-filter-sec {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding: 13px 15px;
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  background:
-    radial-gradient(240px 90px at 100% 0%, color-mix(in srgb, var(--accent) 6%, transparent), transparent 72%),
-    color-mix(in srgb, var(--raised) 74%, var(--surface));
+  padding-block: 14px;
+
+  &:first-child {
+    padding-top: 0;
+  }
+
+  &:last-child {
+    padding-bottom: 0;
+  }
+
+  & + & {
+    border-top: 1px solid var(--line);
+  }
 }
 
 .rp-fg-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 10px;
 }
 
 .rp-fg-title {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  font-size: 0.78rem;
+  gap: 8px;
+  font-size: 0.86rem;
   font-weight: 700;
-  letter-spacing: 0.01em;
   color: var(--ink);
 
   svg {
-    width: 14px;
-    height: 14px;
+    width: 15px;
+    height: 15px;
     color: var(--accent);
   }
 }
 
 .rp-fg-hint {
-  font-size: 0.72rem;
+  font-size: 0.78rem;
   color: var(--muted);
 }
 
 .rp-fg-clear {
-  padding: 2px 9px;
+  padding: 3px 10px;
   border: 1px solid var(--line);
   border-radius: 999px;
-  background: var(--surface);
+  background: var(--raised);
   color: var(--accent);
   font: inherit;
-  font-size: 0.72rem;
+  font-size: 0.76rem;
   font-weight: 600;
   cursor: pointer;
   transition: border-color 0.14s ease, background 0.14s ease;
@@ -345,38 +341,50 @@
   }
 }
 
-.rp-seg-row {
+.rp-fg-options {
   display: flex;
   flex-wrap: wrap;
-  width: 100%;
+  gap: 8px;
+}
 
-  button {
-    flex: 1 1 auto;
-    white-space: nowrap;
+.rp-fopt {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 13px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--raised);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 600;
+  line-height: 1.25;
+  cursor: pointer;
+  transition: border-color 0.14s ease, background 0.14s ease, color 0.14s ease;
+
+  &:hover {
+    border-color: var(--accent);
+  }
+
+  &.on {
+    background: var(--soft);
+    border-color: var(--accent);
+    color: var(--accent);
+
+    .rp-fopt-count {
+      background: var(--accent);
+      color: var(--on-accent);
+    }
   }
 }
 
-.rp-picks {
-  gap: 6px;
-}
-
-.rp-pick {
-  font-size: 0.78rem;
-  padding: 5px 10px;
-  box-shadow: none;
-
-  &[aria-pressed="true"] .rp-pick-count {
-    background: rgba(255, 255, 255, 0.22);
-    color: #fff;
-  }
-}
-
-.rp-pick-count {
+.rp-fopt-count {
   padding: 1px 6px;
   border-radius: 999px;
-  background: var(--raised);
+  background: var(--surface);
   color: var(--muted);
-  font-size: 0.7rem;
+  font-size: 0.74rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }

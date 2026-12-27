@@ -65,29 +65,6 @@ export default function JobModal({ job, onClose }) {
     >
       {job && (
         <div className="jm">
-          <div className="jm-top">
-            <span className={`rp-score ${level}`} title="Match with the skills in your CV">
-              {level === "none" ? <b>–</b> : <><b>{j.score}</b><small>score</small></>}
-            </span>
-            <div className="rp-tags">
-              <span className={j.workType === "Remote" ? "chip ok" : "chip"}>{j.workType}</span>
-              {(j.visa.tier === "sponsorship" || j.visa.tier === "relocation") && <span className="chip ok">{j.visa.label}</span>}
-              {j.visa.tier === "blocked" && <span className="chip warn">{j.visa.label}</span>}
-              {j.seniority && <span className="chip">{j.seniority}</span>}
-              {j.employmentType && <span className="chip">{j.employmentType}</span>}
-              {j.years > 0 && <span className="chip">{j.years}+ yrs experience</span>}
-            </div>
-          </div>
-
-          <dl className="jm-grid">
-            <Row icon="building" label="Company">{j.company}</Row>
-            <Row icon="pin" label="Location">{j.location}</Row>
-            <Row icon="calendar" label="Posted">{j.postedAt}</Row>
-            <Row icon="user" label="Applicants">{j.applicants}</Row>
-            <Row icon="globe" label="Source">{source}{host && host !== source.toLowerCase() ? ` (${host})` : ""}</Row>
-            <Row icon="search" label="Found in">{searchedIn(j.group)}</Row>
-          </dl>
-
           {j.visa.tier !== "none" && j.visa.evidence && (
             <p className={`jm-visa-note ${j.visa.tier === "blocked" ? "warn" : "ok"}`}>
               <Icon name="info" />
@@ -95,10 +72,42 @@ export default function JobModal({ job, onClose }) {
             </p>
           )}
 
+          <dl className="jm-grid">
+            <Row icon="building" label="Company">{j.company}</Row>
+            <Row icon="pin" label="Location">{j.location}</Row>
+            <Row icon="bolt" label="Match score">
+              {level === "none" ? (
+                <span className="jm-score none">Not scored</span>
+              ) : (
+                <span className={`jm-score ${level}`}>{j.score}% match</span>
+              )}
+            </Row>
+            <Row icon="globe" label="Source">{source}{host && host !== source.toLowerCase() ? ` (${host})` : ""}</Row>
+            <Row icon="calendar" label="Posted">{j.postedAt}</Row>
+            <Row icon="user" label="Applicants">{j.applicants}</Row><Row icon="search" label="Found in">{searchedIn(j.group)}</Row>
+          </dl>
+
+          <div className="rp-tags">
+            <span className={j.workType === "Remote" ? "chip ok" : "chip"}>{j.workType}</span>
+            {(j.visa.tier === "sponsorship" || j.visa.tier === "relocation") && <span className="chip ok">{j.visa.label}</span>}
+            {j.visa.tier === "blocked" && <span className="chip warn">{j.visa.label}</span>}
+            {j.seniority && <span className="chip">{j.seniority}</span>}
+            {j.employmentType && <span className="chip">{j.employmentType}</span>}
+            {j.years > 0 && <span className="chip">{j.years}+ yrs experience</span>}
+          </div>
+
           {j.matched.length > 0 && (
-            <section className="jm-sec">
-              <h4>Skills from your CV found in this posting ({j.matched.length})</h4>
-              <ul className="chips">{j.matched.map((k) => <li key={k} className="chip skill">{k}</li>)}</ul>
+            <section className="jm-sec jm-keywords">
+              <header className="jm-sec-head">
+                <h4>
+                  <Icon name="bolt" />
+                  <span>Matched CV keywords</span>
+                </h4>
+                <span className="jm-sec-count">{j.matched.length}</span>
+              </header>
+              <ul className="chips jm-skills">
+                {j.matched.map((k) => <li key={k} className="jm-skill-pill">{k}</li>)}
+              </ul>
             </section>
           )}
 

@@ -19,76 +19,150 @@
 .jm {
   display: flex;
   flex-direction: column;
-  gap: 16px;
-}
-
-.jm-top {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-
-  .rp-tags {
-    flex: 1;
-    min-width: 0;
-  }
+  gap: 18px;
 }
 
 .jm-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 10px 20px;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 13px 18px;
   margin: 0;
+  padding: 15px 17px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--raised);
+}
+
+.jm-score {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 0.84rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+
+  &.high {
+    background: var(--good-bg);
+    color: var(--good);
+  }
+
+  &.mid {
+    background: var(--soft);
+    color: var(--accent);
+  }
+
+  &.low,
+  &.none {
+    background: var(--surface);
+    color: var(--muted);
+  }
 }
 
 .jm-row {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 3px;
   min-width: 0;
 
   dt {
     display: flex;
     align-items: center;
     gap: 6px;
-    font-size: 0.74rem;
-    font-weight: 700;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
+    font-size: 0.78rem;
+    font-weight: 600;
     color: var(--muted);
 
     svg {
-      width: 13px;
-      height: 13px;
+      width: 14px;
+      height: 14px;
     }
   }
 
   dd {
     margin: 0;
-    font-size: 0.92rem;
+    font-size: 0.94rem;
+    font-weight: 600;
+    color: var(--ink);
+    line-height: 1.4;
     overflow-wrap: anywhere;
   }
+}
+
+.jm-keywords {
+  padding-block: 4px;
+}
+
+.jm-sec-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+
+  h4 {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+
+    svg {
+      width: 15px;
+      height: 15px;
+      color: var(--accent);
+    }
+  }
+}
+
+.jm-sec-count {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--raised);
+  border: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.76rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.jm-skills {
+  gap: 7px;
+}
+
+.jm-skill-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 9px;
+  border: 1px solid color-mix(in srgb, var(--accent) 32%, var(--line));
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface));
+  color: var(--ink);
+  font-size: 0.84rem;
+  font-weight: 600;
+  line-height: 1.25;
 }
 
 .jm-sec {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 9px;
 
   h4 {
     margin: 0;
-    font-size: 0.9rem;
+    font-size: 0.92rem;
     font-weight: 700;
+    color: var(--ink);
   }
 }
 
 // The posting text as the source wrote it: line breaks kept, long lines wrapped.
 .jm-text {
-  padding: 12px 14px;
+  padding: 16px 18px;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: 14px;
   background: var(--raised);
-  font-size: 0.88rem;
-  line-height: 1.55;
+  color: var(--ink);
+  font-size: 0.94rem;
+  line-height: 1.68;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -101,12 +175,12 @@
 .jm-visa-note {
   display: flex;
   align-items: flex-start;
-  gap: 8px;
+  gap: 9px;
   margin: 0;
-  padding: 9px 12px;
-  border-radius: 10px;
-  font-size: 0.82rem;
-  line-height: 1.45;
+  padding: 11px 14px;
+  border-radius: 12px;
+  font-size: 0.86rem;
+  line-height: 1.5;
   overflow-wrap: anywhere;
 
   svg {
