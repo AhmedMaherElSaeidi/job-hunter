@@ -1,12 +1,8 @@
 import { additionalKey, cleanUrlToken, extractEntryLinks, findUrlMatches, formatLanguagesLine, formatUrlDisplay, normalizeUrl, parseCertificates, prettyDate, resolveSectionOrder } from "./cvSections.js";
-import { CORE_SECTION, LINK_KEYS, LINK_LABELS } from "../constants/cvConstants.js";
+import { CORE_SECTION, LINK_KEYS, LINK_LABELS, resolveCvMargins } from "../constants/cvConstants.js";
 
 const PAGE_W = 595.28;
 const PAGE_H = 841.89;
-const MARGIN_X = 44;
-const MARGIN_TOP = 46;
-const MARGIN_BOT = 44;
-const CONTENT_W = PAGE_W - MARGIN_X * 2;
 
 const WINANSI_MAP = new Map([
   ["\u2022", 0x95], // •
@@ -230,7 +226,11 @@ function layoutPipeLines(items, maxW, size) {
   return lines;
 }
 
-function buildVectorPdf(sections) {
+function buildVectorPdf(sections, margins) {
+  const { x: MARGIN_X, y: marginY } = resolveCvMargins(margins);
+  const MARGIN_TOP = marginY;
+  const MARGIN_BOT = marginY;
+  const CONTENT_W = PAGE_W - MARGIN_X * 2;
   const CONTENT_H = PAGE_H - MARGIN_TOP - MARGIN_BOT;
   const pages = [];
   let ops = [];
@@ -665,8 +665,8 @@ function buildVectorPdf(sections) {
   return assemblePdf(objects);
 }
 
-export async function buildCvPdf(sections) {
-  return buildVectorPdf(sections);
+export async function buildCvPdf(sections, margins) {
+  return buildVectorPdf(sections, margins);
 }
 
 export function cvPdfFilename(sections, originalName = "") {
