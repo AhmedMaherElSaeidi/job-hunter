@@ -156,9 +156,9 @@ function TokenItem({
                         </span>
                     </div>
 
-                    {result && !result.ok && (
-                        <p className="token-status err" role="status">
-                            <Icon name="info" />
+                    {result && (
+                        <p className={`token-status ${result.ok ? "ok" : "err"}`} role="status">
+                            <Icon name={result.ok ? "check" : "info"} />
                             <span>{result.text}</span>
                         </p>
                     )}
@@ -178,10 +178,12 @@ export default function ProviderSettings({ open = false }) {
     const names = useProviderStore((s) => s.names[s.selectedId]) || NO_RESULTS;
     const testing = useProviderStore((s) => !!s.testing[s.selectedId]);
     const running = useSearchStore((s) => s.running);
-    const { select, addToken, setToken, removeToken, moveToken, setRemember, setAutoSwitch, testConnection, refreshQuota } =
+    const { select, setName, setApiUrl, addToken, setToken, removeToken, moveToken, setRemember, setAutoSwitch, testConnection, refreshQuota } =
         useProviderStore.getState();
 
     const provider = getProvider(selectedId);
+    const providerLabel = (provider.hasCustomEndpoint && account.name?.trim()) || provider.label;
+    const hasQuota = Boolean(provider.getQuota);
     const [prevOpen, setPrevOpen] = useState(open);
     const [visible, setVisible] = useState({});
     const [openTokens, setOpenTokens] = useState({});
@@ -201,11 +203,11 @@ export default function ProviderSettings({ open = false }) {
     const multiple = account.tokens.length > 1;
 
     useEffect(() => {
-        if (filled.some((t) => !quota[t.id])) {
+        if (hasQuota && filled.some((t) => !quota[t.id])) {
             refreshQuota(selectedId);
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [selectedId]);
+    }, [selectedId, hasQuota]);
 
     const sensors = useSensors(
         useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
@@ -244,8 +246,8 @@ export default function ProviderSettings({ open = false }) {
             title="Job data provider"
             subtitle={
                 filled.length
-                    ? `${provider.label} · ${filled.length} token${filled.length > 1 ? "s" : ""}`
-                    : `Connect your ${provider.label} token`
+                    ? `${providerLabel} · ${filled.length} token${filled.length > 1 ? "s" : ""}`
+                    : `Connect your ${providerLabel} token`
             }
         >
             <div className="provider-select-row">
@@ -260,9 +262,37 @@ export default function ProviderSettings({ open = false }) {
                 </span>
             </div>
 
+            {provider.hasCustomEndpoint && (
+                <div className="provider-custom-fields">
+                    <div className="provider-custom-field">
+                        <label htmlFor="provider-name">Provider name</label>
+                        <input
+                            id="provider-name"
+                            type="text"
+                            value={account.name || ""}
+                            onChange={(e) => setName(selectedId, e.target.value)}
+                            placeholder="e.g. RoleRadar"
+                            disabled={running}
+                        />
+                    </div>
+                    <div className="provider-custom-field">
+                        <label htmlFor="provider-api-url">API URL</label>
+                        <input
+                            id="provider-api-url"
+                            type="url"
+                            value={account.apiUrl || ""}
+                            onChange={(e) => setApiUrl(selectedId, e.target.value)}
+                            placeholder="http://localhost:8000"
+                            disabled={running}
+                            spellCheck={false}
+                        />
+                    </div>
+                </div>
+            )}
+
             <div className="provider-tokens">
                 <div className="provider-tokens-head">
-                    <span>{provider.label} tokens</span>
+                    <span>{providerLabel} tokens</span>
                     <button type="button" className="btn soft sm" onClick={handleAddToken}>
                         <Icon name="plusCircle" />
                         Add token
@@ -280,7 +310,7 @@ export default function ProviderSettings({ open = false }) {
                                         id={t.id}
                                         index={i}
                                         name={names[t.id]}
-                                        providerLabel={provider.label}
+                                        providerLabel={providerLabel}
                                         placeholder={provider.tokenPlaceholder}
                                         value={t.value}
                                         result={results[t.id]}
@@ -339,21 +369,23 @@ export default function ProviderSettings({ open = false }) {
                 <button
                     type="button"
                     className="btn soft sm"
-                    disabled={testing || !filled.length}
+                    disabled={testing || !filled.length || (provider.hasCustomEndpoint && !account.apiUrl?.trim())}
                     onClick={handleTestConnection}
                 >
                     <Icon name={testing ? "bolt" : "check"} />
                     {testing ? "Testing..." : filled.length > 1 ? `Test all (${filled.length})` : "Test connection"}
                 </button>
-                <button
-                    type="button"
-                    className="btn soft sm"
-                    disabled={!filled.length || checking}
-                    onClick={() => refreshQuota(selectedId)}
-                >
-                    <Icon name="reset" />
-                    {checking ? "Checking..." : "Refresh quota"}
-                </button>
+                {hasQuota && (
+                    <button
+                        type="button"
+                        className="btn soft sm"
+                        disabled={!filled.length || checking}
+                        onClick={() => refreshQuota(selectedId)}
+                    >
+                        <Icon name="reset" />
+                        {checking ? "Checking..." : "Refresh quota"}
+                    </button>
+                )}
             </div>
 
             {!testing && filled.length > 1 && tested.length === filled.length && (

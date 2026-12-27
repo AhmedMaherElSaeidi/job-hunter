@@ -51,15 +51,17 @@ export default function SearchPanel() {
   const { refreshQuota } = useProviderStore.getState();
 
   const provider = getProvider(selectedId);
+  const providerLabel = (provider.hasCustomEndpoint && account.name?.trim()) || provider.label;
+  const hasQuota = Boolean(provider.getQuota);
   const filled = account.tokens.filter((t) => t.value.trim());
-  const checking = filled.some((t) => quota[t.id]?.state === "loading");
+  const checking = hasQuota && filled.some((t) => quota[t.id]?.state === "loading");
   const totalQuota = useMemo(() => summarizeQuota(filled, quota), [filled, quota]);
 
   // Read the quota when the panel opens or the provider changes (not on every keystroke in the token box).
   useEffect(() => {
-    refreshQuota(selectedId);
+    if (hasQuota) refreshQuota(selectedId);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedId]);
+  }, [selectedId, hasQuota]);
 
   const titles = useMemo(() => effectiveTitles(search, cv), [search.customTitles, search.cvOff, cv]); // eslint-disable-line react-hooks/exhaustive-deps
   const targets = useMemo(() => resolveTargets(search), [search.regions, search.regionCountries, search.extraCountries]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -68,13 +70,15 @@ export default function SearchPanel() {
     [selectedId, titles, targets, search.mode],
   );
 
-  const blocker = !filled.length
-    ? `Add a ${provider.label} token`
-    : !titles.length
-      ? "Add at least one job title"
-      : !targets.length
-        ? "Pick a continent or a country"
-        : "";
+  const blocker = provider.hasCustomEndpoint && !account.apiUrl?.trim()
+    ? `Add your ${providerLabel} API URL`
+    : !filled.length
+      ? `Add a ${providerLabel} token`
+      : !titles.length
+        ? "Add at least one job title"
+        : !targets.length
+          ? "Pick a continent or a country"
+          : "";
 
   return (
     <Card
@@ -82,27 +86,29 @@ export default function SearchPanel() {
       tour="search"
       title="Search jobs"
       defaultOpen
-      subtitle={`${provider.label} · ${filled.length} token${filled.length === 1 ? "" : "s"}`}
+      subtitle={`${providerLabel} · ${filled.length} token${filled.length === 1 ? "" : "s"}`}
     >
       <div className="sp-token">
         <div className="sp-token-head">
           <div className="sp-token-title">
-            <span className="sp-provider-pill">{provider.label}</span>
+            <span className="sp-provider-pill">{providerLabel}</span>
             <span className="sp-token-count">
               {filled.length ? `${filled.length} token${filled.length === 1 ? "" : "s"}` : "No token"}
             </span>
           </div>
           <div className="sp-token-acts">
-            <button
-              type="button"
-              className={`sp-icon-btn${checking ? " spinning" : ""}`}
-              disabled={!filled.length || checking}
-              onClick={() => refreshQuota(selectedId)}
-              aria-label="Refresh quota"
-              title="Refresh quota"
-            >
-              <Icon name="reset" />
-            </button>
+            {hasQuota && (
+              <button
+                type="button"
+                className={`sp-icon-btn${checking ? " spinning" : ""}`}
+                disabled={!filled.length || checking}
+                onClick={() => refreshQuota(selectedId)}
+                aria-label="Refresh quota"
+                title="Refresh quota"
+              >
+                <Icon name="reset" />
+              </button>
+            )}
             {outlet?.openMenu && (
               <button
                 type="button"
@@ -116,10 +122,18 @@ export default function SearchPanel() {
             )}
           </div>
         </div>
-        {filled.length ? (
-          <QuotaMeter q={totalQuota} />
+        {hasQuota ? (
+          filled.length ? (
+            <QuotaMeter q={totalQuota} />
+          ) : (
+            <p className="note sp-no-token">Add a token using the edit button to check quota and search.</p>
+          )
         ) : (
-          <p className="note sp-no-token">Add a token using the edit button to check quota and search.</p>
+          <p className="note sp-no-token">
+            {account.apiUrl?.trim() && filled.length
+              ? account.apiUrl.trim()
+              : "Add API URL and token using the edit button to search."}
+          </p>
         )}
       </div>
 

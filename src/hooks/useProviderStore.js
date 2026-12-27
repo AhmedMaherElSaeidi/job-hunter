@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { DEFAULT_PROVIDER_ID, PROVIDER_LIST } from "../services/providers";
+import { DEFAULT_PROVIDER_ID, PROVIDER_LIST, getProvider } from "../services/providers";
 import { credentialOrder, getProviderQuota, searchJobs, testProvider } from "../services/jobSourceService";
 import { emptyAccount, newToken } from "../services/providers/tokens";
 
@@ -11,6 +11,8 @@ const normalizeAccount = (saved) => {
   const base = emptyAccount();
   const tokens = Array.isArray(saved?.tokens) ? saved.tokens.filter((t) => t?.id) : [];
   return {
+    name: typeof saved?.name === "string" ? saved.name : "",
+    apiUrl: typeof saved?.apiUrl === "string" ? saved.apiUrl : "",
     remember: !!saved?.remember,
     autoSwitch: saved?.autoSwitch ?? base.autoSwitch,
     tokens: tokens.length ? tokens : base.tokens,
@@ -47,6 +49,11 @@ export const useProviderStore = create(
         lastSearch: null,
 
         select: (selectedId) => set({ selectedId }),
+        setName: (id, name) => patchAccount(id, { name }),
+        setApiUrl: (id, apiUrl) => {
+          patchAccount(id, { apiUrl });
+          set((s) => ({ results: { ...s.results, [id]: {} } }));
+        },
         setRemember: (id, remember) => patchAccount(id, { remember }),
         setAutoSwitch: (id, autoSwitch) => patchAccount(id, { autoSwitch }),
 
@@ -79,15 +86,19 @@ export const useProviderStore = create(
 
         /** Tests every non-empty token of the provider in parallel. Resolves true when all of them work. */
         testConnection: async (id) => {
-          const tokens = get().accounts[id].tokens.filter((t) => t.value.trim());
+          const account = get().accounts[id];
+          const tokens = account.tokens.filter((t) => t.value.trim());
           if (!tokens.length) return false;
           set((s) => ({ testing: { ...s.testing, [id]: true }, results: { ...s.results, [id]: {} } }));
           try {
             const oks = await Promise.all(
               tokens.map(async (t) => {
                 try {
-                  const { label } = await testProvider(id, t.value);
-                  patchResult(id, t.id, { ok: true, text: label ? `Connected as ${label}` : "Connected" });
+                  const { label, detail } = await testProvider(id, t.value, account);
+                  patchResult(id, t.id, {
+                    ok: true,
+                    text: detail || (label ? `Connected as ${label}` : "Connected"),
+                  });
                   patchName(id, t.id, label);
                   return true;
                 } catch (e) {
@@ -104,6 +115,7 @@ export const useProviderStore = create(
 
         /** Reads the monthly quota left on every non-empty token of the provider, in parallel. */
         refreshQuota: async (id) => {
+          if (!getProvider(id).getQuota) return;
           const tokens = get().accounts[id].tokens.filter((t) => t.value.trim());
           await Promise.all(
             tokens.map(async (t) => {
@@ -174,7 +186,13 @@ export const useProviderStore = create(
         accounts: Object.fromEntries(
           Object.entries(s.accounts).map(([id, a]) => [
             id,
-            { remember: a.remember, autoSwitch: a.autoSwitch, tokens: a.remember ? a.tokens : [] },
+            {
+              name: a.name || "",
+              apiUrl: a.apiUrl || "",
+              remember: a.remember,
+              autoSwitch: a.autoSwitch,
+              tokens: a.remember ? a.tokens : [],
+            },
           ]),
         ),
       }),

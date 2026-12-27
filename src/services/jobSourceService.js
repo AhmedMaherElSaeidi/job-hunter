@@ -1,12 +1,12 @@
 import { planRequests } from "../utils/searchCoverage";
 import { getProvider } from "./providers";
 
-export const testProvider = (id, token) => getProvider(id).testConnection(token);
+export const testProvider = (id, token, account) => getProvider(id).testConnection(token, account);
 
-/** Monthly quota of one token: { usedUsd, limitUsd, leftUsd, approxResults, resetsAt }. */
+/** Monthly quota of one token: { usedUsd, limitUsd, leftUsd, approxResults, resetsAt } or null when unsupported. */
 export const getProviderQuota = (id, token) => {
   const provider = getProvider(id);
-  if (!provider.getQuota) throw new Error(`${provider.label} does not report quota.`);
+  if (!provider.getQuota) return null;
   return provider.getQuota(token);
 };
 
@@ -44,7 +44,8 @@ export function planStats(providerId, plan) {
  */
 export function credentialOrder({ selectedId, accounts, quota = {}, names = {} }) {
   const account = accounts[selectedId];
-  const label = getProvider(selectedId).label;
+  const provider = getProvider(selectedId);
+  const label = (provider.hasCustomEndpoint && account?.name?.trim()) || provider.label;
   const seen = new Set();
   const all = (account?.tokens || [])
     .filter((t) => {
@@ -53,6 +54,7 @@ export function credentialOrder({ selectedId, accounts, quota = {}, names = {} }
     })
     .map((t, i) => ({
       providerId: selectedId,
+      account,
       token: t.value.trim(),
       label: names[selectedId]?.[t.id] || `${label} token ${i + 1}`, // the account name once it is known
       left: quota[selectedId]?.[t.id]?.leftUsd,
@@ -89,7 +91,7 @@ export async function searchJobs({ order, params, onLog = () => {}, onStep }) {
   let hasCost = false;
 
   for (let i = 0; i < order.length && !signal?.aborted; i++) {
-    const { providerId, token, label } = order[i];
+    const { providerId, account, token, label } = order[i];
     const provider = getProvider(providerId);
     const quotaHit = {};
     onLog(`${label}: running ${Object.keys(pending).length} run(s) (${windowKey} window)...`);
@@ -127,6 +129,7 @@ export async function searchJobs({ order, params, onLog = () => {}, onStep }) {
       onStep,
       (name, jobs) => params.onResults?.(name, jobs),
       signal,
+      account,
     );
 
     used.push(label);

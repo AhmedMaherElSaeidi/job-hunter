@@ -6,7 +6,7 @@ export const newTokenId = () =>
 
 export const newToken = (value = "") => ({ id: newTokenId(), value });
 
-export const emptyAccount = () => ({ tokens: [newToken()], remember: false, autoSwitch: true });
+export const emptyAccount = () => ({ name: "", apiUrl: "", tokens: [newToken()], remember: false, autoSwitch: true });
 
 /** Non-empty, de-duplicated token values of an account, in the order the user listed them. */
 export const activeTokens = (account) => {
