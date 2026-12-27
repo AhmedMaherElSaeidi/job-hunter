@@ -24,7 +24,7 @@ export const TOUR_STEPS = Object.freeze([
     target: '[data-tour="provider"]',
     drawer: true,
     title: "3. Connect your provider",
-    body: "Add and test your Apify token(s) here. Multiple tokens switch automatically when quota runs low.",
+    body: "Select a provider agent, and edit its configuration. Multiple tokens switch automatically when quota runs low.",
   },
   {
     id: "titles",
