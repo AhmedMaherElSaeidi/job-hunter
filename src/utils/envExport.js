@@ -72,7 +72,8 @@ export function parseEnv(text) {
   const known = new Set(PROVIDER_LIST.map((p) => p.id));
   const providers = {};
   let ignored = 0;
-  for (const [id, entry] of Object.entries(data.providers && typeof data.providers === "object" ? data.providers : {})) {
+  for (const [rawId, entry] of Object.entries(data.providers && typeof data.providers === "object" ? data.providers : {})) {
+    const id = rawId === "other" ? "roleradar" : rawId;
     if (!known.has(id)) {
       ignored++;
       continue;
@@ -96,7 +97,8 @@ export function parseEnv(text) {
   if (!Object.keys(providers).length && !Object.keys(coverage).length) {
     throw new Error(ignored ? "None of the providers in this file are available here." : "No tokens or searched coverage found in this file.");
   }
-  return { selectedProvider: known.has(data.selectedProvider) ? data.selectedProvider : null, providers, coverage };
+  const sel = data.selectedProvider === "other" ? "roleradar" : data.selectedProvider;
+  return { selectedProvider: known.has(sel) ? sel : null, providers, coverage };
 }
 
 /** Adds the file's tokens to the provider store. Tokens that are already there are kept once. Returns { added, skipped }. */

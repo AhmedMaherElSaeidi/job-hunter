@@ -51,7 +51,7 @@ export default function SearchPanel() {
   const { refreshQuota } = useProviderStore.getState();
 
   const provider = getProvider(selectedId);
-  const providerLabel = (provider.hasCustomEndpoint && account.name?.trim()) || provider.label;
+  const providerLabel = provider.label;
   const hasQuota = Boolean(provider.getQuota);
   const filled = account.tokens.filter((t) => t.value.trim());
   const checking = hasQuota && filled.some((t) => quota[t.id]?.state === "loading");
@@ -92,6 +92,7 @@ export default function SearchPanel() {
         <div className="sp-token-head">
           <div className="sp-token-title">
             <span className="sp-provider-pill">{providerLabel}</span>
+            {provider.beta && <span className="sp-beta-pill">Beta</span>}
             <span className="sp-token-count">
               {filled.length ? `${filled.length} token${filled.length === 1 ? "" : "s"}` : "No token"}
             </span>
@@ -128,12 +129,16 @@ export default function SearchPanel() {
           ) : (
             <p className="note sp-no-token">Add a token using the edit button to check quota and search.</p>
           )
+        ) : account.apiUrl?.trim() && filled.length ? (
+          <div className="sp-agent-status">
+            <span className="sp-agent-ready">
+              <span className="sp-agent-dot" aria-hidden="true" />
+              Agent ready
+            </span>
+            <span className="sp-agent-sources">LinkedIn · Remotive · Remote OK</span>
+          </div>
         ) : (
-          <p className="note sp-no-token">
-            {account.apiUrl?.trim() && filled.length
-              ? account.apiUrl.trim()
-              : "Add API URL and token using the edit button to search."}
-          </p>
+          <p className="note sp-no-token">Configure your RoleRadar URL and key using the edit button.</p>
         )}
       </div>
 

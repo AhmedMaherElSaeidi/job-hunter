@@ -18,7 +18,7 @@ const chunk = (list, size) =>
 
 function normalizeBaseUrl(apiUrl) {
   const base = String(apiUrl || "").trim().replace(/\/+$/, "");
-  if (!base) throw new Error("Enter the provider API URL first.");
+  if (!base) throw new Error("Enter the RoleRadar API URL first.");
   if (!/^https?:\/\//i.test(base)) throw new Error("API URL must start with http:// or https://.");
   return base;
 }
@@ -45,7 +45,7 @@ async function api(baseUrl, token, path, options = {}) {
       // keep rawText fallback
     }
     if (res.status === 401) throw new ProviderError(detail || "Invalid or missing API key (401).", { status: 401 });
-    throw new ProviderError(`Provider ${res.status}: ${detail || res.statusText}`, {
+    throw new ProviderError(`RoleRadar ${res.status}: ${detail || res.statusText}`, {
       status: res.status,
       quota: looksLikeQuota(res.status, detail),
     });
@@ -284,10 +284,11 @@ async function runGroups(groups, _windowKey, token, onGroup, onProgress, onItems
 }
 
 export default {
-  id: "other",
-  label: "Other",
+  id: "roleradar",
+  label: "RoleRadar",
+  beta: true,
   hasCustomEndpoint: true,
-  tokenPlaceholder: "API key / token",
+  tokenPlaceholder: "RoleRadar API key",
   testConnection,
   buildGroups,
   runGroups,

@@ -72,6 +72,24 @@
   }
 }
 
+.provider-tokens-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.provider-beta-pill {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--soft);
+  border: 1px solid color-mix(in srgb, var(--accent) 32%, transparent);
+  color: var(--accent);
+  font-size: 0.63rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
 .token-list {
   display: flex;
   flex-direction: column;

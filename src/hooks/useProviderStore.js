@@ -196,13 +196,20 @@ export const useProviderStore = create(
           ]),
         ),
       }),
-      merge: (saved, current) => ({
-        ...current,
-        selectedId: saved?.selectedId && PROVIDER_LIST.some((p) => p.id === saved.selectedId) ? saved.selectedId : current.selectedId,
-        accounts: Object.fromEntries(
-          PROVIDER_LIST.map((p) => [p.id, normalizeAccount(saved?.accounts?.[p.id])]),
-        ),
-      }),
+      merge: (saved, current) => {
+        const savedAccounts = saved?.accounts || {};
+        const migratedSelected = saved?.selectedId === "other" ? "roleradar" : saved?.selectedId;
+        return {
+          ...current,
+          selectedId: migratedSelected && PROVIDER_LIST.some((p) => p.id === migratedSelected) ? migratedSelected : current.selectedId,
+          accounts: Object.fromEntries(
+            PROVIDER_LIST.map((p) => [
+              p.id,
+              normalizeAccount(savedAccounts[p.id] || (p.id === "roleradar" ? savedAccounts.other : undefined)),
+            ]),
+          ),
+        };
+      },
     },
   ),
 );

@@ -178,11 +178,11 @@ export default function ProviderSettings({ open = false }) {
     const names = useProviderStore((s) => s.names[s.selectedId]) || NO_RESULTS;
     const testing = useProviderStore((s) => !!s.testing[s.selectedId]);
     const running = useSearchStore((s) => s.running);
-    const { select, setName, setApiUrl, addToken, setToken, removeToken, moveToken, setRemember, setAutoSwitch, testConnection, refreshQuota } =
+    const { select, setApiUrl, addToken, setToken, removeToken, moveToken, setRemember, setAutoSwitch, testConnection, refreshQuota } =
         useProviderStore.getState();
 
     const provider = getProvider(selectedId);
-    const providerLabel = (provider.hasCustomEndpoint && account.name?.trim()) || provider.label;
+    const providerLabel = provider.label;
     const hasQuota = Boolean(provider.getQuota);
     const [prevOpen, setPrevOpen] = useState(open);
     const [visible, setVisible] = useState({});
@@ -255,7 +255,9 @@ export default function ProviderSettings({ open = false }) {
                 <span className="input-wrap provider-select-wrap">
                     <select id="provider-select" value={selectedId} onChange={(e) => select(e.target.value)} disabled={running}>
                         {PROVIDER_LIST.map((p) => (
-                            <option key={p.id} value={p.id}>{p.label}</option>
+                            <option key={p.id} value={p.id}>
+                                {p.label}{p.beta ? " (Beta)" : ""}
+                            </option>
                         ))}
                     </select>
                     <Icon name="chevron" className="trail" />
@@ -264,17 +266,6 @@ export default function ProviderSettings({ open = false }) {
 
             {provider.hasCustomEndpoint && (
                 <div className="provider-custom-fields">
-                    <div className="provider-custom-field">
-                        <label htmlFor="provider-name">Provider name</label>
-                        <input
-                            id="provider-name"
-                            type="text"
-                            value={account.name || ""}
-                            onChange={(e) => setName(selectedId, e.target.value)}
-                            placeholder="e.g. RoleRadar"
-                            disabled={running}
-                        />
-                    </div>
                     <div className="provider-custom-field">
                         <label htmlFor="provider-api-url">API URL</label>
                         <input
@@ -292,7 +283,10 @@ export default function ProviderSettings({ open = false }) {
 
             <div className="provider-tokens">
                 <div className="provider-tokens-head">
-                    <span>{providerLabel} tokens</span>
+                    <span className="provider-tokens-title">
+                        <span>{providerLabel} tokens</span>
+                        {provider.beta && <span className="provider-beta-pill">Beta</span>}
+                    </span>
                     <button type="button" className="btn soft sm" onClick={handleAddToken}>
                         <Icon name="plusCircle" />
                         Add token
