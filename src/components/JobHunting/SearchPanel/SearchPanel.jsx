@@ -163,7 +163,7 @@ export default function SearchPanel() {
         <div className="sp-limit-row">
           <span className="sp-label">Jobs per query</span>
           <div className="sp-limit-controls" role="radiogroup" aria-label="Jobs per query">
-            {[250, 500, 750, 1000].map((n) => (
+            {[25, 50, 100, 200].map((n) => (
               <button
                 key={n}
                 type="button"

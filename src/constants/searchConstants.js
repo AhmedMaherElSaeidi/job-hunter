@@ -179,5 +179,5 @@ export const DEFAULT_SEARCH = Object.freeze({
   mode: WORK_MODE.ANY,
   visa: false, // needs visa sponsorship / relocation support
   onlyNew: true, // skip what earlier searches already covered, so tokens are not spent on it again
-  limitPerQuery: 250, // max jobs per query per source for custom providers like RoleRadar
+  limitPerQuery: 50, // max jobs per query per source for custom providers like RoleRadar
 });

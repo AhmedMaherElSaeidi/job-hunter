@@ -3,7 +3,7 @@ import { ProviderError, looksLikeQuota } from "./errors";
 
 const MAX_WINDOW_SECONDS = 90 * 24 * 3600;
 const MAX_QUERIES_PER_RUN = 20;
-const DEFAULT_LIMIT_PER_QUERY = 250;
+const DEFAULT_LIMIT_PER_QUERY = 50;
 const TERMINAL = ["succeeded", "partial", "failed", "cancelled"];
 
 const sleep = (ms, signal) =>
