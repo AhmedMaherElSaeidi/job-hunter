@@ -1,20 +1,21 @@
 # Huntly
 
-**A CV-driven job search that runs entirely in your browser.** Upload (or build) your CV, pick the titles and places you want, and Huntly fetches LinkedIn postings through a data provider, then ranks every job by how many of your CV skills it mentions.
+**A CV-driven job search that runs entirely in your browser.** Upload (or build) your CV, pick the titles and places you want, and Huntly fetches job postings through your chosen data provider (Apify or RoleRadar), then ranks every job by how many of your CV skills it mentions.
 
-> No backend, no account. Your CV, tokens and results are stored in the browser only.
+> No Huntly backend or account. Your CV, tokens, and results are stored in the browser only.
 
 <!-- Add screenshots here: docs/jobs.png, docs/cv.png, docs/dark.png -->
 
 ## Features
 
 - **CV page:** upload a PDF, Word or text file, or build one from scratch. Skills and job titles are read from it. Edit sections with drag and drop, preview, and download as PDF or Word.
-- **Search planning:** titles are OR-ed into as few LinkedIn searches as possible, one URL per country, with remote, on-site and hybrid covered by one URL so no posting is billed twice.
-- **Cost control:** repeat searches only ask for postings newer than the last search ("Only fetch new jobs"), and a search made less than an hour ago is skipped.
+- **Data providers:** supports **Apify** (LinkedIn jobs scraper) and **RoleRadar** (custom API URL + key, live source check, and configurable jobs per query defaulting to 50).
+- **Search planning & timer:** titles are grouped into efficient searches by continent/country and work type, with a live elapsed timer while running and run duration summary.
+- **Cost & duplicate control:** repeat searches only ask for postings newer than the last search (**New jobs only**), and a search made less than an hour ago is skipped.
 - **Several tokens:** quota is read per token. When one runs out, the unfinished runs continue on the next token.
-- **Results:** ranked by CV match, with filters (country, seniority, experience, employment type, visa and relocation, skills, date), sorting and paging.
-- **Portable data:** results export to and import from CSV. Tokens and search coverage export to and import from one JSON file.
-- **Guided tour**, **light and dark themes** (saved, no flash on load), responsive layout.
+- **Results:** ranked by CV match, with filters (country, seniority, experience, employment type, visa and relocation, skills, date), sorting, paging, and **Excel** export.
+- **Portable data:** results export to and import from CSV or JSON (plus Excel export from Results). Provider tokens, endpoints, and search coverage export to and import from one JSON env file.
+- **Guided tour**, **light and dark themes** (saved, no flash on load), responsive mobile layout.
 
 ## Tech stack
 
@@ -28,7 +29,8 @@
 | CV reading | `pdfjs-dist` (PDF), `mammoth` (Word) |
 | CV output | `@react-pdf/renderer` (PDF) and a Word writer in `utils/cvDocx.js` |
 | CV editing | `@dnd-kit` for sortable blocks |
-| Data source | Apify LinkedIn jobs scraper, called straight from the browser |
+| Exports | `exceljs` (Excel), CSV, JSON |
+| Data sources | Apify LinkedIn jobs scraper and RoleRadar API, called from the browser |
 
 ## Getting started
 
@@ -40,10 +42,11 @@ npm run lint
 npm run preview    # serve the production build
 ```
 
-1. Create an [Apify](https://apify.com) account and copy an API token.
-2. Open the profile menu, paste the token under **Job data provider**, and press **Test connection**.
-3. Go to **CV**, upload your CV.
-4. Go to **Jobs**, pick titles and places, and press **Search jobs**.
+1. Connect a provider in the profile/settings menu:
+   - **Apify:** create an [Apify](https://apify.com) account, paste your API token under **Job data provider**, and press **Test connection**.
+   - **RoleRadar:** enter your RoleRadar API URL and API key, then press **Test connection**.
+2. Go to **CV**, upload or build your CV.
+3. Go to **Jobs**, pick titles, places, and search options, and press **Search jobs**.
 
 Use the **?** icon in the profile menu for a guided tour of all of this.
 
@@ -56,9 +59,9 @@ flowchart TD
     UI["UI layer<br/>pages and components (.jsx + .scss)"]
     ST["State layer<br/>Zustand stores in hooks/"]
     SV["Service layer<br/>services/ (provider-agnostic facade)"]
-    PR["Provider layer<br/>services/providers/ (Apify, LinkedIn plan)"]
+    PR["Provider layer<br/>services/providers/ (Apify, RoleRadar, LinkedIn plan)"]
     UT["Pure logic<br/>utils/ (filters, scoring, merge, coverage, parsing)"]
-    EX["External<br/>Apify API, browser storage"]
+    EX["External<br/>Apify API, RoleRadar API, browser storage"]
 
     UI --> ST
     UI --> UT
@@ -90,15 +93,16 @@ src/
 ├─ Layout/                 app shell: hydration gate, navbar, hero, side menu, tour
 ├─ pages/                  JobHunting, CurriculumVitae
 ├─ components/
-│  ├─ JobHunting/          SearchPanel, TitlesCard, LocationCard, ResultsPanel, ProviderSettings, DataTransfer
-│  ├─ CurriculumVitae/     CvPanel, CvPreview, CvBlocks and section cards
-│  └─ Card, Modal, Toggle, Icon, LoadingOverlay, HelpTour, Sidenav, Navbar, ThemeToggle, Hero
+│  ├─ JobHunting/          SearchPanel, SearchOptionsCard, TitlesCard, LocationCard,
+│  │                       ResultsPanel, ProviderSettings, QuotaMeter, DataTransfer, JobModal
+│  ├─ CurriculumVitae/     CvPanel, CvPreview, AddSectionBar, shared & section cards
+│  └─ Card, Modal, Toggle, Toaster, Icon, LoadingOverlay, HelpTour, Sidenav, Navbar, ThemeToggle, Hero
 ├─ hooks/                  useCvStore, useJobsStore, useProviderStore, useSearchStore,
-│                          useThemeStore, useTourStore, useResultsView, useHighlight
+│                          useThemeStore, useTourStore, useResultsView, useHighlight, useSeo
 ├─ services/
 │  ├─ jobSourceService.js  facade: token order, token rotation, planning, result delivery
 │  ├─ cvService.js         CV reading and building
-│  └─ providers/           index (registry), apify, linkedinPlan, tokens, errors
+│  └─ providers/           index (registry), apify, roleradar, linkedinPlan, tokens, errors
 ├─ utils/                  jobFilters, jobScoring, jobMerge, searchCoverage, searchPlan,
 │                          jobsCsv, envExport, cv* parsers and writers, tourPlacement, ...
 ├─ constants/              search, provider, results, cv and tour constants
@@ -196,7 +200,7 @@ Coverage lives next to the jobs on purpose: if the jobs are cleared, the memory 
 
 ## Security and privacy
 
-- Requests go from your browser directly to `api.apify.com` with your token. There is no Huntly server.
+- Requests go from your browser directly to `api.apify.com` or your configured RoleRadar endpoint with your token. There is no Huntly server.
 - Tokens are kept in memory unless you turn on **Remember tokens**, which stores them unencrypted in this browser. Use a device you trust.
 - The exported JSON file contains tokens in plain text, plus the searches you already ran. Keep it private.
 - Anyone with access to the browser profile can read what is stored there.
