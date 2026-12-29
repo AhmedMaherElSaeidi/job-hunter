@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import fuzzysort from "fuzzysort";
 import Card from "../../Card/Card";
 import Icon from "../../Icon/Icon";
+import { JOB_TITLES_CATALOG } from "../../../constants/jobTitles";
 import { PRESET_POSITIONS } from "../../../constants/searchConstants";
 import { useCvStore } from "../../../hooks/useCvStore";
 import { useJobsStore } from "../../../hooks/useJobsStore";
@@ -38,11 +40,11 @@ export default function TitlesCard({ embedded = false }) {
 
     const selectedNames = useMemo(() => selected.map((s) => s.title), [selected]);
 
-    // Merge preset, CV, and previously searched titles into one deduplicated suggestion pool.
+    // Merge CV, catalog, preset, and previously searched titles into one deduplicated suggestion pool.
     const suggestionPool = useMemo(() => {
         const seen = new Set();
         const out = [];
-        for (const t of [...fromCv, ...PRESET_POSITIONS, ...historyTitles]) {
+        for (const t of [...fromCv, ...PRESET_POSITIONS, ...JOB_TITLES_CATALOG, ...historyTitles]) {
             const clean = String(t || "").trim();
             if (!clean) continue;
             const key = clean.toLowerCase();
@@ -56,19 +58,11 @@ export default function TitlesCard({ embedded = false }) {
     const trimmedDraft = draft.trim();
     const isDuplicate = Boolean(trimmedDraft && has(selectedNames, trimmedDraft));
 
-    // Only suggest unselected titles while typing.
+    // Fuzzy + prefix autocomplete across unselected titles while typing.
     const matches = useMemo(() => {
-        const q = trimmedDraft.toLowerCase();
-        if (!q) return [];
-        const starts = [];
-        const contains = [];
-        for (const t of suggestionPool) {
-            if (has(selectedNames, t)) continue;
-            const low = t.toLowerCase();
-            if (low.startsWith(q)) starts.push(t);
-            else if (low.includes(q)) contains.push(t);
-        }
-        return [...starts, ...contains].slice(0, 8);
+        if (!trimmedDraft) return [];
+        const available = suggestionPool.filter((t) => !has(selectedNames, t));
+        return fuzzysort.go(trimmedDraft, available, { limit: 12, threshold: -10000 }).map((r) => r.target);
     }, [trimmedDraft, suggestionPool, selectedNames]);
 
     // Inline ghost completion for the top prefix match (when user hasn't added a trailing space that breaks prefix).

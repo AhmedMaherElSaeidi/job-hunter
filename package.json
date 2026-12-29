@@ -15,6 +15,7 @@
     "@dnd-kit/utilities": "^3.2.2",
     "@react-pdf/renderer": "^4.9.2",
     "exceljs": "^4.4.0",
+    "fuzzysort": "^4.1.0",
     "idb-keyval": "^6.3.0",
     "mammoth": "^1.13.1",
     "pdfjs-dist": "^6.5.438",
