@@ -56,7 +56,7 @@ const LOC_RE =
   /^(?:remote|hybrid|on-?site|[\p{L} .'-]+,\s*[\p{L} .'-]+(?:\s*\((?:remote|hybrid|on-?site)\))?)$/iu;
 const DURATION_ONLY_RE =
   /^\(?\d+\s+(?:yrs?|years?|mos?|months?)(?:\s+\d+\s+(?:mos?|months?))?\)?$/i;
-const GPA_RE = /\b(?:c?gpa|grade)\b\s*[:-]?\s*([^|•·\n,;]+)/i;
+const GPA_RE = /\b(?:c?gpa|grade)\b(?:\s+of\b)?\s*[:-]?\s*([^|•·\n,;]+)/i;
 const COLLEGE_RE = /\b(college|faculty|school)\b/i;
 const UNI_RE = /\b(university|institute|polytechnic|academy|universit[eé]|hochschule)\b/i;
 const EDU_DATE_LINE_RE = /^(?:(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+|(?:\d{1,2}\/))?(?:19|20)\d{2}(?:\s*(?:-|–|—|to)\s*(?:(?:(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+|(?:\d{1,2}\/))?(?:19|20)\d{2}|present|current|now|ongoing))?$/i;

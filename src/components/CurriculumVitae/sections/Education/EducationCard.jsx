@@ -168,13 +168,13 @@ export default function EducationCard({ entries, hl, onSave, onRemove, handle, c
                         )}
                       </div>
                     </div>
-                    {(e.date || e.gpa) && (
+                    {e.date && (
                       <div className="cv-edu-badges">
-                        {e.date && <span className="cv-date-pill">{e.date}</span>}
-                        {e.gpa && <span className="cv-gpa-pill">GPA: {e.gpa}</span>}
+                        <span className="cv-date-pill">{e.date}</span>
                       </div>
                     )}
                   </div>
+                  {e.gpa && <p className="cv-note-line"><b>GPA:</b> {hl(e.gpa)}</p>}
                   {e.details?.length > 0 && (
                     <ul className="cv-bullets">
                       {e.details.map((d, k) => <li key={k}>{hl(d)}</li>)}

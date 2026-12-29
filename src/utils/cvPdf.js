@@ -522,14 +522,13 @@ function buildVectorPdf(sections, margins) {
       sections.education,
       (e) => {
         ensureSpace(13);
-        const rightText = [e.date, e.gpa ? `GPA: ${e.gpa}` : ""].filter(Boolean).join(" | ");
-        const rightW = rightText ? textWidth(rightText, 8.6) : 0;
         drawText(e.degree, MARGIN_X, y, { size: 9.8, bold: true });
-        if (rightText) drawText(rightText, PAGE_W - MARGIN_X - rightW, y, { size: 8.6 });
+        if (e.date) drawText(e.date, PAGE_W - MARGIN_X - textWidth(e.date, 8.6), y, { size: 8.6 });
         y -= 13;
 
         const inst = [formatEducationInstitution(e), e.location].filter(Boolean).join(" | ");
         if (inst) drawWrapped(inst, MARGIN_X, CONTENT_W, { size: 9, lineH: 13 });
+        if (e.gpa) drawWrapped(`GPA: ${e.gpa}`, MARGIN_X, CONTENT_W, { size: 9, lineH: 12.5 });
         for (const d of e.details || []) drawRichBullet(d, MARGIN_X + 2, CONTENT_W - 2, 9.0, 12.5);
       },
       { afterItem: 5 }

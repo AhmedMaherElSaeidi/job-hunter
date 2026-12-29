@@ -322,8 +322,9 @@ export function buildCvDocxBlob(sections, margins) {
     if (!sections.education.length) return;
     heading("Education");
     for (const e of sections.education) {
-      leftRight(e.degree, [e.date, e.gpa ? `GPA: ${e.gpa}` : ""].filter(Boolean).join(" | "));
+      leftRight(e.degree, e.date || "");
       subLine([formatEducationInstitution(e), e.location].filter(Boolean).join(" | "));
+      if (e.gpa) subLine(`GPA: ${e.gpa}`);
       for (const d of e.details || []) bullet(d);
     }
   };
