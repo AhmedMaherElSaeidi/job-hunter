@@ -140,7 +140,7 @@ export default function Hero({ title, subtitle }) {
   return (
     <section className="hero">
       <div className="hero-text">
-        <h2>{title}</h2>
+        <h1>{title}</h1>
         <p>{subtitle}</p>
       </div>
       <Art />
