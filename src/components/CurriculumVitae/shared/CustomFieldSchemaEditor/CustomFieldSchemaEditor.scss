@@ -90,20 +90,34 @@
 }
 
 @media (max-width: 560px) {
+  .custom-fields-box {
+    padding: 10px 11px;
+  }
+
   .custom-field-row {
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
+    gap: 6px;
 
     input {
-      flex: 1 1 140px;
+      flex: 1 1 0;
+      min-width: 0;
+      padding: 7px 9px;
+      font-size: 0.82rem;
     }
 
     select {
-      flex: 1 1 120px;
-      width: auto;
+      flex: 0 0 96px;
+      width: 96px;
+      padding: 7px 24px 7px 8px;
+      font-size: 0.8rem;
     }
 
     .custom-field-remove {
-      margin-left: auto;
+      padding: 8px 9px;
+
+      span {
+        display: none;
+      }
     }
   }
 }

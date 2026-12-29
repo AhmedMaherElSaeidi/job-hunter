@@ -262,40 +262,52 @@
   }
 
   .cv-card-head {
-    flex-wrap: wrap;
-    gap: 8px 10px;
-    padding: 10px 14px;
+    flex-wrap: nowrap;
+    gap: 8px;
+    padding: 10px 12px;
   }
 
   .cv-card-title {
-    flex: 1 1 190px;
-    gap: 6px;
+    flex: 1;
+    min-width: 0;
+    gap: 5px;
 
     h3 {
       font-size: 0.92rem;
     }
   }
 
-  .cv-tile {
-    width: 26px;
-    height: 26px;
-    border-radius: 8px;
+  .cv-drag-handle {
+    width: 18px;
+    margin-left: -4px;
+  }
 
-    svg {
-      width: 14px;
-      height: 14px;
+  .cv-fold-btn {
+    width: 20px;
+    margin-left: -2px;
+  }
+
+  .cv-tile {
+    display: none;
+  }
+
+  .cv-edit-btn {
+    padding: 4px 9px;
+    font-size: 0.74rem;
+    gap: 4px;
+  }
+
+  .cv-remove-btn {
+    padding: 5px 7px;
+
+    span {
+      display: none;
     }
   }
 
-  .cv-card-actions {
-    margin-left: auto;
-  }
-
-  .cv-edit-btn,
-  .cv-remove-btn,
   .cv-act-btn {
-    padding: 4px 9px;
-    font-size: 0.74rem;
+    padding: 5px 10px;
+    font-size: 0.76rem;
   }
 
   .cv-card-body {

@@ -126,3 +126,25 @@
     background: var(--warn-bg);
   }
 }
+
+@media (max-width: 560px) {
+  .cv-skill-groups {
+    gap: 10px;
+  }
+
+  .cv-skill-group.inline {
+    gap: 6px;
+
+    .cv-chips {
+      display: flex;
+      flex-wrap: wrap;
+      width: 100%;
+      gap: 5px;
+    }
+  }
+
+  .cv-chip {
+    padding: 4px 10px;
+    font-size: 0.77rem;
+  }
+}

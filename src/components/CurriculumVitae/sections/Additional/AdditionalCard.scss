@@ -204,6 +204,26 @@
   .cv-cert-date {
     max-width: none;
   }
+
+  .cv-cert-item .cv-exp-head {
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .cv-cert-item .cv-exp-title-row,
+  .cv-cert-item .cv-exp-primary {
+    width: auto;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .cv-cert-item .cv-date-pill {
+    flex: none;
+    white-space: nowrap;
+  }
 }
 
 .cv-cert-date {
