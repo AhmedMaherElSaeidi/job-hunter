@@ -51,7 +51,15 @@ function collectHeaderItems(personal) {
 
 function prepareEntryLinksAndLines(entry) {
   const { title, links, lines } = extractEntryLinks(entry);
-  return { title, provider: entry.provider || "", links, lines: lines.map((l) => l.text).filter(Boolean) };
+  const tech = Array.isArray(entry.tech) ? entry.tech.filter(Boolean) : [];
+  return {
+    title,
+    provider: entry.provider || "",
+    client: entry.client || "",
+    tech,
+    links,
+    lines: lines.map((l) => l.text).filter(Boolean),
+  };
 }
 
 /** Splits text into plain and URL pieces. */
@@ -368,9 +376,11 @@ export function buildCvDocxBlob(sections, margins) {
       if (!s.entries?.length) return;
       heading(s.title);
       for (const e of s.entries) {
-        const { title, provider, links, lines } = prepareEntryLinksAndLines(e);
+        const { title, provider, client, tech, links, lines } = prepareEntryLinksAndLines(e);
         const date = prettyDate(e.date);
-        if (title || date) leftRight(title, date);
+        const titleWithClient = [title, client ? `(${client})` : ""].filter(Boolean).join(" ");
+        const fullHeading = [titleWithClient, tech.join(", ")].filter(Boolean).join(" \u2014 ");
+        if (fullHeading || date) leftRight(fullHeading, date);
         if (provider) subLine(provider);
         if (links.length) {
           const runs = [run("URL: ", { pt: 9.5 })];

@@ -4,12 +4,21 @@ import { extractEntryLinks, formatEducationDate, parseCertificates, parseEducati
 import { formatDateValue, inferDateFormat, toIsoDate } from "./dateFormat.js";
 
 // ---- entries ----
-export const EMPTY_ENTRY = { title: "", provider: "", dateMode: EDU_DATE_MODE.RANGE, from: "", to: "", present: false, gradYear: "", gradMonth: "", links: [""], linesText: "" };
+export const EMPTY_ENTRY = { title: "", provider: "", client: "", tech: [], dateMode: EDU_DATE_MODE.RANGE, from: "", to: "", present: false, gradYear: "", gradMonth: "", links: [""], linesText: "" };
 
 function entriesToDraft(s) {
   const entries = (s.entries || []).map((e, i) => {
     const { title, links, lines } = extractEntryLinks(e);
-    return { _uid: `ent-${i}-${Date.now()}`, title, provider: e.provider || "", ...parseEducationDate(e.date), links: links.length ? links : [""], linesText: lines.map((l) => l.text).join("\n") };
+    return {
+      _uid: `ent-${i}-${Date.now()}`,
+      title,
+      provider: e.provider || "",
+      client: e.client || "",
+      tech: Array.isArray(e.tech) ? [...e.tech] : [],
+      ...parseEducationDate(e.date),
+      links: links.length ? links : [""],
+      linesText: lines.map((l) => l.text).join("\n"),
+    };
   });
   return { ...s, entriesDraft: entries.length ? entries : [{ ...EMPTY_ENTRY, _uid: `ent-0-${Date.now()}`, links: [""] }] };
 }
@@ -19,11 +28,13 @@ function entriesFromDraft(d) {
     .map((e) => ({
       title: e.title.trim(),
       provider: (e.provider || "").trim(),
+      client: (e.client || "").trim(),
+      tech: (e.tech || []).map((x) => x.trim()).filter(Boolean),
       date: formatEducationDate(e),
       links: (e.links || []).map((x) => x.trim()).filter(Boolean),
       lines: e.linesText.split("\n").map((t) => t.trim()).filter(Boolean).map((text) => ({ type: "li", text })),
     }))
-    .filter((e) => e.title || e.provider || e.links.length || e.lines.length);
+    .filter((e) => e.title || e.provider || e.client || e.tech.length || e.links.length || e.lines.length);
   return entries.length ? { id: d.id, title: d.title, kind: "entries", entries, ...(d.custom ? { custom: true } : {}) } : null;
 }
 

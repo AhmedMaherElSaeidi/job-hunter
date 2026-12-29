@@ -1,5 +1,6 @@
 // "entries" sections: a title, and (depending on the section config's `fields`) a provider, date, URLs and detail lines.
 import Icon from "../../../../Icon/Icon";
+import { GroupChipsEditor } from "../../../shared/ChipsList/ChipsList";
 import DateModeFields from "../../../shared/DateModeFields/DateModeFields";
 import LinksField from "../../../shared/LinksField/LinksField";
 import SortableGroups from "../../../shared/SortableGroups/SortableGroups";
@@ -33,16 +34,32 @@ function EntryDraftCard({ ent, index, fields, labels, handle, submitted, onUpdat
           <span>{labels.noun ? `${labels.noun} ${index + 1}` : `Entry ${index + 1}`}</span>
         </div>
       )}
-      {fields.provider ? (
+      {fields.provider || fields.client ? (
         <div className="cv-edit-grid two">
           {titleField}
           <label className="cv-edit-field">
-            <span>{labels.provider || "Provider"}</span>
-            <input type="text" value={ent.provider || ""} onChange={(e) => onUpdate({ provider: e.target.value })} placeholder={labels.providerPlaceholder || "Provider"} />
+            <span>{fields.client ? (labels.client || "Client") : (labels.provider || "Provider")}</span>
+            <input
+              type="text"
+              value={(fields.client ? ent.client : ent.provider) || ""}
+              onChange={(e) => onUpdate(fields.client ? { client: e.target.value } : { provider: e.target.value })}
+              placeholder={fields.client ? (labels.clientPlaceholder || "Client") : (labels.providerPlaceholder || "Provider")}
+            />
           </label>
         </div>
       ) : (
         titleField
+      )}
+      {fields.tech && (
+        <div className="cv-edit-field">
+          <span>{labels.tech || "Technology"}</span>
+          <GroupChipsEditor
+            items={ent.tech || []}
+            placeholder={labels.techPlaceholder || "Add technology..."}
+            itemPlaceholder="Technology"
+            onChange={(next) => onUpdate({ tech: next })}
+          />
+        </div>
       )}
       {fields.date && <DateModeFields value={ent} onChange={onUpdate} />}
       {fields.links && (
@@ -113,7 +130,9 @@ function EntryItem({ entry, hl, handle = null }) {
   const { title, links, lines } = extractEntryLinks(entry);
   const bullets = lines.filter((l) => l.type === "li");
   const notes = lines.filter((l) => l.type === "ln");
-  const hasHead = Boolean(title || entry.provider || entry.date || links.length > 0);
+  const tech = Array.isArray(entry.tech) ? entry.tech.filter(Boolean) : [];
+  const hasProjectMeta = Boolean(entry.client || tech.length > 0);
+  const hasHead = Boolean(title || entry.provider || hasProjectMeta || entry.date || links.length > 0);
 
   return (
     <article className={`cv-add-entry${handle ? " has-handle" : ""}`}>
@@ -122,7 +141,13 @@ function EntryItem({ entry, hl, handle = null }) {
         {hasHead && (
           <div className="cv-exp-head">
             <div className="cv-add-title-wrap">
-              {title && <h5>{hl(title)}</h5>}
+              {(title || hasProjectMeta) && (
+                <h5 className="cv-proj-heading">
+                  {title && <span>{hl(title)}</span>}
+                  {entry.client && <span>{title ? " " : ""}({hl(entry.client)})</span>}
+                  {tech.length > 0 && <span>{(title || entry.client) ? " \u2014 " : ""}{hl(tech.join(", "))}</span>}
+                </h5>
+              )}
               {entry.provider && <p className="cv-cert-provider">{hl(entry.provider)}</p>}
               {links.length > 0 && (
                 <div className="cv-link-pills">

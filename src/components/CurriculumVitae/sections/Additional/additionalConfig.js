@@ -8,8 +8,15 @@ export const ADDITIONAL_CONFIGS = {
   projects: {
     body: "entries",
     sortable: true,
-    fields: ENTRY_FIELDS,
-    labels: { ...entryLabels("project", "Project Name", "Project name"), noun: "project" },
+    fields: { ...ENTRY_FIELDS, client: true, tech: true },
+    labels: {
+      ...entryLabels("project", "Project title", "e.g. E-commerce Platform"),
+      noun: "project",
+      client: "Client",
+      clientPlaceholder: "Client / Company (optional)",
+      tech: "Technology",
+      techPlaceholder: "Add technology...",
+    },
   },
   courses: {
     body: "entries",

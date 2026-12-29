@@ -807,6 +807,50 @@ function parseSections(cv, edits) {
     };
   };
 
+  const parseProjectHeading = (raw) => {
+    const parts = String(raw || "").split(/\s+[—–]\s+/).map((p) => p.trim()).filter(Boolean);
+    if (!parts.length) return { title: "", client: "", tech: [] };
+    let head = parts[0];
+    let client = "";
+    let techParts = parts.slice(1);
+    const paren = head.match(/^(.*?)\s*\(([^()]+)\)\s*$/);
+    if (paren && !/^(?:19|20)\d{2}$/.test(paren[2].trim())) {
+      head = paren[1].trim();
+      client = paren[2].trim();
+    } else if (parts.length >= 3) {
+      client = parts[1];
+      techParts = parts.slice(2);
+    }
+    const tech = techParts
+      .join(", ")
+      .split(/\s*,\s*/)
+      .map((t) => t.trim())
+      .filter(Boolean);
+    return { title: head, client, tech };
+  };
+
+  const hydrateProjectEntries = (section) => {
+    if (section.kind !== "entries" || section.custom || !/project/i.test(section.title || "")) {
+      return section;
+    }
+    return {
+      ...section,
+      entries: (section.entries || []).map((entry) => {
+        if (entry.client !== undefined || entry.tech !== undefined) return entry;
+        const { title, links, lines } = extractEntryLinks(entry);
+        const parsedHead = parseProjectHeading(title);
+        return {
+          ...entry,
+          title: parsedHead.title,
+          client: parsedHead.client,
+          tech: parsedHead.tech,
+          ...(links.length ? { links } : {}),
+          lines,
+        };
+      }),
+    };
+  };
+
   const parsedAdditional = [];
   const uploadedOrder = [];
   for (const s of parsed.sections) {
@@ -817,7 +861,7 @@ function parseSections(cv, edits) {
     else if (expSet.has(s)) key = CORE_SECTION.EXPERIENCE;
     else if (eduSet.has(s)) key = CORE_SECTION.EDUCATION;
     else {
-      const sec = hydrateEntryProvider({ id: `${s.title}-${parsedAdditional.length}`, ...s });
+      const sec = hydrateProjectEntries(hydrateEntryProvider({ id: `${s.title}-${parsedAdditional.length}`, ...s }));
       parsedAdditional.push(sec);
       key = additionalKey(sec, parsedAdditional.length - 1);
     }
@@ -870,6 +914,8 @@ export function extractCvSkillList(sections) {
     ...(sections.additional || [])
       .filter((s) => s.kind === "chips")
       .flatMap((s) => (s.groups || []).flatMap((g) => g.items || [])),
+    ...(sections.additional || [])
+      .flatMap((s) => (s.entries || []).flatMap((e) => e.tech || [])),
   ];
   const seen = new Set();
   const list = [];

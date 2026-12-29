@@ -127,7 +127,7 @@ function pdfAsciiString(str) {
   return `(${String(str).replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)")})`;
 }
 
-function assemblePdf(objects) {
+function assemblePdf(objects, infoId = null) {
   const encoder = new TextEncoder();
   const chunks = [];
   let offset = 0;
@@ -151,7 +151,7 @@ function assemblePdf(objects) {
   for (let i = 1; i < offsets.length; i++) {
     pushAscii(`${String(offsets[i]).padStart(10, "0")} 00000 n \n`);
   }
-  pushAscii(`trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefStart}\n%%EOF`);
+  pushAscii(`trailer\n<< /Size ${objects.length + 1} /Root 1 0 R${infoId ? ` /Info ${infoId} 0 R` : ""} >>\nstartxref\n${xrefStart}\n%%EOF`);
 
   const out = new Uint8Array(offset);
   let pos = 0;
@@ -183,7 +183,15 @@ function collectHeaderItems(personal) {
 /** Collects all URLs on an entry using extractEntryLinks and returns plain text lines. */
 function prepareEntryLinksAndLines(entry) {
   const { title, links, lines } = extractEntryLinks(entry);
-  return { title, provider: entry.provider || "", links, lines: lines.map((l) => l.text).filter(Boolean) };
+  const tech = Array.isArray(entry.tech) ? entry.tech.filter(Boolean) : [];
+  return {
+    title,
+    provider: entry.provider || "",
+    client: entry.client || "",
+    tech,
+    links,
+    lines: lines.map((l) => l.text).filter(Boolean),
+  };
 }
 
 function splitUrlTokens(text) {
@@ -228,26 +236,28 @@ function layoutPipeLines(items, maxW, size) {
 
 function buildVectorPdf(sections, margins) {
   const { x: MARGIN_X, top: MARGIN_TOP, bottom: MARGIN_BOT } = resolveCvMargins(margins);
+  const SAFE_TOP = Math.max(MARGIN_TOP, 16);
+  const SAFE_BOT = Math.max(MARGIN_BOT, 8);
   const CONTENT_W = PAGE_W - MARGIN_X * 2;
-  const CONTENT_H = PAGE_H - MARGIN_TOP - MARGIN_BOT;
+  const CONTENT_H = PAGE_H - SAFE_TOP - SAFE_BOT;
   const pages = [];
   let ops = [];
   let annots = [];
-  let y = PAGE_H - MARGIN_TOP;
+  let y = PAGE_H - SAFE_TOP;
   let dryRun = false;
 
   const newPage = () => {
     if (ops.length || !pages.length) pages.push({ stream: ops.join("\n"), annots });
     ops = [];
     annots = [];
-    y = PAGE_H - MARGIN_TOP;
+    y = PAGE_H - SAFE_TOP;
   };
 
-  const isTopOfPage = () => y >= PAGE_H - MARGIN_TOP - 0.5;
-  const availSpace = () => y - MARGIN_BOT;
+  const isTopOfPage = () => y >= PAGE_H - SAFE_TOP - 0.5;
+  const availSpace = () => y - SAFE_BOT;
 
   const ensureSpace = (needed) => {
-    if (!dryRun && !isTopOfPage() && y - needed < MARGIN_BOT) newPage();
+    if (!dryRun && !isTopOfPage() && y - needed < SAFE_BOT) newPage();
   };
 
   const ensureBlock = (needed) => {
@@ -363,8 +373,8 @@ function buildVectorPdf(sections, margins) {
   };
 
   // Draws "Bold Category: " and its content starting on the exact same line
-  const drawBoldLabelContent = (label, content, x, maxW, size = 9.3, lineH = 13.2) => {
-    const labelStr = `${label}: `;
+  const drawBoldLabelContent = (label, content, x, maxW, size = 9.3, lineH = 13.2, sep = ": ") => {
+    const labelStr = `${label}${sep}`;
     const labelW = textWidth(labelStr, size, true);
     const words = String(content || "").trim().split(/\s+/).filter(Boolean);
     if (!words.length) return;
@@ -588,16 +598,17 @@ function buildVectorPdf(sections, margins) {
         s.title,
         s.entries || [],
         (e) => {
-          const { title, provider, links, lines } = prepareEntryLinksAndLines(e);
+          const { title, provider, client, tech, links, lines } = prepareEntryLinksAndLines(e);
           const date = prettyDate(e.date);
-          if (title || date) {
+          const titleWithClient = [title, client ? `(${client})` : ""].filter(Boolean).join(" ");
+          const fullHeading = [titleWithClient, tech.join(", ")].filter(Boolean).join(" \u2014 ");
+          if (fullHeading || date) {
+            const dw = date ? textWidth(date, 8.5) : 0;
+            const headMaxW = CONTENT_W - (dw ? dw + 12 : 0);
             ensureSpace(13);
-            if (title) drawText(title, MARGIN_X, y, { size: 9.5, bold: true });
-            if (date) {
-              const dw = textWidth(date, 8.5);
-              drawText(date, PAGE_W - MARGIN_X - dw, y, { size: 8.5 });
-            }
-            y -= 13;
+            if (date) drawText(date, PAGE_W - MARGIN_X - dw, y, { size: 8.5 });
+            if (fullHeading) drawWrapped(fullHeading, MARGIN_X, headMaxW, { size: 9.5, lineH: 13, bold: true });
+            else y -= 13;
           }
           if (provider) {
             ensureSpace(13);
@@ -659,8 +670,10 @@ function buildVectorPdf(sections, margins) {
     }
   }
 
+  const infoId = objects.length + 1;
+  objects.push(`<< /Producer (Huntly) /Keywords (huntly-margins:${MARGIN_X},${MARGIN_TOP},${MARGIN_BOT}) >>`);
   objects[1] = `<< /Type /Pages /Kids [${pageIds.map((id) => `${id} 0 R`).join(" ")}] /Count ${pageIds.length} >>`;
-  return assemblePdf(objects);
+  return assemblePdf(objects, infoId);
 }
 
 export async function buildCvPdf(sections, margins) {

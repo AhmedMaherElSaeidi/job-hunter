@@ -89,7 +89,7 @@ function detectPdfMargins(pageStats) {
   if (!pageStats.length) return null;
   const x = clampMargin(Math.min(...pageStats.map((s) => s.minX)), 44);
   const top = clampMargin(pageStats[0].topMargin, 46);
-  const validBottoms = pageStats.map((s) => s.bottomMargin).filter((b) => b >= 0 && b <= 120);
+  const validBottoms = pageStats.map((s) => s.bottomMargin).filter((b) => b >= 0 && b <= 72);
   const bottom = validBottoms.length ? clampMargin(Math.min(...validBottoms), 44) : Math.min(top, 44);
   return { x, top, bottom };
 }
@@ -98,6 +98,19 @@ function detectPdfMargins(pageStats) {
 export async function extractPdfData(pdf) {
   const out = [];
   const pageStats = [];
+  let metaMargins = null;
+  try {
+    const meta = await pdf.getMetadata();
+    const kw = String(meta?.info?.Keywords || "");
+    const m = kw.match(/huntly-margins:(\d+),(\d+),(\d+)/i);
+    if (m) {
+      metaMargins = {
+        x: clampMargin(Number(m[1]), 44),
+        top: clampMargin(Number(m[2]), 46),
+        bottom: clampMargin(Number(m[3]), 44),
+      };
+    }
+  } catch { /* ignore metadata errors */ }
   for (let p = 1; p <= pdf.numPages; p++) {
     const page = await pdf.getPage(p);
     const vp = page.getViewport({ scale: 1 });
@@ -129,7 +142,7 @@ export async function extractPdfData(pdf) {
     const columns = gutter === null ? [items] : [items.filter((i) => i.x + i.w / 2 < gutter), items.filter((i) => i.x + i.w / 2 >= gutter)];
     for (const col of columns) out.push(...withGaps(attachLinks(groupLines(col), annots)), { t: "", size: 0, x: 0 });
   }
-  return { lines: out, margins: detectPdfMargins(pageStats) };
+  return { lines: out, margins: metaMargins || detectPdfMargins(pageStats) };
 }
 
 /** pdf: a loaded pdf.js document. Returns [{ t, size, x }] with { t: "" } marking gaps. */
