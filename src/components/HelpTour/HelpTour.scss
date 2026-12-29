@@ -148,3 +148,34 @@
     transition: width 0.5s cubic-bezier(0.25, 0.8, 0.25, 1);
   }
 }
+
+@media (max-width: 639px) {
+  .tour-card {
+    width: calc(100vw - 16px);
+    max-height: calc(100dvh - 16px);
+    overflow-y: auto;
+    gap: 8px;
+    padding: 14px 16px;
+    border-radius: 16px;
+
+    h3 {
+      margin-top: 2px;
+      font-size: 0.96rem;
+    }
+
+    p {
+      font-size: 0.85rem;
+      line-height: 1.5;
+    }
+
+    footer {
+      flex-wrap: wrap;
+      margin-top: 4px;
+    }
+  }
+
+  .tour-x {
+    width: 32px;
+    height: 32px;
+  }
+}

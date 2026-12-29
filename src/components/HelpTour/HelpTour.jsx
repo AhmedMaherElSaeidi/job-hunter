@@ -117,7 +117,8 @@ function Tour({ openMenu, closeMenu }) {
       if (!inView) {
         settlingScroll = true;
         if (els.length === 1) {
-          els[0].scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" });
+          const block = initial.h > window.innerHeight * 0.6 ? "start" : "center";
+          els[0].scrollIntoView({ block, inline: "nearest", behavior: "instant" });
         } else {
           const delta = initial.y + initial.h / 2 - window.innerHeight / 2;
           window.scrollBy({ top: delta, behavior: "instant" });
@@ -188,9 +189,9 @@ function Tour({ openMenu, closeMenu }) {
   const pos = placeCard(rect, card, view);
   const cardX = Math.round(pos.left);
   const cardY = Math.round(pos.top);
-  const spotX = rect ? rect.x - TOUR_PAD : 0;
-  const spotY = rect ? rect.y - TOUR_PAD : 0;
-  const spotW = rect ? rect.w + TOUR_PAD * 2 : 0;
+  const spotX = rect ? Math.max(2, rect.x - TOUR_PAD) : 0;
+  const spotY = rect ? Math.max(2, rect.y - TOUR_PAD) : 0;
+  const spotW = rect ? Math.min(view.w - spotX - 2, rect.w + TOUR_PAD * 2) : 0;
   const spotH = rect ? rect.h + TOUR_PAD * 2 : 0;
 
   return (
