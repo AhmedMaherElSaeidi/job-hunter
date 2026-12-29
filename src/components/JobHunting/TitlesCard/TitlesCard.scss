@@ -333,3 +333,14 @@
   font-weight: 600;
   color: var(--muted);
 }
+
+@media (max-width: 480px) {
+  .tt-add {
+    padding-left: 10px;
+    gap: 6px;
+
+    .btn.tt-add-btn {
+      padding: 7px 11px;
+    }
+  }
+}

@@ -371,3 +371,14 @@
   flex-wrap: wrap;
   gap: 6px;
 }
+
+@media (max-width: 480px) {
+  .lc-block header {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .lc-bulk {
+    margin-left: auto;
+  }
+}

@@ -178,3 +178,23 @@
     padding: 4px 8px;
   }
 }
+
+@media (max-width: 560px) {
+  .view-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .cv-margins-sliders {
+    grid-template-columns: 1fr;
+  }
+
+  .pdf-pages {
+    padding: 10px;
+    max-height: 70vh;
+  }
+
+  .doc-html {
+    padding: 18px 14px;
+  }
+}

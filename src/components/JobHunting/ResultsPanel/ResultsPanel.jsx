@@ -77,23 +77,23 @@ export default function ResultsPanel() {
   };
 
   const actions = jobs.length > 0 && (
-    <div className="row">
-      <button type="button" className="btn soft" onClick={() => setMenuOpen(true)}>
+    <div className="row rp-head-actions">
+      <button type="button" className="btn soft sm" onClick={() => setMenuOpen(true)}>
         <Icon name="sliders" />Filters{view.activeCount > 0 && <span className="rp-count">{view.activeCount}</span>}
       </button>
       {!running && (confirmClear ? (
         <>
-          <button type="button" className="btn soft" onClick={clearAll}><Icon name="trash" />Clear all</button>
-          <button type="button" className="btn soft" onClick={() => setConfirmClear(false)}>Keep</button>
+          <button type="button" className="btn soft sm" onClick={clearAll}><Icon name="trash" />Clear all</button>
+          <button type="button" className="btn soft sm" onClick={() => setConfirmClear(false)}>Keep</button>
         </>
       ) : (
-        <button type="button" className="btn soft" onClick={() => setConfirmClear(true)}><Icon name="trash" />Clear</button>
+        <button type="button" className="btn soft sm" onClick={() => setConfirmClear(true)}><Icon name="trash" />Clear</button>
       ))}
     </div>
   );
 
   return (
-    <Card className="rp" tour="results" icon="list" title="Results" subtitle={subtitle} action={actions || undefined}>
+    <Card className="rp wrap-head" tour="results" icon="list" title="Results" subtitle={subtitle} action={actions || undefined}>
       {running && (
         <div className="rp-progress" role="progressbar" aria-label="Searching for jobs" aria-busy="true">
           <span />
@@ -109,9 +109,9 @@ export default function ResultsPanel() {
             <input type="search" value={filters.query} onChange={(e) => setFilter("query", e.target.value)} placeholder="Filter by title, company, place or skill" aria-label="Filter results" />
           </span>
           <div className="row">
-            <div className="seg soft sm" role="radiogroup" aria-label="Work type">
+            <div className="rp-types" role="radiogroup" aria-label="Work type">
               {TYPES.map(([value, label, icon]) => (
-                <button key={value} type="button" role="radio" aria-checked={filters.workType === value} className={filters.workType === value ? "on" : ""} onClick={() => setFilter("workType", value)}>
+                <button key={value} type="button" role="radio" aria-checked={filters.workType === value} className={filters.workType === value ? "rp-type on" : "rp-type"} onClick={() => setFilter("workType", value)}>
                   <Icon name={icon} />{label}
                 </button>
               ))}

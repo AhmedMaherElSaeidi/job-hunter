@@ -118,19 +118,62 @@ body:has(dialog.modal[open]) {
 }
 
 @media (max-width: 520px) {
+  .modal,
+  .modal.job-modal,
+  .modal.filters-modal {
+    width: calc(100vw - 16px);
+    max-height: calc(100dvh - 24px);
+    margin: 12px auto auto;
+    border-radius: 16px;
+  }
+
+  .modal-box {
+    max-height: calc(100dvh - 24px);
+  }
+
   .modal-head {
-    padding: 14px 14px 14px 16px;
+    gap: 10px;
+    padding: 12px 14px;
+
+    .tile {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+
+      svg {
+        width: 16px;
+        height: 16px;
+      }
+    }
+
+    h3 {
+      font-size: 0.98rem;
+    }
+
+    .note {
+      font-size: 0.78rem;
+      line-height: 1.35;
+    }
   }
 
   .modal-body {
-    padding: 16px;
+    padding: 14px;
   }
 
   .modal-foot {
-    padding: 12px 16px;
+    flex-wrap: nowrap;
+    gap: 8px;
+    padding: 10px 14px;
+
+    .btn {
+      padding: 9px 12px;
+      font-size: 0.84rem;
+      white-space: nowrap;
+    }
 
     .btn.primary {
       flex: 1;
+      padding-inline: 14px;
     }
   }
 }

@@ -115,3 +115,22 @@
     cursor: not-allowed;
   }
 }
+
+@media (max-width: 520px) {
+  .add-sec {
+    padding: 14px;
+  }
+
+  .add-sec-field {
+    padding-left: 10px;
+
+    > svg {
+      display: none;
+    }
+  }
+
+  .add-sec-go {
+    padding: 8px 12px;
+    font-size: 0.8rem;
+  }
+}

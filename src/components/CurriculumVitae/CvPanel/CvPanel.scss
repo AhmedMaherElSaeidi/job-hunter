@@ -21,3 +21,9 @@
     flex-direction: column;
   }
 }
+
+@media (max-width: 520px) {
+  .drop {
+    padding: 24px 14px;
+  }
+}

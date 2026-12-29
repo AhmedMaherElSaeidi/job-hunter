@@ -120,3 +120,23 @@ $mobile: 820px;
     opacity: 0.35;
   }
 }
+
+@media (max-width: 560px) {
+  .hero {
+    min-height: 118px;
+    margin-bottom: 2px;
+
+    h2 {
+      font-size: 1.55rem;
+    }
+
+    p {
+      font-size: 0.94rem;
+    }
+  }
+
+  .hero-art {
+    height: 120px;
+    opacity: 0.24;
+  }
+}

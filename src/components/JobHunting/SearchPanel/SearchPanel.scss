@@ -408,3 +408,23 @@
     color: var(--good);
   }
 }
+
+@media (max-width: 480px) {
+  .sp-limit-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .sp-limit-controls {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .sp-run {
+    flex-wrap: wrap;
+
+    .btn.sp-go {
+      min-width: 160px;
+    }
+  }
+}

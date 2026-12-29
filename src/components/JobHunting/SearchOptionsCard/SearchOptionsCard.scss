@@ -121,3 +121,23 @@
 .so-modes {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
+
+@media (max-width: 480px) {
+  .so-head {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .so-windows {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .so-modes {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+
+    .so-window {
+      padding: 6px 4px;
+      font-size: 0.74rem;
+    }
+  }
+}

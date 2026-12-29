@@ -595,6 +595,35 @@ fieldset.bare {
   }
 }
 
+@media (max-width: 560px) {
+  html,
+  body {
+    overflow-x: clip;
+  }
+
+  .page {
+    padding-inline: 12px;
+    padding-bottom: 36px;
+  }
+
+  .panel {
+    padding: 15px;
+    border-radius: 18px;
+    gap: 12px;
+  }
+
+  .tile {
+    width: 36px;
+    height: 36px;
+    border-radius: 11px;
+
+    svg {
+      width: 18px;
+      height: 18px;
+    }
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .btn,
   .pick,

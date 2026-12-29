@@ -168,3 +168,11 @@ $mobile: 900px;
     }
   }
 }
+
+@media (max-width: 560px) {
+  .navbar {
+    margin: 0 -12px;
+    padding: 10px 12px;
+    gap: 10px;
+  }
+}

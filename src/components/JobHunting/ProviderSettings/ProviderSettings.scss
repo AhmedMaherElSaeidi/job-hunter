@@ -63,12 +63,20 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 6px 8px;
 
   > span {
     font-size: 0.8rem;
     font-weight: 700;
     color: var(--muted);
+  }
+
+  .btn.sm {
+    flex: none;
+    white-space: nowrap;
+    padding: 6px 11px;
+    font-size: 0.78rem;
   }
 }
 
@@ -76,6 +84,8 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  min-width: 0;
+  white-space: nowrap;
 }
 
 .provider-beta-pill {
@@ -527,4 +537,19 @@
   font-size: 0.76rem;
   font-weight: 600;
   word-break: break-word;
+}
+
+@media (max-width: 480px) {
+  .provider-select-row {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .provider-select-wrap {
+    width: 100%;
+  }
+
+  .provider-actions {
+    grid-template-columns: 1fr;
+  }
 }

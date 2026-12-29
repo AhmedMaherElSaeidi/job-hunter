@@ -112,3 +112,11 @@ body:has(.sidenav.open) {
     pointer-events: auto;
   }
 }
+
+@media (max-width: 520px) {
+  .sidenav {
+    width: 100vw;
+    padding: 16px 12px 24px;
+    gap: 14px;
+  }
+}

@@ -196,6 +196,14 @@
   .cv-edit-lang-row {
     grid-template-columns: 1fr;
   }
+
+  .cv-add-entry.has-handle {
+    gap: 4px;
+  }
+
+  .cv-cert-date {
+    max-width: none;
+  }
 }
 
 .cv-cert-date {

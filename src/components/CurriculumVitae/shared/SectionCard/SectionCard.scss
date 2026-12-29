@@ -261,9 +261,53 @@
     grid-template-columns: 1fr;
   }
 
-  .cv-card-head,
+  .cv-card-head {
+    flex-wrap: wrap;
+    gap: 8px 10px;
+    padding: 10px 14px;
+  }
+
+  .cv-card-title {
+    flex: 1 1 190px;
+    gap: 6px;
+
+    h3 {
+      font-size: 0.92rem;
+    }
+  }
+
+  .cv-tile {
+    width: 26px;
+    height: 26px;
+    border-radius: 8px;
+
+    svg {
+      width: 14px;
+      height: 14px;
+    }
+  }
+
+  .cv-card-actions {
+    margin-left: auto;
+  }
+
+  .cv-edit-btn,
+  .cv-remove-btn,
+  .cv-act-btn {
+    padding: 4px 9px;
+    font-size: 0.74rem;
+  }
+
   .cv-card-body {
-    padding-inline: 16px;
+    padding: 14px;
+  }
+
+  .cv-edit-group-row {
+    flex-wrap: wrap;
+
+    input {
+      min-width: 140px;
+    }
   }
 }
 
