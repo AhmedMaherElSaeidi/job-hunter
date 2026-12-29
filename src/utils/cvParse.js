@@ -220,12 +220,16 @@ function buildSection({ title, lines }) {
   return { title, kind: "entries", entries: toEntries(lines) };
 }
 
-function readContacts(texts) {
+function readContacts(texts, asTextSet = null) {
   const out = [], seen = new Set();
   let place = "";
-  const add = (kind, value, label) => {
-    const k = kind + value.toLowerCase().replace(/^https?:\/\/(www\.)?/i, "").replace(/\/$/, "");
-    if (!seen.has(k)) { seen.add(k); out.push(label ? { kind, value, label } : { kind, value }); }
+  const norm = (v) => v.toLowerCase().replace(/^https?:\/\/(www\.)?/i, "").replace(/\/$/, "");
+  const add = (kind, value, label, asText = false) => {
+    const k = kind + norm(value);
+    if (!seen.has(k)) {
+      seen.add(k);
+      out.push({ kind, value, ...(label ? { label } : {}), ...(asText ? { asText: true } : {}) });
+    }
   };
   for (const t of texts) {
     if (!t) continue;
@@ -241,7 +245,10 @@ function readContacts(texts) {
 
       const urls = findUrls(p);
       if (urls.length > 0) {
-        urls.forEach((u, idx) => add("link", u, idx === 0 ? linkLabel : undefined));
+        urls.forEach((u, idx) => {
+          const asText = Boolean(asTextSet?.has(norm(u)));
+          add("link", u, idx === 0 ? linkLabel : undefined, asText);
+        });
         continue;
       }
 
@@ -255,7 +262,12 @@ function readContacts(texts) {
 
 export function parseCv(input) {
   const lines = (Array.isArray(input) ? input : String(input || "").replace(/\r/g, "").split("\n").map((t) => ({ t, size: 0, x: 0 })))
-    .map((l) => ({ t: (l.t || "").replace(/\s+/g, " ").trim(), size: l.size || 0, x: l.x ?? 0 }));
+    .map((l) => ({
+      t: (l.t || "").replace(/\s+/g, " ").trim(),
+      size: l.size || 0,
+      x: l.x ?? 0,
+      ...(Array.isArray(l.asTextUrls) && l.asTextUrls.length ? { asTextUrls: l.asTextUrls } : {}),
+    }));
   const body = bodySize(lines);
   const nameIdx = findName(lines);
   let headIdx = -1;
@@ -289,7 +301,14 @@ export function parseCv(input) {
 
   const personal = sections.filter((s) => CONTACT_SECTION.test(s.title)), rest = sections.filter((s) => !CONTACT_SECTION.test(s.title));
   const zone = [...pre, ...personal.flatMap((s) => s.lines)];
-  let contacts = readContacts(zone.map((l) => l.t));
+  const asTextSet = new Set();
+  for (const l of zone) {
+    for (const url of l.asTextUrls || []) {
+      const key = String(url || "").toLowerCase().replace(/^https?:\/\/(www\.)?/i, "").replace(/\/$/, "");
+      if (key) asTextSet.add(key);
+    }
+  }
+  let contacts = readContacts(zone.map((l) => l.t), asTextSet);
   const everything = lines.map((l) => l.t);
   if (!contacts.some((c) => c.kind === "mail")) contacts = [...readContacts(everything.filter((t) => EMAIL.test(t))).filter((c) => c.kind === "mail"), ...contacts];
   if (!contacts.some((c) => c.kind === "phone")) contacts = [...readContacts(everything.filter((t) => t.split(SEP).some(isPhone))).filter((c) => c.kind === "phone"), ...contacts];

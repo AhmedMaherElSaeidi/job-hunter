@@ -117,7 +117,7 @@ export const LANGUAGE_LEVELS = Object.freeze([
 ]);
 
 export const DEFAULT_CV_MARGINS = Object.freeze({ x: 44, top: 46, bottom: 44 });
-export const CV_MARGIN_BOUNDS = Object.freeze({ min: 14, max: 72 });
+export const CV_MARGIN_BOUNDS = Object.freeze({ min: 0, max: 120 });
 
 export function resolveCvMargins(margins) {
   const clamp = (v, fallback) => {

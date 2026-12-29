@@ -174,7 +174,7 @@ function collectHeaderItems(personal) {
     if (seen.has(shown.toLowerCase())) continue;
     seen.add(shown.toLowerCase());
     const display = personal.linkDisplay?.[key];
-    const text = display?.asText ? display.label?.trim() || LINK_LABELS[key] : shown;
+    const text = display?.asText ? LINK_LABELS[key] : shown;
     items.push({ text, uri: normalizeUrl(url) });
   }
   return items;

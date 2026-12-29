@@ -479,11 +479,22 @@ function extractPersonal(header) {
   let linkedin = "";
   let github = "";
   let portfolio = "";
+  const linkDisplay = {};
   for (const c of header.contacts.filter((x) => x.kind === "link")) {
     const val = c.value;
-    if (/linkedin/i.test(val) && !linkedin) linkedin = val;
-    else if (/github\.com/i.test(val) && !github) github = val;
-    else if (linkLabelFor(val, c.label) === "Portfolio" && !portfolio) portfolio = val;
+    const applyDisplay = (key) => {
+      if (c.asText) linkDisplay[key] = { asText: true, label: "" };
+    };
+    if (/linkedin/i.test(val) && !linkedin) {
+      linkedin = val;
+      applyDisplay("linkedin");
+    } else if (/github\.com/i.test(val) && !github) {
+      github = val;
+      applyDisplay("github");
+    } else if (linkLabelFor(val, c.label) === "Portfolio" && !portfolio) {
+      portfolio = val;
+      applyDisplay("portfolio");
+    }
   }
   return normalizePersonal({
     fullName: header.name || "",
@@ -494,6 +505,7 @@ function extractPersonal(header) {
     linkedin,
     github,
     portfolio,
+    linkDisplay,
   });
 }
 

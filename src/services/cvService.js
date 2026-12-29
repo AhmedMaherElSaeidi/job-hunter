@@ -1,6 +1,6 @@
 import { termPattern } from "../utils/termMatch";
 import { downloadBlob } from "../utils/download";
-import { pdfToLines } from "../utils/pdfLines";
+import { extractPdfData } from "../utils/pdfLines";
 import { htmlToLines } from "../utils/docxLines";
 import { buildCvSections, createBlankSections, emptyPersonal, extractCvSkills, sectionsToText } from "../utils/cvSections";
 import { buildCvPdf, cvPdfFilename } from "../utils/cvPdf";
@@ -39,10 +39,11 @@ export async function readCvFile(file) {
   const ext = file.name.split(".").pop().toLowerCase();
   if (ext === "pdf") {
     const pdf = await (await loadPdfJs()).getDocument({ data: await file.arrayBuffer() }).promise;
-    const lines = await pdfToLines(pdf);
+    const { lines, margins } = await extractPdfData(pdf);
     return {
       text: lines.map((l) => l.t).join("\n"),
       lines,
+      margins,
       dataUrl: file.size <= MAX_ORIGINAL_BYTES ? await toDataUrl(file) : undefined,
     };
   }
@@ -58,13 +59,22 @@ export async function readCvFile(file) {
 
 /** Validates, reads, and parses a CV file, returning { cv, newSkills }. */
 export async function processCvUpload(file, existingSkills = {}) {
-  const { text, lines, html, dataUrl } = await readCvFile(file);
+  const { text, lines, html, dataUrl, margins } = await readCvFile(file);
   if (!text.trim()) {
     throw new Error("No text found in this file. If it is a scan, export it as a text PDF first.");
   }
   const sections = buildCvSections({ text, lines });
   const newSkills = Object.keys(extractCvSkills(sections)).filter((k) => !(k in existingSkills));
-  const cv = { name: file.name, text, lines, html, dataUrl, added: newSkills.length, sections };
+  const cv = {
+    name: file.name,
+    text,
+    lines,
+    html,
+    dataUrl,
+    ...(margins ? { margins } : {}),
+    added: newSkills.length,
+    sections,
+  };
   return { cv, newSkills };
 }
 

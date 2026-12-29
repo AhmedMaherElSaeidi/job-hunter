@@ -1,6 +1,10 @@
-// Rebuilds readable lines from a PDF: reading order, two-column layouts, gaps and font sizes.
+// Rebuilds readable lines from a PDF: reading order, two-column layouts, gaps, link labels, and page margins.
 // No imports on purpose, so it can also be tested in plain Node.
 const BIN = 4;
+const clampMargin = (v, fallback) => {
+  if (!Number.isFinite(v)) return fallback;
+  return Math.min(120, Math.max(0, Math.round(v)));
+};
 
 /** x position of the empty strip between two columns, or null for a one-column page. */
 function findGutter(items, width) {
@@ -42,7 +46,14 @@ function groupLines(items) {
       }
       t += it.s; end = it.x + it.w; weight += it.s.length; size += it.h * it.s.length;
     }
-    return { t: t.replace(/\s+/g, " ").replace(/\s*\|\s*\|\s*/g, " | ").trim(), size: size / Math.max(weight, 1), x: row.items[0].x, xEnd: end ?? row.items[0].x, y: row.y, h: row.h };
+    return {
+      t: t.replace(/\s+/g, " ").replace(/\s*\|\s*\|\s*/g, " | ").trim(),
+      size: size / Math.max(weight, 1),
+      x: row.items[0].x,
+      xEnd: end ?? row.items[0].x,
+      y: row.y,
+      h: row.h,
+    };
   }).filter((l) => l.t);
 }
 
@@ -54,10 +65,14 @@ function attachLinks(lines, annots) {
     const matched = annots.filter((a) => l.y >= a.y1 - 4 && l.y <= a.y2 + 4 && l.xEnd >= a.x1 - 4 && l.x <= a.x2 + 4);
     if (!matched.length) return l;
     let t = l.t;
+    const asTextUrls = [];
     for (const a of matched) {
-      if (!t.toLowerCase().includes(normLink(a.url))) t += ` | ${a.url}`;
+      if (!t.toLowerCase().includes(normLink(a.url))) {
+        asTextUrls.push(a.url);
+        t += ` | ${a.url}`;
+      }
     }
-    return { ...l, t };
+    return asTextUrls.length ? { ...l, t, asTextUrls } : { ...l, t };
   });
 }
 
@@ -65,19 +80,39 @@ function withGaps(lines) {
   const out = [];
   lines.forEach((l, i) => {
     if (i && lines[i - 1].y - l.y > Math.max(lines[i - 1].h, l.h) * 1.85) out.push({ t: "", size: 0, x: 0 });
-    out.push({ t: l.t, size: l.size, x: l.x });
+    out.push({ t: l.t, size: l.size, x: l.x, ...(l.asTextUrls ? { asTextUrls: l.asTextUrls } : {}) });
   });
   return out;
 }
 
-/** pdf: a loaded pdf.js document. Returns [{ t, size, x }] with { t: "" } marking gaps. */
-export async function pdfToLines(pdf) {
+function detectPdfMargins(pageStats) {
+  if (!pageStats.length) return null;
+  const x = clampMargin(Math.min(...pageStats.map((s) => s.minX)), 44);
+  const top = clampMargin(pageStats[0].topMargin, 46);
+  const validBottoms = pageStats.map((s) => s.bottomMargin).filter((b) => b >= 0 && b <= 120);
+  const bottom = validBottoms.length ? clampMargin(Math.min(...validBottoms), 44) : Math.min(top, 44);
+  return { x, top, bottom };
+}
+
+/** pdf: a loaded pdf.js document. Returns { lines, margins }. */
+export async function extractPdfData(pdf) {
   const out = [];
+  const pageStats = [];
   for (let p = 1; p <= pdf.numPages; p++) {
-    const page = await pdf.getPage(p), width = page.getViewport({ scale: 1 }).width;
+    const page = await pdf.getPage(p);
+    const vp = page.getViewport({ scale: 1 });
+    const width = vp.width;
+    const height = vp.height;
     const items = (await page.getTextContent()).items
       .filter((i) => typeof i.str === "string" && i.str.trim() && i.transform)
       .map((i) => ({ s: i.str, x: i.transform[4], y: i.transform[5], w: i.width || 0, h: Math.hypot(i.transform[2], i.transform[3]) || i.height || 10 }));
+    if (items.length) {
+      pageStats.push({
+        minX: Math.min(...items.map((i) => i.x)),
+        topMargin: height - Math.max(...items.map((i) => i.y)),
+        bottomMargin: Math.min(...items.map((i) => i.y)),
+      });
+    }
     let annots = [];
     try {
       annots = (await page.getAnnotations())
@@ -94,5 +129,10 @@ export async function pdfToLines(pdf) {
     const columns = gutter === null ? [items] : [items.filter((i) => i.x + i.w / 2 < gutter), items.filter((i) => i.x + i.w / 2 >= gutter)];
     for (const col of columns) out.push(...withGaps(attachLinks(groupLines(col), annots)), { t: "", size: 0, x: 0 });
   }
-  return out;
+  return { lines: out, margins: detectPdfMargins(pageStats) };
+}
+
+/** pdf: a loaded pdf.js document. Returns [{ t, size, x }] with { t: "" } marking gaps. */
+export async function pdfToLines(pdf) {
+  return (await extractPdfData(pdf)).lines;
 }

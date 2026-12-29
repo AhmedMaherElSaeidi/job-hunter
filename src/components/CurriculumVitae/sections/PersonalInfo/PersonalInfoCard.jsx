@@ -66,7 +66,7 @@ export default function PersonalInfoCard({ personal, onSave, onRemove }) {
       github: draft.github.trim(),
       portfolio: draft.portfolio.trim(),
       linkDisplay: Object.fromEntries(
-        LINK_KEYS.map((k) => [k, { asText: Boolean(draft.linkDisplay[k].asText), label: draft.linkDisplay[k].label.trim() }])
+        LINK_KEYS.map((k) => [k, { asText: Boolean(draft.linkDisplay[k].asText), label: "" }])
       ),
     });
     setEditing(false);
@@ -92,10 +92,10 @@ export default function PersonalInfoCard({ personal, onSave, onRemove }) {
     ...personal.phones.map((value, i) => ({ label: phoneLabel(value, i), value, href: `tel:${value.replace(/[^\d+]/g, "")}` })),
     ...personal.emails.map((value, i) => ({ label: emailLabel(value, i), value, href: `mailto:${value}` })),
     ...LINK_KEYS.filter((k) => personal[k]).map((k) => {
-      const { asText, label } = personal.linkDisplay[k];
+      const { asText } = personal.linkDisplay[k];
       return {
         label: LINK_LABELS[k],
-        value: asText ? label || LINK_LABELS[k] : formatUrlDisplay(personal[k]),
+        value: asText ? LINK_LABELS[k] : formatUrlDisplay(personal[k]),
         title: asText ? formatUrlDisplay(personal[k]) : undefined,
         href: normalizeUrl(personal[k]),
       };
@@ -171,19 +171,8 @@ export default function PersonalInfoCard({ personal, onSave, onRemove }) {
                     checked={Boolean(draft.linkDisplay[key].asText)}
                     onChange={(e) => setLinkDisplay(key, { asText: e.target.checked })}
                   />
-                  <span>Show as clickable text in the CV</span>
+                  <span>Show as {LINK_LABELS[key]} text in the CV</span>
                 </label>
-                {draft.linkDisplay[key].asText && (
-                  <label className="cv-edit-field">
-                    <span>Link text</span>
-                    <input
-                      type="text"
-                      value={draft.linkDisplay[key].label}
-                      onChange={(e) => setLinkDisplay(key, { label: e.target.value })}
-                      placeholder={LINK_LABELS[key]}
-                    />
-                  </label>
-                )}
               </div>
             ))}
           </div>
