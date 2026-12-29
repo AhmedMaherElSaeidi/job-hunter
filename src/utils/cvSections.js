@@ -848,20 +848,53 @@ function parseSections(cv, edits) {
     };
   };
 
+  const TECH_HINT_RE =
+    /\b(?:react(?:\.js)?|next\.?js|vue|angular|svelte|node(?:\.js)?|express|nest\.?js|python|django|flask|fastapi|java|spring|c#|c\+\+|\.net|go|golang|rust|php|laravel|ruby|rails|typescript|javascript|html5?|css3?|scss|sass|tailwind|bootstrap|sql|mysql|postgres(?:ql)?|mongodb|redis|sqlite|graphql|rest|docker|kubernetes|aws|azure|gcp|firebase|supabase|git|linux|flutter|kotlin|swift|pytorch|tensorflow|opencv|pandas|numpy|scikit-learn|langchain|openai|llm|ci\/cd|vite|webpack|prisma|sequelize|mongoose)\b/i;
+
+  const CLIENT_HINT_RE =
+    /\b(?:inc\.?|ltd\.?|llc|corp\.?|co\.?|company|client|freelance|personal|university|college|institute|agency|studio|bank|hospital|ministry|org|foundation|group|solutions|systems)\b/i;
+
+  const looksLikeTechList = (text) => {
+    const s = String(text || "").trim();
+    if (!s) return false;
+    if (/,/.test(s)) return true;
+    if (TECH_HINT_RE.test(s) && !CLIENT_HINT_RE.test(s)) return true;
+    return false;
+  };
+
+  const isTechContinuationLine = (currentHeading, line) => {
+    if (!line || line.type !== "ln") return false;
+    const text = (line.text || "").trim();
+    if (!text || LINK_LINE_PREFIX_RE.test(text) || isUrlLike(text)) return false;
+    if (!/\s+[—–-]\s+/.test(currentHeading) && !/[,—–-]$/.test(currentHeading.trim())) return false;
+    if (/[,—–-]$/.test(currentHeading.trim())) return true;
+    if (/[.!?]$/.test(text) && !/\.(?:js|ts|net|io)$/i.test(text)) return false;
+    return looksLikeTechList(text);
+  };
+
   const parseProjectHeading = (raw) => {
-    const parts = String(raw || "").split(/\s+[—–]\s+/).map((p) => p.trim()).filter(Boolean);
+    const parts = String(raw || "")
+      .split(/\s+[—–]\s+|\s+-\s+/)
+      .map((p) => p.trim())
+      .filter(Boolean);
     if (!parts.length) return { title: "", client: "", tech: [] };
     let head = parts[0];
     let client = "";
-    let techParts = parts.slice(1);
+    let techParts = [];
+
     const paren = head.match(/^(.*?)\s*\(([^()]+)\)\s*$/);
     if (paren && !/^(?:19|20)\d{2}$/.test(paren[2].trim())) {
       head = paren[1].trim();
       client = paren[2].trim();
+      techParts = parts.slice(1);
     } else if (parts.length >= 3) {
       client = parts[1];
       techParts = parts.slice(2);
+    } else if (parts.length === 2) {
+      if (looksLikeTechList(parts[1])) techParts = [parts[1]];
+      else client = parts[1];
     }
+
     const tech = techParts
       .join(", ")
       .split(/\s*,\s*/)
@@ -879,14 +912,21 @@ function parseSections(cv, edits) {
       entries: (section.entries || []).map((entry) => {
         if (entry.client !== undefined || entry.tech !== undefined) return entry;
         const { title, links, lines } = extractEntryLinks(entry);
-        const parsedHead = parseProjectHeading(title);
+        let fullTitle = title;
+        let restLines = lines;
+        while (restLines.length && isTechContinuationLine(fullTitle, restLines[0])) {
+          const nextText = restLines[0].text.trim();
+          fullTitle = /[,—–-]$/.test(fullTitle.trim()) ? `${fullTitle} ${nextText}` : `${fullTitle}, ${nextText}`;
+          restLines = restLines.slice(1);
+        }
+        const parsedHead = parseProjectHeading(fullTitle);
         return {
           ...entry,
           title: parsedHead.title,
           client: parsedHead.client,
           tech: parsedHead.tech,
           ...(links.length ? { links } : {}),
-          lines,
+          lines: restLines,
         };
       }),
     };
