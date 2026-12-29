@@ -113,6 +113,15 @@ export function applySectionRemoval(cv, key) {
 /** Saves the drag-and-drop order of the sections. The PDF and Word files follow it. */
 export const applySectionOrder = (cv, order) => ({ ...cv, order });
 
+/** Saves a custom display title for a CV section key (core or additional). */
+export function applySectionRename(cv, key, title) {
+  const clean = String(title || "").trim();
+  const next = { ...(cv.sectionTitles || {}) };
+  if (clean) next[key] = clean;
+  else delete next[key];
+  return { ...cv, sectionTitles: next };
+}
+
 /** Saves page margins ({ x, y } in pt). Preview, PDF, and Word exports all use them. */
 export const applyPageMargins = (cv, margins) => ({ ...cv, margins });
 

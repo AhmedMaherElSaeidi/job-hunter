@@ -20,8 +20,9 @@ export default function CvBlocks({ cv, skills }) {
   const updateSection = useCvStore((s) => s.updateSection);
   const removeSection = useCvStore((s) => s.removeSection);
   const setOrder = useCvStore((s) => s.setOrder);
+  const renameSection = useCvStore((s) => s.renameSection);
   const sections = useMemo(() => buildCvSections(cv), [cv]);
-  const { personal, summary, skills: cvSkills, experience, internships, education, additional, order } = sections;
+  const { personal, summary, skills: cvSkills, experience, internships, education, additional, order, sectionTitles } = sections;
 
   // Highlight the skills listed in this CV, plus any from a ranking profile.
   const highlightTerms = useMemo(() => ({ ...extractCvSkills(sections), ...skills }), [sections, skills]);
@@ -96,7 +97,8 @@ export default function CvBlocks({ cv, skills }) {
   const existingTitles = new Set(additional.map((s) => s.title.toLowerCase()));
   const availablePresets = EXTRA_PRESETS.filter(([t]) => !existingTitles.has(t.toLowerCase()));
 
-  const labelFor = (key) => CORE_SECTION_REGISTRY[key]?.config.title ?? additionalByKey.get(key)?.section.title ?? "section";
+  const labelFor = (key) =>
+    sectionTitles[key] ?? CORE_SECTION_REGISTRY[key]?.config.title ?? additionalByKey.get(key)?.section.title ?? "section";
 
   const renderCard = (key, handle) => {
     const core = CORE_SECTION_REGISTRY[key];
@@ -157,10 +159,12 @@ export default function CvBlocks({ cv, skills }) {
                 key={key}
                 id={key}
                 label={labelFor(key)}
+                customTitle={sectionTitles[key] || ""}
                 collapsed={folded.has(key)}
                 dragging={dragging}
                 onToggle={() => toggleFold(key)}
                 onGripDown={foldAll}
+                onRename={(nextTitle) => renameSection(key, nextTitle)}
               >
                 {(handle) => renderCard(key, handle)}
               </SortableItem>

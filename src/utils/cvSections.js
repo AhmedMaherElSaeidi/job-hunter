@@ -973,6 +973,7 @@ export function buildCvSections(cv) {
     ...sections,
     personal: normalizePersonal(sections.personal),
     order: resolveSectionOrder(cv.order, sections.additional, uploadedOrder),
+    sectionTitles: cv.sectionTitles || {},
   };
 }
 

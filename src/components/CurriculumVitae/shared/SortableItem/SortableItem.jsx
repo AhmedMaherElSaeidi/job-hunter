@@ -10,10 +10,13 @@ import { SectionCollapseContext } from "../SectionCard/SectionCollapseContext";
  *   collapsed / dragging / onToggle   the fold state of the card (see SectionCollapseContext)
  *   onGripDown(event, element)        called the moment the handle is pressed, before the drag starts
  */
-export default function SortableItem({ id, label, collapsed = false, dragging = false, onToggle, onGripDown, children }) {
+export default function SortableItem({ id, label, customTitle = "", collapsed = false, dragging = false, onToggle, onGripDown, onRename, children }) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id });
   const root = useRef(null);
-  const fold = useMemo(() => ({ collapsed, dragging, toggle: onToggle }), [collapsed, dragging, onToggle]);
+  const fold = useMemo(
+    () => ({ collapsed, dragging, toggle: onToggle, customTitle, onRename }),
+    [collapsed, dragging, onToggle, customTitle, onRename],
+  );
 
   const handle = (
     <button

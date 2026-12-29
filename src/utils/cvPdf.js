@@ -482,10 +482,12 @@ function buildVectorPdf(sections, margins) {
   }
   y -= 4;
 
+  const titleOf = (key, fallback) => sections.sectionTitles?.[key]?.trim() || fallback;
+
   const renderSummary = () => {
     if (!sections.summary.paragraphs?.length) return;
     renderPaginatedSection(
-      "Summary",
+      titleOf(CORE_SECTION.SUMMARY, "Summary"),
       sections.summary.paragraphs,
       (para) => drawWrapped(para, MARGIN_X, CONTENT_W, { size: 9.4, lineH: 13.5 }),
       { afterItem: 4 }
@@ -518,7 +520,7 @@ function buildVectorPdf(sections, margins) {
   const renderEducation = () => {
     if (!sections.education.length) return;
     renderPaginatedSection(
-      "Education",
+      titleOf(CORE_SECTION.EDUCATION, "Education"),
       sections.education,
       (e) => {
         ensureSpace(13);
@@ -540,7 +542,7 @@ function buildVectorPdf(sections, margins) {
     const groups = (sections.skills.groups || []).filter((g) => g.items.length);
     if (!groups.length) return;
     renderPaginatedSection(
-      "Skills",
+      titleOf(CORE_SECTION.SKILLS, "Skills"),
       groups,
       (g) => {
         if (g.label) drawBoldLabelContent(g.label, g.items.join(", "), MARGIN_X, CONTENT_W, 9.3, 13.2);
@@ -550,18 +552,19 @@ function buildVectorPdf(sections, margins) {
     );
   };
 
-  const renderAdditional = (s) => {
+  const renderAdditional = (s, key) => {
+    const secTitle = titleOf(key, s.title);
     if (!Array.isArray(s.fields) && (s.kind === "languages" || (!s.custom && /language/i.test(s.title || "")))) {
       const langLine = formatLanguagesLine(s);
       renderPaginatedSection(
-        s.title,
+        secTitle,
         langLine ? [langLine] : [],
         (line) => drawWrapped(line, MARGIN_X, CONTENT_W, { size: 9.1, lineH: 13 }),
         { afterSection: 2 }
       );
     } else if (s.kind === "chips") {
       renderPaginatedSection(
-        s.title,
+        secTitle,
         (s.groups || []).filter((g) => g.items.length),
         (g) => {
           if (g.label) drawBoldLabelContent(g.label, g.items.join(", "), MARGIN_X, CONTENT_W, 9.1, 13);
@@ -571,14 +574,14 @@ function buildVectorPdf(sections, margins) {
       );
     } else if (s.kind === "text") {
       renderPaginatedSection(
-        s.title,
+        secTitle,
         s.paragraphs || [],
         (para) => drawWrapped(para, MARGIN_X, CONTENT_W, { size: 9.1, lineH: 13 }),
         { afterSection: 2 }
       );
     } else if (!Array.isArray(s.fields) && (s.kind === "certificates" || (!s.custom && /certif/i.test(s.title || "")))) {
       renderPaginatedSection(
-        s.title,
+        secTitle,
         parseCertificates(s),
         (c) => {
           const label = [c.name, c.provider].filter(Boolean).join(" | ");
@@ -594,7 +597,7 @@ function buildVectorPdf(sections, margins) {
       );
     } else {
       renderPaginatedSection(
-        s.title,
+        secTitle,
         s.entries || [],
         (e) => {
           const { title, provider, client, tech, links, lines } = prepareEntryLinksAndLines(e);
@@ -632,15 +635,15 @@ function buildVectorPdf(sections, margins) {
   // Sections are drawn in the order the user arranged them.
   const core = {
     [CORE_SECTION.SUMMARY]: renderSummary,
-    [CORE_SECTION.EXPERIENCE]: () => renderEntries("Experience", sections.experience),
-    [CORE_SECTION.INTERNSHIPS]: () => renderEntries("Internships", sections.internships),
+    [CORE_SECTION.EXPERIENCE]: () => renderEntries(titleOf(CORE_SECTION.EXPERIENCE, "Experience"), sections.experience),
+    [CORE_SECTION.INTERNSHIPS]: () => renderEntries(titleOf(CORE_SECTION.INTERNSHIPS, "Internships"), sections.internships),
     [CORE_SECTION.EDUCATION]: renderEducation,
     [CORE_SECTION.SKILLS]: renderSkills,
   };
   const extra = new Map(sections.additional.map((s, i) => [additionalKey(s, i), s]));
   for (const key of sections.order ?? resolveSectionOrder(null, sections.additional)) {
     if (core[key]) core[key]();
-    else if (extra.has(key)) renderAdditional(extra.get(key));
+    else if (extra.has(key)) renderAdditional(extra.get(key), key);
   }
 
   newPage();

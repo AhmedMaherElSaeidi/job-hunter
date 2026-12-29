@@ -300,9 +300,11 @@ export function buildCvDocxBlob(sections, margins) {
   }
 
   // ----- sections
+  const titleOf = (key, fallback) => sections.sectionTitles?.[key]?.trim() || fallback;
+
   const renderSummary = () => {
     if (!sections.summary.paragraphs?.length) return;
-    heading("Summary");
+    heading(titleOf(CORE_SECTION.SUMMARY, "Summary"));
     for (const t of sections.summary.paragraphs)
       push(para(richRuns(b, t, { pt: 10, rtl: isRtl(t) }), { after: 60, rtl: isRtl(t) }));
   };
@@ -320,7 +322,7 @@ export function buildCvDocxBlob(sections, margins) {
 
   const renderEducation = () => {
     if (!sections.education.length) return;
-    heading("Education");
+    heading(titleOf(CORE_SECTION.EDUCATION, "Education"));
     for (const e of sections.education) {
       leftRight(e.degree, e.date || "");
       subLine([formatEducationInstitution(e), e.location].filter(Boolean).join(" | "));
@@ -342,31 +344,32 @@ export function buildCvDocxBlob(sections, margins) {
 
   const renderSkills = () => {
     if (!sections.skills.groups?.some((g) => g.items.length)) return;
-    heading("Skills");
+    heading(titleOf(CORE_SECTION.SKILLS, "Skills"));
     for (const g of sections.skills.groups)
       if (g.items.length) labelLine(g.label, g.items.join(", "));
   };
 
-  const renderAdditional = (s) => {
+  const renderAdditional = (s, key) => {
+    const secTitle = titleOf(key, s.title);
     if (!Array.isArray(s.fields) && (s.kind === "languages" || (!s.custom && /language/i.test(s.title || "")))) {
       const langLine = formatLanguagesLine(s);
       if (!langLine) return;
-      heading(s.title);
+      heading(secTitle);
       push(para(richRuns(b, langLine, { pt: 9.5, rtl: isRtl(langLine) }), { after: 40, rtl: isRtl(langLine) }));
     } else if (s.kind === "chips") {
       const groups = (s.groups || []).filter((g) => g.items.length);
       if (!groups.length) return;
-      heading(s.title);
+      heading(secTitle);
       for (const g of groups) labelLine(g.label, g.items.join(", "));
     } else if (s.kind === "text") {
       if (!s.paragraphs?.length) return;
-      heading(s.title);
+      heading(secTitle);
       for (const t of s.paragraphs)
         push(para(richRuns(b, t, { pt: 10, rtl: isRtl(t) }), { after: 60, rtl: isRtl(t) }));
     } else if (!Array.isArray(s.fields) && (s.kind === "certificates" || (!s.custom && /certif/i.test(s.title || "")))) {
       const certs = parseCertificates(s);
       if (!certs.length) return;
-      heading(s.title);
+      heading(secTitle);
       for (const c of certs) {
         const label = [c.name, c.provider].filter(Boolean).join(" | ");
         const rtl = isRtl(label);
@@ -376,7 +379,7 @@ export function buildCvDocxBlob(sections, margins) {
       }
     } else {
       if (!s.entries?.length) return;
-      heading(s.title);
+      heading(secTitle);
       for (const e of s.entries) {
         const { title, provider, client, tech, links, lines } = prepareEntryLinksAndLines(e);
         const date = prettyDate(e.date);
@@ -399,15 +402,15 @@ export function buildCvDocxBlob(sections, margins) {
 
   const core = {
     [CORE_SECTION.SUMMARY]: renderSummary,
-    [CORE_SECTION.EXPERIENCE]: () => renderEntries("Experience", sections.experience),
-    [CORE_SECTION.INTERNSHIPS]: () => renderEntries("Internships", sections.internships),
+    [CORE_SECTION.EXPERIENCE]: () => renderEntries(titleOf(CORE_SECTION.EXPERIENCE, "Experience"), sections.experience),
+    [CORE_SECTION.INTERNSHIPS]: () => renderEntries(titleOf(CORE_SECTION.INTERNSHIPS, "Internships"), sections.internships),
     [CORE_SECTION.EDUCATION]: renderEducation,
     [CORE_SECTION.SKILLS]: renderSkills,
   };
   const extra = new Map(sections.additional.map((s, i) => [additionalKey(s, i), s]));
   for (const key of sections.order ?? resolveSectionOrder(null, sections.additional)) {
     if (core[key]) core[key]();
-    else if (extra.has(key)) renderAdditional(extra.get(key));
+    else if (extra.has(key)) renderAdditional(extra.get(key), key);
   }
   if (!body.length) push(para([]));
 

@@ -1,4 +1,4 @@
-import { useContext } from "react";
+import { useContext, useState } from "react";
 import Icon from "../../../Icon/Icon";
 import { SectionCollapseContext } from "./SectionCollapseContext";
 import "./SectionCard.scss";
@@ -8,6 +8,21 @@ export default function SectionCard({ icon, title, editing = false, onEdit, onRe
   const fold = useContext(SectionCollapseContext);
   // A section being edited stays open. While a section is dragged, all of them are folded to their title.
   const collapsed = Boolean(fold && (fold.dragging || (fold.collapsed && !editing)));
+  const displayTitle = fold?.customTitle || title;
+  const [renaming, setRenaming] = useState(false);
+  const [titleDraft, setTitleDraft] = useState("");
+
+  const startRename = () => {
+    setTitleDraft(displayTitle);
+    setRenaming(true);
+  };
+
+  const commitRename = () => {
+    setRenaming(false);
+    const trimmed = titleDraft.trim();
+    if (!trimmed) return;
+    fold?.onRename?.(trimmed === title ? "" : trimmed);
+  };
 
   return (
     <section className={`panel cv-card${editing ? " is-editing" : ""}${collapsed ? " is-collapsed" : ""}`}>
@@ -19,7 +34,7 @@ export default function SectionCard({ icon, title, editing = false, onEdit, onRe
               type="button"
               className="cv-fold-btn"
               aria-expanded={!collapsed}
-              aria-label={`${collapsed ? "Expand" : "Collapse"} ${title}`}
+              aria-label={`${collapsed ? "Expand" : "Collapse"} ${displayTitle}`}
               title={collapsed ? "Expand" : "Collapse"}
               onClick={fold.toggle}
             >
@@ -27,7 +42,36 @@ export default function SectionCard({ icon, title, editing = false, onEdit, onRe
             </button>
           )}
           <span className="tile cv-tile"><Icon name={icon} /></span>
-          <h3>{title}</h3>
+          {renaming ? (
+            <input
+              type="text"
+              className="cv-rename-input"
+              value={titleDraft}
+              autoFocus
+              aria-label="Section name"
+              onChange={(e) => setTitleDraft(e.target.value)}
+              onBlur={commitRename}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") { e.preventDefault(); commitRename(); }
+                if (e.key === "Escape") setRenaming(false);
+              }}
+            />
+          ) : (
+            <>
+              <h3>{displayTitle}</h3>
+              {fold?.onRename && !fold.dragging && (
+                <button
+                  type="button"
+                  className="cv-rename-btn"
+                  aria-label={`Rename ${displayTitle}`}
+                  title="Rename section"
+                  onClick={startRename}
+                >
+                  <Icon name="pencil" />
+                </button>
+              )}
+            </>
+          )}
         </div>
         {!fold?.dragging && (
           <div className="cv-card-actions">
@@ -41,12 +85,12 @@ export default function SectionCard({ icon, title, editing = false, onEdit, onRe
             ) : (
               <>
                 {onEdit && (
-                  <button type="button" className="cv-edit-btn" onClick={onEdit} aria-label={`Edit ${title}`}>
+                  <button type="button" className="cv-edit-btn" onClick={onEdit} aria-label={`Edit ${displayTitle}`}>
                     <Icon name="pencil" /><span>Edit</span>
                   </button>
                 )}
                 {onRemove && (
-                  <button type="button" className="cv-remove-btn" onClick={onRemove} aria-label={`Remove ${title}`} title={`Remove ${title}`}>
+                  <button type="button" className="cv-remove-btn" onClick={onRemove} aria-label={`Remove ${displayTitle}`} title={`Remove ${displayTitle}`}>
                     <Icon name="trash" /><span>Remove</span>
                   </button>
                 )}

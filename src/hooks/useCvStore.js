@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { createIdbStorage } from "../utils/idbStorage";
-import { applyPageMargins, applySectionOrder, applySectionRemoval, applySectionUpdate, clearCvEdits, createBlankCv, exportCvDocx, exportCvPdf, processCvUpload } from "../services/cvService";
+import { applyPageMargins, applySectionOrder, applySectionRemoval, applySectionRename, applySectionUpdate, clearCvEdits, createBlankCv, exportCvDocx, exportCvPdf, processCvUpload } from "../services/cvService";
 
 export const useCvStore = create(
   persist(
@@ -40,6 +40,11 @@ export const useCvStore = create(
       setOrder: (order) => {
         const cv = get().cv;
         if (cv) set({ cv: applySectionOrder(cv, order) });
+      },
+
+      renameSection: (key, title) => {
+        const cv = get().cv;
+        if (cv) set({ cv: applySectionRename(cv, key, title) });
       },
 
       setMargins: (margins) => {
