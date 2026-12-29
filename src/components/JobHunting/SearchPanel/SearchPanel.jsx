@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useOutletContext } from "react-router-dom";
 import Card from "../../Card/Card";
 import Icon from "../../Icon/Icon";
@@ -14,6 +14,13 @@ import { countryCount, resolveTargets } from "../../../utils/searchPlan";
 import "./SearchPanel.scss";
 
 const NO_QUOTA = {};
+
+function formatElapsed(ms) {
+  const totalSec = Math.max(0, Math.floor(ms / 1000));
+  const m = Math.floor(totalSec / 60);
+  const s = totalSec % 60;
+  return m > 0 ? `${m}:${String(s).padStart(2, "0")}` : `${s}s`;
+}
 
 function summarizeQuota(filled, quota) {
   if (!filled.length) return null;
@@ -49,6 +56,13 @@ export default function SearchPanel() {
   const steps = useProviderStore((s) => s.steps);
   const search = useSearchStore();
   const { refreshQuota, refreshSources } = useProviderStore.getState();
+  const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    if (!search.running || !search.startedAt) return undefined;
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, [search.running, search.startedAt]);
 
   const provider = getProvider(selectedId);
   const providerLabel = provider.label;
@@ -182,7 +196,14 @@ export default function SearchPanel() {
       <div className="sp-run">
         <button type="button" data-tour="search-btn" className={`btn primary sm sp-go${search.running ? " busy" : ""}`} disabled={search.running || !!blocker} onClick={search.run}>
           <Icon name={search.running ? "bolt" : "search"} />
-          {search.running ? "Searching..." : "Search jobs"}
+          {search.running ? (
+            <>
+              Searching...
+              {search.startedAt && <span className="sp-elapsed">{formatElapsed(now - search.startedAt)}</span>}
+            </>
+          ) : (
+            "Search jobs"
+          )}
         </button>
         <button type="button" className="btn soft sm sp-stop" disabled={!search.running || search.stopping} onClick={search.stop}>
           <Icon name="x" />
@@ -190,11 +211,16 @@ export default function SearchPanel() {
         </button>
       </div>
 
-      {search.stopped && !search.running && <p className="note sp-summary">Search stopped. Jobs that had already arrived are kept.</p>}
+      {search.stopped && !search.running && (
+        <p className="note sp-summary">
+          Search stopped{search.lastRun?.elapsedMs != null ? ` after ${formatElapsed(search.lastRun.elapsedMs)}` : ""}. Jobs that had already arrived are kept.
+        </p>
+      )}
       {blocker && !search.running && <p className="note sp-summary">{blocker}.</p>}
       {!blocker && stats && !search.running && (
         <p className="note sp-summary">
           {titles.length} title{titles.length === 1 ? "" : "s"} · {countryCount(targets)} countr{countryCount(targets) === 1 ? "y" : "ies"} · {stats.urls} search{stats.urls === 1 ? "" : "es"} in {stats.runs} run{stats.runs === 1 ? "" : "s"}
+          {search.lastRun?.elapsedMs != null && ` · last run ${formatElapsed(search.lastRun.elapsedMs)}`}
         </p>
       )}
 

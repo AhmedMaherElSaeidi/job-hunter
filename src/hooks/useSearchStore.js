@@ -20,10 +20,11 @@ export const useSearchStore = create(
 
       // transient
       running: false,
+      startedAt: null,
       stopping: false, // Stop was pressed and the runs are being ended
       stopped: false, // the last search was stopped before it finished
       error: "",
-      lastRun: null, // { titles, windowKey, used, failed, costUsd, urls, skippedUrls, narrowedUrls, upToDate, stopped, at }
+      lastRun: null, // { titles, windowKey, used, failed, costUsd, urls, skippedUrls, narrowedUrls, upToDate, stopped, elapsedMs, at }
 
       setWindow: (windowKey) => set({ windowKey }),
       setMode: (mode) => set({ mode }),
@@ -133,7 +134,8 @@ export const useSearchStore = create(
         const providers = useProviderStore.getState();
         controller = new AbortController();
         const { signal } = controller;
-        set({ running: true, stopping: false, stopped: false, error: "" });
+        const startedAt = Date.now();
+        set({ running: true, startedAt, stopping: false, stopped: false, error: "" });
         try {
           const plan = { titles, targets, mode: s.mode, visa: false, limitPerQuery: s.limitPerQuery };
           const groups = buildPlanGroups(providers.selectedId, plan);
@@ -149,8 +151,10 @@ export const useSearchStore = create(
             onCovered: (entries, at) => useJobsStore.getState().markCovered(entries, at),
           });
           if (!result) throw new Error(useProviderStore.getState().log.at(-1) || "Search failed.");
+          const finishedAt = Date.now();
           set({
             running: false,
+            startedAt: null,
             stopping: false,
             stopped: !!result.stopped,
             lastRun: {
@@ -164,11 +168,12 @@ export const useSearchStore = create(
               narrowedUrls: result.narrowedUrls,
               upToDate: result.upToDate,
               stopped: !!result.stopped,
-              at: Date.now(),
+              elapsedMs: finishedAt - startedAt,
+              at: finishedAt,
             },
           });
         } catch (e) {
-          set({ running: false, stopping: false, error: e?.message || "Search failed." });
+          set({ running: false, startedAt: null, stopping: false, error: e?.message || "Search failed." });
         } finally {
           controller = null;
         }
