@@ -4,6 +4,7 @@ import {
   extractEntryLinks,
   findUrlMatches,
   formatCvFilename,
+  formatEducationInstitution,
   formatLanguagesLine,
   formatUrlDisplay,
   normalizeUrl,
@@ -322,7 +323,7 @@ export function buildCvDocxBlob(sections, margins) {
     heading("Education");
     for (const e of sections.education) {
       leftRight(e.degree, [e.date, e.gpa ? `GPA: ${e.gpa}` : ""].filter(Boolean).join(" | "));
-      subLine([e.institution, e.location].filter(Boolean).join(" | "));
+      subLine([formatEducationInstitution(e), e.location].filter(Boolean).join(" | "));
       for (const d of e.details || []) bullet(d);
     }
   };

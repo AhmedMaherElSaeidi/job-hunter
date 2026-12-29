@@ -3,7 +3,7 @@ import Icon from "../../../Icon/Icon";
 import SectionCard from "../../shared/SectionCard/SectionCard";
 import DateModeFields from "../../shared/DateModeFields/DateModeFields";
 import SortableGroups from "../../shared/SortableGroups/SortableGroups";
-import { formatEducationDate, parseEducationDate } from "../../../../utils/cvSections";
+import { formatEducationDate, formatEducationInstitution, parseEducationDate } from "../../../../utils/cvSections";
 import { sortByRecency } from "../../../../utils/cvRecency";
 import { EDUCATION_CONFIG as CFG, EMPTY_EDU } from "./educationConfig";
 import "./EducationCard.scss";
@@ -25,8 +25,19 @@ export default function EducationCard({ entries, hl, onSave, onRemove, handle, c
       const parsed = parseEducationDate(e.date);
       return withUid({
         ...e,
+        university: e.university ?? e.institution ?? "",
+        college: e.college ?? "",
         ...parsed,
         dateMode: e.dateMode || parsed.dateMode,
+        rawDate: e.date || "",
+        initialDateKey: JSON.stringify({
+          dateMode: e.dateMode || parsed.dateMode,
+          gradYear: parsed.gradYear,
+          gradMonth: parsed.gradMonth,
+          from: parsed.from,
+          to: parsed.to,
+          present: parsed.present,
+        }),
         detailsText: (e.details || []).join("\n"),
       });
     });
@@ -37,16 +48,31 @@ export default function EducationCard({ entries, hl, onSave, onRemove, handle, c
 
   const save = () => {
     const cleaned = draft
-      .map((e) => ({
-        degree: e.degree.trim(),
-        institution: e.institution.trim(),
-        location: e.location.trim(),
-        date: formatEducationDate(e),
-        dateMode: e.dateMode,
-        gpa: e.gpa.trim(),
-        details: e.detailsText.split("\n").map((l) => l.trim()).filter(Boolean),
-      }))
-      .filter((e) => e.degree || e.institution || e.details.length);
+      .map((e) => {
+        const university = (e.university ?? e.institution ?? "").trim();
+        const college = (e.college || "").trim();
+        const currentDateKey = JSON.stringify({
+          dateMode: e.dateMode,
+          gradYear: e.gradYear,
+          gradMonth: e.gradMonth,
+          from: e.from,
+          to: e.to,
+          present: e.present,
+        });
+        const date = e.rawDate && currentDateKey === e.initialDateKey ? e.rawDate : formatEducationDate(e);
+        return {
+          degree: e.degree.trim(),
+          university,
+          college,
+          institution: formatEducationInstitution({ university, college }),
+          location: e.location.trim(),
+          date,
+          dateMode: e.dateMode,
+          gpa: e.gpa.trim(),
+          details: e.detailsText.split("\n").map((l) => l.trim()).filter(Boolean),
+        };
+      })
+      .filter((e) => e.degree || e.university || e.college || e.details.length);
 
     // Keep explicit drag order when the user reordered items; otherwise default to newest `to` date first.
     const next = !draggedInEdit && isRecencyOrder(entries) ? sortByRecency(cleaned, (e) => e.date) : cleaned;
@@ -83,8 +109,12 @@ export default function EducationCard({ entries, hl, onSave, onRemove, handle, c
                     <input type="text" value={e.degree} onChange={(ev) => update(idx, { degree: ev.target.value })} placeholder={config.degreePlaceholder} />
                   </label>
                   <label className="cv-edit-field">
-                    <span>{config.institutionLabel}</span>
-                    <input type="text" value={e.institution} onChange={(ev) => update(idx, { institution: ev.target.value })} placeholder={config.institutionPlaceholder} />
+                    <span>{config.universityLabel}</span>
+                    <input type="text" value={e.university ?? e.institution ?? ""} onChange={(ev) => update(idx, { university: ev.target.value })} placeholder={config.universityPlaceholder} />
+                  </label>
+                  <label className="cv-edit-field">
+                    <span>{config.collegeLabel}</span>
+                    <input type="text" value={e.college || ""} onChange={(ev) => update(idx, { college: ev.target.value })} placeholder={config.collegePlaceholder} />
                   </label>
                   <label className="cv-edit-field">
                     <span>{config.locationLabel}</span>
@@ -120,36 +150,39 @@ export default function EducationCard({ entries, hl, onSave, onRemove, handle, c
       ) : entries.length > 0 ? (
         <div className="cv-edu-list">
           <SortableGroups items={entries} label="education" onReorder={onSave}>
-            {(e, _i, itemHandle) => (
-              <article className="cv-edu-item">
-                <div className="cv-exp-head">
-                  <div className={itemHandle ? "cv-exp-title-row" : "cv-exp-primary"}>
-                    {itemHandle}
-                    <div className="cv-exp-primary">
-                      <h4>{hl(e.degree)}</h4>
-                      {(e.institution || e.location) && (
-                        <div className="cv-exp-meta">
-                          {e.institution && <span className="cv-company">{hl(e.institution)}</span>}
-                          {e.institution && e.location && <span className="cv-sep" aria-hidden="true">·</span>}
-                          {e.location && <span className="cv-loc"><Icon name="pin" />{e.location}</span>}
-                        </div>
-                      )}
+            {(e, _i, itemHandle) => {
+              const instText = formatEducationInstitution(e);
+              return (
+                <article className="cv-edu-item">
+                  <div className="cv-exp-head">
+                    <div className={itemHandle ? "cv-exp-title-row" : "cv-exp-primary"}>
+                      {itemHandle}
+                      <div className="cv-exp-primary">
+                        <h4>{hl(e.degree)}</h4>
+                        {(instText || e.location) && (
+                          <div className="cv-exp-meta">
+                            {instText && <span className="cv-company">{hl(instText)}</span>}
+                            {instText && e.location && <span className="cv-sep" aria-hidden="true">·</span>}
+                            {e.location && <span className="cv-loc"><Icon name="pin" />{e.location}</span>}
+                          </div>
+                        )}
+                      </div>
                     </div>
+                    {(e.date || e.gpa) && (
+                      <div className="cv-edu-badges">
+                        {e.date && <span className="cv-date-pill">{e.date}</span>}
+                        {e.gpa && <span className="cv-gpa-pill">GPA: {e.gpa}</span>}
+                      </div>
+                    )}
                   </div>
-                  {(e.date || e.gpa) && (
-                    <div className="cv-edu-badges">
-                      {e.date && <span className="cv-date-pill">{e.date}</span>}
-                      {e.gpa && <span className="cv-gpa-pill">GPA: {e.gpa}</span>}
-                    </div>
+                  {e.details?.length > 0 && (
+                    <ul className="cv-bullets">
+                      {e.details.map((d, k) => <li key={k}>{hl(d)}</li>)}
+                    </ul>
                   )}
-                </div>
-                {e.details?.length > 0 && (
-                  <ul className="cv-bullets">
-                    {e.details.map((d, k) => <li key={k}>{hl(d)}</li>)}
-                  </ul>
-                )}
-              </article>
-            )}
+                </article>
+              );
+            }}
           </SortableGroups>
         </div>
       ) : (

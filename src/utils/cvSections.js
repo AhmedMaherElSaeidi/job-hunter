@@ -56,8 +56,17 @@ const LOC_RE =
   /^(?:remote|hybrid|on-?site|[\p{L} .'-]+,\s*[\p{L} .'-]+(?:\s*\((?:remote|hybrid|on-?site)\))?)$/iu;
 const DURATION_ONLY_RE =
   /^\(?\d+\s+(?:yrs?|years?|mos?|months?)(?:\s+\d+\s+(?:mos?|months?))?\)?$/i;
-const GPA_RE = /\b(?:c?gpa|grade)\b[:\s]*([\d.]+(?:\s*\/\s*[\d.]+)?)/i;
+const GPA_RE = /\b(?:c?gpa|grade)\b\s*[:-]?\s*([^|•·\n,;]+)/i;
+const COLLEGE_RE = /\b(college|faculty|school)\b/i;
+const UNI_RE = /\b(university|institute|polytechnic|academy|universit[eé]|hochschule)\b/i;
+const EDU_DATE_LINE_RE = /^(?:(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+|(?:\d{1,2}\/))?(?:19|20)\d{2}(?:\s*(?:-|–|—|to)\s*(?:(?:(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+|(?:\d{1,2}\/))?(?:19|20)\d{2}|present|current|now|ongoing))?$/i;
 const SPLIT_RE = /\s*(?:\||•|·|—|–|\s-\s)\s*/;
+
+export const formatEducationInstitution = (e) => {
+  const college = (e?.college || "").trim();
+  const university = (e?.university ?? e?.institution ?? "").trim();
+  return [college, university].filter(Boolean).join(" / ");
+};
 
 export const prettyDate = (d) => (d ? d.replace(/\s*[-—–]\s*|\s+to\s+/gi, " – ").trim() : "");
 
@@ -264,26 +273,50 @@ export function parseEducationEntry(entry) {
   const bullets = entry.lines.filter((l) => l.type === "li").map((l) => l.text);
   const rawNotes = entry.lines.filter((l) => l.type === "ln").map((l) => l.text);
   let degree = "";
-  let institution = "";
+  let university = "";
+  let college = "";
   let location = "";
   let gpa = "";
+  let date = prettyDate(entry.date);
   const details = [];
 
   const absorbGpa = (text) => {
     const m = text.match(GPA_RE);
     if (!m) return text;
-    if (!gpa) gpa = m[1].replace(/\s+/g, "");
+    if (!gpa) gpa = m[1].trim().replace(/\)+$/, "").trim();
     return text
       .replace(m[0], "")
       .replace(/^[\s|,•·–—-]+|[\s|,•·–—-]+$/g, "")
       .trim();
   };
 
+  const assignInstitution = (clean) => {
+    if (clean.includes("/")) {
+      const parts = clean.split(/\s*\/\s*/).map((p) => p.trim()).filter(Boolean);
+      if (parts.length >= 2) {
+        if (!college) college = parts[0];
+        if (!university) university = parts.slice(1).join(" / ");
+        return;
+      }
+    }
+    if (COLLEGE_RE.test(clean) && !UNI_RE.test(clean)) {
+      if (!college) college = clean;
+      else if (!university) university = clean;
+      return;
+    }
+    if (!university) university = clean;
+    else if (!college) college = clean;
+  };
+
   const assignSegment = (seg) => {
     const clean = absorbGpa(seg);
     if (!clean) return;
-    if (!institution && INST_RE.test(clean)) {
-      institution = clean;
+    if (!date && EDU_DATE_LINE_RE.test(clean)) {
+      date = prettyDate(clean);
+      return;
+    }
+    if (INST_RE.test(clean) && (!university || !college)) {
+      assignInstitution(clean);
       return;
     }
     if (!degree && DEGREE_RE.test(clean)) {
@@ -298,8 +331,8 @@ export function parseEducationEntry(entry) {
       degree = clean;
       return;
     }
-    if (!institution && clean.length <= 75 && !/[.!?]$/.test(clean)) {
-      institution = clean;
+    if ((!university || !college) && clean.length <= 75 && !/[.!?]$/.test(clean)) {
+      assignInstitution(clean);
       return;
     }
     details.push(clean);
@@ -316,11 +349,19 @@ export function parseEducationEntry(entry) {
     if (clean) details.push(clean);
   }
 
+  if (!degree && (university || college)) {
+    degree = university || college;
+    university = "";
+    college = "";
+  }
+
   return {
-    degree: degree || institution || "Education",
-    institution: degree ? institution : "",
+    degree: degree || "Education",
+    university,
+    college,
+    institution: formatEducationInstitution({ university, college }),
     location,
-    date: prettyDate(entry.date),
+    date,
     gpa,
     details,
   };

@@ -1,4 +1,4 @@
-import { additionalKey, cleanUrlToken, extractEntryLinks, findUrlMatches, formatCvFilename, formatLanguagesLine, formatUrlDisplay, normalizeUrl, parseCertificates, prettyDate, resolveSectionOrder } from "./cvSections.js";
+import { additionalKey, cleanUrlToken, extractEntryLinks, findUrlMatches, formatCvFilename, formatEducationInstitution, formatLanguagesLine, formatUrlDisplay, normalizeUrl, parseCertificates, prettyDate, resolveSectionOrder } from "./cvSections.js";
 import { CORE_SECTION, LINK_KEYS, LINK_LABELS, resolveCvMargins } from "../constants/cvConstants.js";
 
 const PAGE_W = 595.28;
@@ -528,7 +528,7 @@ function buildVectorPdf(sections, margins) {
         if (rightText) drawText(rightText, PAGE_W - MARGIN_X - rightW, y, { size: 8.6 });
         y -= 13;
 
-        const inst = [e.institution, e.location].filter(Boolean).join(" | ");
+        const inst = [formatEducationInstitution(e), e.location].filter(Boolean).join(" | ");
         if (inst) drawWrapped(inst, MARGIN_X, CONTENT_W, { size: 9, lineH: 13 });
         for (const d of e.details || []) drawRichBullet(d, MARGIN_X + 2, CONTENT_W - 2, 9.0, 12.5);
       },
