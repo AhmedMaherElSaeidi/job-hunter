@@ -116,8 +116,9 @@ export async function searchJobs({ order, params, onLog = () => {}, onStep }) {
         }
         raw[r.name] = r.items;
         params.onResults?.(r.name, r.items); // already-arrived jobs are ignored there, this only fills any gap
-        // a run that stopped early, or hit the per-search ceiling, may have missed postings: do not count it as covered
-        if (r.status === "SUCCEEDED" && r.items.length < pending[r.name].limit) {
+        // a run that stopped early, or hit the group's per-search ceiling, may have missed postings: do not count it as covered
+        const groupLimit = pending[r.name].limit * Math.max(1, pending[r.name].urls?.length || 1);
+        if (r.status === "SUCCEEDED" && r.items.length < groupLimit) {
           params.onCovered?.(plan.tracking[r.name], startedAt);
         }
         if (typeof r.costUsd === "number") {
