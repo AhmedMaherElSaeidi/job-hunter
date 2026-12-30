@@ -55,7 +55,6 @@ export default function SearchHistoryCard() {
       subtitle={subtitle}
       action={clearAction}
       collapsible
-      defaultOpen
       className="sh-card"
     >
       {!history.length ? (
