@@ -3,6 +3,7 @@ import { persist } from "zustand/middleware";
 import { DEFAULT_SEARCH, REGIONS } from "../constants/searchConstants";
 import { buildPlanGroups, planStats } from "../services/jobSourceService";
 import { effectiveTitles } from "../utils/cvPositions";
+import { buildHistoryEntry, mergeHistoryLists, normalizeHistoryEntry } from "../utils/searchHistory";
 import { resolveTargets } from "../utils/searchPlan";
 import { useCvStore } from "./useCvStore";
 import { useJobsStore } from "./useJobsStore";
@@ -118,6 +119,47 @@ export const useSearchStore = create(
       },
       removeCountry: (country) => set({ extraCountries: without(get().extraCountries, country) }),
 
+      // ---- history presets
+      applyHistory: (entry) => {
+        const clean = normalizeHistoryEntry(entry);
+        if (!clean) return;
+        const cv = useCvStore.getState().cv;
+        const cvTitles = cv ? effectiveTitles({ customTitles: [], cvOff: [] }, cv) : [];
+        const cvSet = new Set(cvTitles.map((t) => t.toLowerCase()));
+        const custom = [...clean.customTitles];
+        const customSet = new Set(custom.map((t) => t.toLowerCase()));
+        const cvOff = clean.cvOff.filter((t) => cvSet.has(t.toLowerCase()));
+        const offSet = new Set(cvOff.map((t) => t.toLowerCase()));
+
+        for (const t of clean.titles) {
+          const low = t.toLowerCase();
+          const activeViaCv = cvSet.has(low) && !offSet.has(low);
+          if (!activeViaCv && !customSet.has(low)) {
+            custom.push(t);
+            customSet.add(low);
+          }
+        }
+
+        set({
+          customTitles: custom,
+          cvOff,
+          regions: clean.regions,
+          regionCountries: clean.regionCountries,
+          extraCountries: clean.extraCountries,
+          windowKey: clean.windowKey,
+          mode: clean.mode,
+          onlyNew: clean.onlyNew,
+          limitPerQuery: clean.limitPerQuery,
+        });
+      },
+      removeHistory: (id) => set({ history: get().history.filter((h) => h.id !== id) }),
+      clearHistory: () => set({ history: [] }),
+      addHistory: (incoming) => {
+        const { list, added } = mergeHistoryLists(get().history, incoming);
+        set({ history: list });
+        return { added, total: (incoming || []).length };
+      },
+
       /** Stops the search that is running. Jobs that already arrived are kept. */
       stop: () => {
         if (!controller || get().stopping) return;
@@ -135,7 +177,9 @@ export const useSearchStore = create(
         controller = new AbortController();
         const { signal } = controller;
         const startedAt = Date.now();
-        set({ running: true, startedAt, stopping: false, stopped: false, error: "" });
+        const entry = buildHistoryEntry({ search: s, titles, providerId: providers.selectedId, at: startedAt });
+        const nextHistory = entry ? mergeHistoryLists(s.history, [entry]).list : s.history;
+        set({ running: true, startedAt, stopping: false, stopped: false, error: "", history: nextHistory });
         try {
           const plan = { titles, targets, mode: s.mode, visa: false, limitPerQuery: s.limitPerQuery };
           const groups = buildPlanGroups(providers.selectedId, plan);

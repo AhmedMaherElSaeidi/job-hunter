@@ -44,6 +44,16 @@ function loadEnv(text) {
         if (updated && !countJobs(useJobsStore.getState().raw)) parts.push("Load the matching jobs CSV too, or Only fetch new jobs will skip searches whose jobs are missing here");
     }
 
+    if (env.searchHistory?.length) {
+        const { added, total } = useSearchStore.getState().addHistory(env.searchHistory);
+        const skipped = total - added;
+        parts.push(
+            added
+                ? `Loaded ${plural(added, "search preset")}${skipped ? `, ${skipped} already saved` : ""}`
+                : `No new search presets: ${plural(skipped, "preset")} already saved`,
+        );
+    }
+
     return `${parts.join(". ")}.`;
 }
 
@@ -76,6 +86,7 @@ function ClearButton({ label, disabled, confirming, onAsk, onConfirm, onCancel }
 export default function DataTransfer() {
     const raw = useJobsStore((s) => s.raw);
     const searches = useJobsStore((s) => Object.keys(s.coverage).length);
+    const historyCount = useSearchStore((s) => s.history.length);
     const running = useSearchStore((s) => s.running);
     const accounts = useProviderStore((s) => s.accounts);
     const selectedId = useProviderStore((s) => s.selectedId);
@@ -85,7 +96,7 @@ export default function DataTransfer() {
     const [confirming, setConfirming] = useState(null); // "jobs" | "env" | null
 
     const jobs = countJobs(raw);
-    const hasEnv = hasEnvTokens(accounts) || searches > 0;
+    const hasEnv = hasEnvTokens(accounts) || searches > 0 || historyCount > 0;
 
     const downloadCsv = () => {
         downloadBlob(new Blob([rawToCsv(raw)], { type: "text/csv;charset=utf-8" }), `huntly-jobs-${now()}.csv`);
@@ -105,9 +116,18 @@ export default function DataTransfer() {
     };
 
     const downloadEnv = () => {
-        const json = JSON.stringify(buildEnv({ selectedId, accounts, coverage: useJobsStore.getState().coverage }), null, 2);
+        const searchHistory = useSearchStore.getState().history;
+        const json = JSON.stringify(
+            buildEnv({ selectedId, accounts, coverage: useJobsStore.getState().coverage, searchHistory }),
+            null,
+            2,
+        );
         downloadBlob(new Blob([json], { type: "application/json" }), `huntly-env-${now()}.json`);
-        setMessage({ ok: true, text: searches ? `Env file downloaded, with ${plural(searches, "searched URL")}.` : "Env file downloaded." });
+        const extras = [
+            searches ? plural(searches, "searched URL") : "",
+            searchHistory.length ? plural(searchHistory.length, "search preset") : "",
+        ].filter(Boolean);
+        setMessage({ ok: true, text: extras.length ? `Env file downloaded, with ${extras.join(" and ")}.` : "Env file downloaded." });
     };
 
     const clearJobs = () => {
@@ -119,6 +139,7 @@ export default function DataTransfer() {
     const clearEnv = () => {
         useProviderStore.getState().clear();
         useJobsStore.getState().clearCoverage();
+        useSearchStore.getState().clearHistory();
         setConfirming(null);
         setMessage({ ok: true, text: "Cleared environment tokens, endpoints, and search history." });
     };
@@ -157,7 +178,7 @@ export default function DataTransfer() {
                 <div className="data-group-head">
                     <div className="data-group-title">
                         <span>Environment</span>
-                        <small>{searches ? `${searches} searches` : "JSON"}</small>
+                        <small>{[searches ? `${searches} searches` : "", historyCount ? `${historyCount} presets` : ""].filter(Boolean).join(" · ") || "JSON"}</small>
                     </div>
                     <ClearButton
                         label="environment"

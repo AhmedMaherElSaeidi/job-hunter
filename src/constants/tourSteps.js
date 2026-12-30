@@ -34,17 +34,24 @@ export const TOUR_STEPS = Object.freeze([
     body: "Choose job titles, date window, work type, and target countries.",
   },
   {
+    id: "history",
+    route: "/jobs",
+    target: '[data-tour="history"]',
+    title: "5. Reuse searches",
+    body: "Your last search combinations are saved here and in your env file, so you can reload them in one click.",
+  },
+  {
     id: "search",
     route: "/jobs",
     target: '[data-tour="search"]',
-    title: "5. Run search",
+    title: "6. Run search",
     body: "Check provider status or quota, set jobs per query if needed, and click Search jobs.",
   },
   {
     id: "results",
     route: "/jobs",
     target: '[data-tour="results"]',
-    title: "6. Review matches",
+    title: "7. Review matches",
     body: "Jobs are ranked by CV skills. Filter, inspect details, or export to Excel.",
   },
   {
@@ -52,7 +59,7 @@ export const TOUR_STEPS = Object.freeze([
     route: "/jobs",
     target: '[data-tour="data"]',
     drawer: true,
-    title: "7. Manage data",
-    body: "Import/export jobs (CSV or JSON), back up your environment, or clear saved data.",
+    title: "8. Manage data",
+    body: "Import/export jobs (CSV or JSON), back up your environment and search presets, or clear saved data.",
   },
 ]);

@@ -2,6 +2,7 @@ import { useProviderStore } from "../hooks/useProviderStore";
 import { PROVIDER_LIST } from "../services/providers";
 import { activeTokens, newToken } from "../services/providers/tokens";
 import { TPR } from "./searchCoverage";
+import { MAX_HISTORY_ENTRIES, mergeHistoryLists } from "./searchHistory";
 
 const MAX_TOKENS_PER_PROVIDER = 50;
 const MAX_TOKEN_LENGTH = 500;
@@ -13,7 +14,7 @@ const DAY_MS = 86_400_000;
  * Tokens the person has typed in, per provider, plus which searches were already run (`coverage`,
  * from the jobs store), as a plain object ready for JSON.stringify.
  */
-export function buildEnv({ selectedId, accounts, coverage = {} }) {
+export function buildEnv({ selectedId, accounts, coverage = {}, searchHistory = [] }) {
   const providers = {};
   for (const { id } of PROVIDER_LIST) {
     const acc = accounts[id];
@@ -31,6 +32,8 @@ export function buildEnv({ selectedId, accounts, coverage = {} }) {
   }
   const env = { app: "huntly", version: 1, exportedAt: new Date().toISOString(), selectedProvider: selectedId, providers };
   if (Object.keys(coverage).length) env.coverage = coverage;
+  const cleanHistory = mergeHistoryLists([], searchHistory).list;
+  if (cleanHistory.length) env.searchHistory = cleanHistory;
   return env;
 }
 
@@ -65,8 +68,8 @@ export function parseEnv(text) {
   } catch {
     throw new Error("This is not a valid JSON file.");
   }
-  if (!data || typeof data !== "object" || (!data.providers && !data.coverage)) {
-    throw new Error("This does not look like a Huntly env file: it has no providers or coverage section.");
+  if (!data || typeof data !== "object" || (!data.providers && !data.coverage && !data.searchHistory)) {
+    throw new Error("This does not look like a Huntly env file: it has no providers, coverage, or search history section.");
   }
 
   const known = new Set(PROVIDER_LIST.map((p) => p.id));
@@ -94,11 +97,14 @@ export function parseEnv(text) {
     }
   }
   const coverage = parseCoverage(data.coverage);
-  if (!Object.keys(providers).length && !Object.keys(coverage).length) {
-    throw new Error(ignored ? "None of the providers in this file are available here." : "No tokens or searched coverage found in this file.");
+  const searchHistory = Array.isArray(data.searchHistory)
+    ? mergeHistoryLists([], data.searchHistory.slice(0, MAX_HISTORY_ENTRIES * 2)).list
+    : [];
+  if (!Object.keys(providers).length && !Object.keys(coverage).length && !searchHistory.length) {
+    throw new Error(ignored ? "None of the providers in this file are available here." : "No tokens, searched coverage, or search history found in this file.");
   }
   const sel = data.selectedProvider === "other" ? "roleradar" : data.selectedProvider;
-  return { selectedProvider: known.has(sel) ? sel : null, providers, coverage };
+  return { selectedProvider: known.has(sel) ? sel : null, providers, coverage, searchHistory };
 }
 
 /** Adds the file's tokens to the provider store. Tokens that are already there are kept once. Returns { added, skipped }. */

@@ -180,4 +180,5 @@ export const DEFAULT_SEARCH = Object.freeze({
   visa: false, // needs visa sponsorship / relocation support
   onlyNew: true, // skip what earlier searches already covered, so tokens are not spent on it again
   limitPerQuery: 50, // max jobs per query per source for custom providers like RoleRadar
+  history: [], // recent search combinations so the person can reuse them in one click
 });
